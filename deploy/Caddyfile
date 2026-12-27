@@ -1,0 +1,15 @@
+# HTTPS for every business. Caddy gets and renews the certificates by itself.
+# "saysold add" writes one small file per business in /etc/caddy/saysold/.
+
+{
+	# By default any program on the server can change Caddy's configuration on localhost:2019.
+	admin unix//var/lib/caddy/admin.sock
+}
+
+(business) {
+	encode
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy unix//run/saysold-{args[0]}/web.sock
+}
+
+import saysold/*.caddy

@@ -1,0 +1,396 @@
+from functools import cached_property
+from hashlib import sha256
+from uuid import UUID
+
+from django import forms
+from django.conf import settings
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from .amounts import plain_amount, read_amount, read_phone, show_amount, show_day, show_worth, without_marks
+from .ledger import convert
+from .models import Customer, Entry
+from .names import plain
+
+
+# Under LBP 100,000, about one dollar, a sum was meant in dollars: nobody sells clothes to a shop for less. Over
+# $100,000 it was meant in pounds. A question too many costs one tap, a missing one costs a debt.
+LEAST_POUNDS, MOST_CENTS = 100_000, 100_000 * 100
+
+
+def is_doubtful(amount, currency):
+    return 0 < amount < LEAST_POUNDS if currency == "LBP" else amount > MOST_CENTS
+
+
+def in_the_other(amount, currency):
+    """The same digits, read in the other currency: 180 pounds, 180 dollars."""
+    return (amount * 100, "USD") if currency == "LBP" else (amount // 100, "LBP")
+
+
+def tidy(name):
+    return " ".join(without_marks(name).split())
+
+
+def customers_called(name):
+    """Who has this name already, however it is written. First the one who has it letter for letter: a book may hold
+    both Elie and Élie, from before this rule."""
+    same = [customer for customer in Customer.objects.all() if plain(customer.name) == plain(name)]
+    return sorted(same, key=lambda customer: customer.name != name)
+
+
+class SignInForm(AuthenticationForm):
+    """Ten wrong passwords for a name, and this name waits a quarter of an hour."""
+    error_messages = AuthenticationForm.error_messages | {"invalid_login": _("The name or the password is wrong.")}
+
+    def clean_username(self):  # the keyboard of a phone likes to start with a capital letter
+        typed = self.cleaned_data["username"]
+        return User.objects.filter(username__iexact=typed).values_list("username", flat=True).first() or typed
+
+    def clean(self):
+        name = self.cleaned_data.get("username", "").lower()
+        key = "wrong-" + sha256(name.encode()).hexdigest()
+        cache.add(key, 0, timeout=15 * 60)
+        if cache.get(key, 0) >= 10:
+            raise forms.ValidationError(_("Too many wrong passwords. Try again in 15 minutes."))
+        try:
+            return super().clean()
+        except forms.ValidationError:
+            cache.incr(key)
+            raise
+
+
+class SecondLook:
+    """The form comes back with a question instead of being saved. The checks that follow go on with what the page will
+    show, so that one page says it all."""
+
+    @cached_property
+    def questions(self):
+        return []
+
+    def ask(self, question, field=None):
+        """True when it must be asked. "Yes, save" sends back the questions of its page: it says yes to them only."""
+        if question in self.data.getlist("sure"):
+            return False
+        self.questions.append(question)
+        self.add_error(field, question)
+        return True
+
+
+class CustomerForm(SecondLook, forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = ["name", "phone"]
+
+    def clean_name(self):
+        name = tidy(self.cleaned_data["name"])
+        if not plain(name):
+            raise forms.ValidationError(_("Type a name."))
+        if name != self.instance.name and set(customers_called(name)) - {self.instance}:
+            raise forms.ValidationError(_("Another customer already has this name."))
+        return name
+
+    def clean_phone(self):
+        phone = read_phone(self.cleaned_data["phone"], settings.SAYSOLD_COUNTRY_CODE)
+        if phone and not 8 <= len(phone) <= 15:
+            raise forms.ValidationError(_("This is not a complete number."))
+        return phone
+
+    def clean(self):
+        """One wrong digit, and the account of somebody goes to somebody else. But two people may share a phone."""
+        data = super().clean()
+        phone = data.get("phone")
+        if phone and phone != self.instance.phone:
+            other = Customer.objects.filter(phone=phone).exclude(pk=self.instance.pk).first()
+            if other:
+                self.ask(_("%(name)s already has this number. Is it right for both?") % {"name": f"\u2068{other}\u2069"}, "phone")
+        return data
+
+
+class EntryForm(SecondLook, forms.ModelForm):
+    """What every line has: a sum, its currency, a day. Enough for a discount or money given back.
+
+    Sums stay as they were typed until clean(): how to read them depends on the currency.
+    """
+    sums = {"amount": "currency"}  # each sum, and the field that says its currency
+    amount = forms.CharField(required=False)
+    day = forms.DateField(required=False)  # sent by the phone, which knows better than the server what day it is
+
+    class Meta:
+        model = Entry
+        fields = ["amount", "currency", "day"]
+
+    def __init__(self, *args, account=None, last_rate=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.account, self.last_rate = account, last_rate
+        for name, currency in self.sums.items():  # when correcting: the sums, as somebody would type them
+            amount = self.initial.get(name)
+            self.initial[name] = plain_amount(amount, self.initial[currency]) if amount else ""
+
+    def clean_day(self):
+        day, today = self.cleaned_data["day"] or timezone.localdate(), timezone.localdate()
+        if day.year < 2000 or (day - today).days > 1:  # one day more: the phone may be ahead of the server
+            raise forms.ValidationError(_("Check the date: %(day)s.") % {"day": day})
+        return day
+
+    def clean(self):
+        data = super().clean()
+        for name, currency in self.sums.items():
+            typed, amount = data.get(name), None if name == "pack_price" else 0
+            if typed:
+                try:
+                    amount = read_amount(typed, data.get(currency))
+                except ValueError:
+                    advice = _("“%(typed)s” is not clear. Write it like 1500 or 1,500.50.")
+                    if data.get(currency) == "LBP":
+                        advice = _("“%(typed)s” is not clear. In LBP, write it like 1,500,000.")
+                    self.add_error(name, advice % {"typed": typed})
+            data[name] = amount
+        if not data["amount"] and "amount" not in self.errors:
+            data["amount"] = self.missing_amount(data)
+        if self.instance.kind in ("sale", "old", "payment") and self.is_new("amount", data):
+            self.question_the_amount(data)
+        return data
+
+    def missing_amount(self, data):
+        self.add_error("amount", _("The sum is missing."))
+        return 0
+
+    def is_new(self, name, data):
+        """Only a correction has something old: what was already in the book is not questioned again."""
+        return True
+
+    def tick(self, data, name, amount, currency):
+        """Show this sum in the other currency: "Yes, save" saves what the screen shows."""
+        field = self.sums[name]
+        self.data = self.data.copy()
+        self.data[field] = data[field] = currency
+        data[name] = amount
+
+    def question_the_amount(self, data):
+        """180 while LBP is ticked, 25,000,000 while $ is: the other one was probably meant."""
+        amount, currency = data["amount"], data.get("currency")
+        if not is_doubtful(amount, currency):
+            return
+        other = in_the_other(amount, currency)
+        question = _("%(typed)s is a lot of money. Is it %(other)s?")
+        if currency == "LBP":
+            question = _("%(typed)s is worth almost nothing. Is it %(other)s?")
+        if self.ask(question % {"typed": show_amount(amount, currency), "other": show_amount(*other)}):
+            self.tick(data, "amount", *other)
+
+
+class RateMixin:
+    """The rate counts only when the money and the debt are not in the same currency."""
+
+    def check_rate(self, data, needed, money="amount"):
+        """`money` is the sum that changes currency."""
+        typed, data["rate"] = data.get("rate"), None
+        if not needed:
+            return
+        try:
+            rate = data["rate"] = read_amount(typed or "", "LBP")
+        except ValueError:
+            self.add_error("rate", _("How many LBP for $1 today? Type it like 89,500."))
+            return
+        if not self.is_new("rate", data):
+            return
+        amount, currency = data[money], data.get(self.sums[money])
+        if self.last_rate and abs(rate - self.last_rate) * 10 > self.last_rate:
+            self.ask(_("$1 = %(rate)s? The last time it was %(last)s.") % {
+                "rate": show_amount(rate, "LBP"), "last": show_amount(self.last_rate, "LBP")}, "rate")
+        elif not self.last_rate and amount:  # nothing to compare it with: show what it makes of the sum
+            self.ask(_("%(amount)s at %(rate)s is worth %(worth)s. Right?") % {
+                "amount": show_amount(amount, currency), "rate": plain_amount(rate, "LBP"),
+                "worth": show_worth(amount, currency, rate)}, "rate")
+
+
+class DetailsForm(RateMixin, EntryForm):
+    """A sale, with what was paid at once and what was sold."""
+    sums = {"amount": "currency", "paid": "paid_currency", "pack_price": "currency"}
+    paid = forms.CharField(required=False)
+    pack_price = forms.CharField(required=False)
+    rate = forms.CharField(required=False)
+
+    class Meta(EntryForm.Meta):
+        fields = ["amount", "currency", "day", "paid", "paid_currency", "rate", "model", "packs", "pack_price"]
+        error_messages = {"packs": {"invalid": _("Write the packs with digits only, like 1000.")}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["paid_currency"].required = False
+
+    def clean_paid_currency(self):
+        return self.cleaned_data["paid_currency"] or self.cleaned_data.get("currency", "")  # the one of the sale
+
+    def clean_packs(self):
+        typed = self.data.get("packs", "").strip()
+        if typed and not typed.isdecimal():  # Django reads "1.000" as 1
+            raise forms.ValidationError(self.fields["packs"].error_messages["invalid"])
+        return self.cleaned_data["packs"]
+
+    def missing_amount(self, data):
+        if data.get("packs") and data["pack_price"]:
+            return data["packs"] * data["pack_price"]
+        return super().missing_amount(data)
+
+    def tick(self, data, name, amount, currency):
+        super().tick(data, name, amount, currency)
+        if name == "amount" and data.get("paid") and not self.data.get("paid_currency"):  # it follows the sale
+            super().tick(data, "paid", *in_the_other(data["paid"], data["paid_currency"]))
+
+    def question_the_paid(self, data):
+        """A part paid now that is nothing, or more than the sale: its currency was probably the other one."""
+        paid, currency = data["paid"], data["paid_currency"]
+        try:
+            rate = read_amount(data.get("rate") or "", "LBP")
+        except ValueError:
+            rate = self.last_rate
+
+        def is_too_much(amount, source):
+            if source != data.get("currency") and not rate:
+                return False  # nobody knows yet
+            return 0 < data["amount"] < convert(amount, source, data.get("currency"), rate)
+
+        nothing = currency == "LBP" and is_doubtful(paid, currency)
+        blind = "amount" in self.errors and is_doubtful(paid, currency)  # the total is refused: nothing to compare with
+        if not (nothing or blind or is_too_much(paid, currency)):
+            return
+        other = in_the_other(paid, currency)
+        words = {"typed": show_amount(paid, currency), "other": show_amount(*other)}
+        if is_doubtful(*other) or is_too_much(*other):  # the other one makes no sense either
+            question = _("Paid now: %(typed)s is more than the sale. Right?")
+            if nothing:
+                question = _("Paid now: %(typed)s is worth almost nothing. Right?")
+            self.ask(question % words)
+            return
+        question = _("Paid now: %(typed)s is more than the sale. Is it %(other)s?")
+        if blind:
+            question = _("Paid now: %(typed)s is a lot of money. Is it %(other)s?")
+        if nothing:
+            question = _("Paid now: %(typed)s is worth almost nothing. Is it %(other)s?")
+        if self.ask(question % words):
+            self.tick(data, "paid", *other)
+            if rate and not data.get("rate"):  # the last one, on the page, to be seen before "Yes, save"
+                self.data["rate"] = data["rate"] = plain_amount(rate, "LBP")
+
+
+class NewCustomerMixin(forms.Form):
+    """The customer is chosen in the list, or the name is typed and the customer is new."""
+    customer = forms.ModelChoiceField(Customer.objects.all(), required=False, error_messages={
+        "invalid_choice": _("This customer is not in the book any more. Choose again, or type the name.")})
+    name = forms.CharField(required=False, max_length=80)
+
+    def clean(self):
+        data = super().clean()
+        name = tidy(data.get("name", ""))
+        if not data.get("customer") and not self.errors.get("customer"):
+            if plain(name):  # two phones may write to the same new customer: the second one joins the first
+                data["customer"] = next(iter(customers_called(name)), None) or Customer(name=name)
+            else:
+                self.add_error("customer", _("Choose a customer, or type a name."))
+        return data
+
+    def save(self):
+        self.instance.customer = self.cleaned_data["customer"]
+        self.instance.customer.save()  # may be new
+        return super().save()
+
+
+class SaleForm(NewCustomerMixin, DetailsForm):
+    pay = forms.ChoiceField(choices=[("credit", ""), ("all", "")], required=False)  # the button that was tapped
+
+    def clean(self):
+        data = super().clean()
+        if data.get("pay") == "all":  # the button counts, whatever was typed before in "Paid now"
+            data["paid"], data["paid_currency"] = data["amount"], data.get("currency")
+        elif data["paid"]:
+            self.question_the_paid(data)
+        self.check_rate(data, needed=data["paid"] and data["paid_currency"] != data.get("currency"), money="paid")
+        return data
+
+
+class OldDebtForm(NewCustomerMixin, EntryForm):
+    day = forms.DateField(error_messages={"required": _("Since when? Choose the date.")})
+
+
+class PaymentForm(RateMixin, NewCustomerMixin, EntryForm):
+    """The customer may be a new name: somebody who bought without network an hour ago, and pays a part now."""
+    rate = forms.CharField(required=False)
+
+    class Meta(EntryForm.Meta):
+        fields = ["amount", "currency", "day", "rate"]
+
+    def __init__(self, *args, accounts, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.accounts = accounts
+
+    def clean(self):
+        data = super().clean()
+        customer = data.get("customer")
+        account = self.accounts.get(customer.pk) if customer else None
+        owed = [currency for currency, left in account.owes.items() if left] if account else []
+        self.check_rate(data, needed=any(currency != data.get("currency") for currency in owed))
+        return data
+
+
+class ReturnForm(EntryForm):
+    sale = forms.TypedChoiceField(coerce=UUID, required=False, empty_value=None, label=_("From which sale?"))
+
+    class Meta(EntryForm.Meta):
+        fields = ["amount", "currency", "day", "sale"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        sales = [line for line in self.account.lines if line.record.kind == "sale"] if self.account else []
+        self.fields["sale"].choices = [("", _("I do not know"))] + [
+            (line.root, f"{show_amount(line.record.amount, line.record.currency)}, {show_day(line.record.day)} {line.record.model}")
+            for line in sales]
+
+
+class CorrectionForm(DetailsForm):
+    """Any line, once written. Each kind keeps only its own fields."""
+    kept = {
+        "sale": ["customer", "paid", "paid_currency", "rate", "model", "packs", "pack_price"],
+        "old": ["customer"],
+        "payment": ["customer", "rate"],
+        "return": ["customer"],
+    }
+
+    class Meta(DetailsForm.Meta):
+        fields = [*DetailsForm.Meta.fields, "customer"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.was = self.initial | {"amount": self.instance.amount, "paid": self.instance.paid}
+        for name in set(self.kept["sale"]) - set(self.kept.get(self.instance.kind, [])):
+            del self.fields[name]
+        if self.instance.sale:
+            del self.fields["customer"]  # a return follows its sale
+        self.sums = {name: currency for name, currency in self.sums.items() if name in self.fields}
+
+    def clean_day(self):
+        return super().clean_day() if self.data.get("day") else self.was["day"]
+
+    def is_new(self, name, data):
+        return any(data.get(field) != self.was[field] for field in (name, self.sums.get(name, name)))
+
+    def clean(self):
+        data, was = super().clean(), self.was
+        money = "amount"
+        if self.instance.kind == "sale":
+            changed = self.is_new("amount", data)
+            paid_in_full = (was["paid"], was["paid_currency"]) == (was["amount"], was["currency"])
+            if paid_in_full and changed and not self.is_new("paid", data):
+                self.ask(_("The total has changed. Was %(paid)s really paid?") % {
+                    "paid": show_amount(data["paid"], data["paid_currency"])})
+            elif data["paid"] and (changed or self.is_new("paid", data)):
+                self.question_the_paid(data)
+            if data["paid"] and data["paid_currency"] != data.get("currency"):
+                money = "paid"
+        if "rate" in self.fields:
+            needed = data.get("currency") != was["currency"] or money == "paid" or was["rate"]
+            self.check_rate(data, needed=needed, money=money)
+        return data

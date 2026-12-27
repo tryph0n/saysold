@@ -1,0 +1,15 @@
+{% extends "book/base.html" %}{% load i18n %}{# When no answer comes. sw.js keeps one page for each case, and chooses by the address: each says only what is true. #}
+{% block main %}
+<div class="empty">
+  {% if case == "sent" %}<h1>{% translate "No network. This is probably not saved." %}</h1>
+  <p>{% translate "When the network is back, look for it first. Write it again only if it is not there." %}</p>
+  {% elif case == "undo" %}<h1>{% translate "No network. This is probably still in the book." %}</h1>
+  <p>{% translate "When the network is back, look at it before you write anything else." %}</p>
+  {% elif case == "out" %}<h1>{% translate "No network. You are still signed in, and what waits is still here." %}</h1>
+  {% elif case == "in" %}<h1>{% translate "No network. Try again when it is back." %}</h1>
+  {% elif case == "busy" %}<h1>{% translate "Another Excel file is being written" %}</h1>
+  <p>{% translate "Try again in a minute." %}</p>
+  {% else %}<h1>{% translate "No network" %}</h1>
+  <p>{% translate "This page cannot be shown now. Try again when the network is back." %}</p>{% endif %}
+  <a class="other" href="{% url 'owed' %}">{% translate "Back to the first screen" %}</a></div>
+{% endblock %}

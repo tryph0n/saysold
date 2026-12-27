@@ -1,0 +1,3 @@
+-r requirements.txt
+# Only for tests/test_offline.py. Then, once: playwright install chromium
+playwright==1.63.0

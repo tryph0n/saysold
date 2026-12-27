@@ -1,0 +1,7 @@
+{% load i18n money %}{# One customer on the first screen. queue.js adds the payment form and the statement when it opens, and copies there what data-... says. #}
+<details name="account" data-key="{{ customer.pk }}" data-name="{{ customer.name }}" data-sums="{{ account.stamp }}" data-currency="{{ account.unpaid.0.record.currency|default:currency }}"
+  data-same="{% if not account.owes.LBP %}same-USD{% endif %} {% if not account.owes.USD %}same-LBP{% endif %}" {% if not account.unpaid and not wanted %}data-settled hidden{% endif %}>
+  <summary><span class="who" data-live><bdi>{{ customer.name }}</bdi><small>{% if account.unpaid %}{% blocktranslate with day=account.since|day %}since {{ day }}{% endblocktranslate %}{% else %}{% translate "owes nothing" %}{% endif %}</small></span>
+    {% include "book/owes.html" with sums=account.owes %}</summary>
+  <nav><a class="other" href="{% url 'customer' customer.pk %}">{% translate "Sales and payments" %}</a></nav>
+</details>

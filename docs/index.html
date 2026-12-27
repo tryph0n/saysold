@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>saysold: wholesale clothing notebook</title>
+<meta name="description" content="A free phone notebook for clothing wholesalers who import: who owes you, what one piece really costs, what does not sell. First version: debts and sales. This page also shows the plan.">
+<meta property="og:title" content="saysold: wholesale clothing notebook">
+<meta property="og:description" content="A free phone notebook for clothing wholesalers who import: who owes you, what one piece really costs, what does not sell. First version: debts and sales. This page also shows the plan.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbfdf8' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23c31f3d' d='M4 0h7v32H4zM15 0h2v32h-2zM21 0h7v32h-7z'/%3E%3C/svg%3E">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Beiruti:wght@500..800&amp;family=Handjet:wght@500..700&amp;family=Readex+Pro:wght@300..600&amp;display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Beiruti:wght@500..800&amp;family=Handjet:wght@500..700&amp;family=Readex+Pro:wght@300..600&amp;display=swap"></noscript>
+<style>
+/* The page is a length of cloth: a light side and a dark side, dyed with the same two colours.
+   Dark mode turns the cloth over, and so does the ".reverse" section in the middle of the page.
+   Only logical properties (inline-start, inline-end): the same sheet serves English and Arabic. */
+:root {
+    --cloth: #d3e5c9; --thread: rgb(43 19 37 / .035); --ink: #2b1325; --soft: #5a4153;
+    --panel: #fbfdf8; --line: rgb(43 19 37 / .24); --mark: #ffd76b; --on-mark: #2b1325; --alert: #b3173a; --edge: #fbfdf8;
+    --roll: linear-gradient(#a9c39b, #e4f1db 34%, #d3e5c9 58%, #9db88f);
+
+    --madder: #c31f3d; --marigold: #f2ab1d; --indigo: #264f9e;
+    --display: Beiruti, "Arial Narrow", Tahoma, sans-serif;
+    --text: "Readex Pro", Tahoma, "Segoe UI", system-ui, sans-serif;
+    --woven: Handjet, "Courier New", monospace;
+    --edge-width: 24px; --gutter: 16px;
+    color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cloth: #2b1325; --thread: rgb(211 229 201 / .035); --ink: #e4f0db; --soft: #c5b9be;
+    --panel: #3d2236; --line: rgb(228 240 219 / .26); --mark: #efb544; --on-mark: #2b1325; --alert: #ff9aa5; --edge: #432a3d;
+    --roll: linear-gradient(#1a0a16, #4d3046 34%, #3a1f33 58%, #160812);
+
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .reverse {
+    --cloth: #d3e5c9; --thread: rgb(43 19 37 / .035); --ink: #2b1325; --soft: #5a4153;
+    --panel: #fbfdf8; --line: rgb(43 19 37 / .24); --mark: #ffd76b; --on-mark: #2b1325; --alert: #b3173a; --edge: #fbfdf8;
+    --roll: linear-gradient(#a9c39b, #e4f1db 34%, #d3e5c9 58%, #9db88f);
+
+    color-scheme: light;
+  }
+}
+:root[data-theme="dark"] {
+    --cloth: #2b1325; --thread: rgb(211 229 201 / .035); --ink: #e4f0db; --soft: #c5b9be;
+    --panel: #3d2236; --line: rgb(228 240 219 / .26); --mark: #efb544; --on-mark: #2b1325; --alert: #ff9aa5; --edge: #432a3d;
+    --roll: linear-gradient(#1a0a16, #4d3046 34%, #3a1f33 58%, #160812);
+
+    color-scheme: dark;
+}
+.reverse, :root[data-theme="light"] .reverse {
+    --cloth: #2b1325; --thread: rgb(211 229 201 / .035); --ink: #e4f0db; --soft: #c5b9be;
+    --panel: #3d2236; --line: rgb(228 240 219 / .26); --mark: #efb544; --on-mark: #2b1325; --alert: #ff9aa5; --edge: #432a3d;
+    --roll: linear-gradient(#1a0a16, #4d3046 34%, #3a1f33 58%, #160812);
+
+    color-scheme: dark;
+}
+:root[data-theme="dark"] .reverse {
+    --cloth: #d3e5c9; --thread: rgb(43 19 37 / .035); --ink: #2b1325; --soft: #5a4153;
+    --panel: #fbfdf8; --line: rgb(43 19 37 / .24); --mark: #ffd76b; --on-mark: #2b1325; --alert: #b3173a; --edge: #fbfdf8;
+    --roll: linear-gradient(#a9c39b, #e4f1db 34%, #d3e5c9 58%, #9db88f);
+
+    color-scheme: light;
+}
+@media (min-width: 700px) { :root { --edge-width: 40px; --gutter: 36px; } }
+@media (min-width: 1000px) { :root { --edge-width: 52px; --gutter: 56px; } }
+
+/* ---------- base */
+*, ::before, ::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #1c0b18; }
+body { margin: 0; font: 350 1.0625rem/1.6 var(--text); color: var(--ink); }
+body:lang(ar), [lang="ar"] { line-height: 1.75; } /* never ":lang(ar)" alone: it would match every element */
+h1, h2, h3, p, ul, dl, dd, table { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1.08; word-spacing: .08em; text-wrap: balance; }
+h1:lang(ar), h2:lang(ar), h3:lang(ar) { line-height: 1.25; }
+h1 { font-size: clamp(2.35rem, 1.5rem + 3.7vw, 4rem); }
+main h2 { font-size: clamp(1.8rem, 1.45rem + 1.5vw, 2.6rem); }
+h3 { font-size: 1.45rem; }
+h3, th, dt { word-spacing: .16em; }
+p { max-width: 62ch; text-wrap: pretty; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+strong, b { font-weight: 600; }
+button, input, select { font: inherit; color: inherit; }
+button { min-height: 44px; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
+.note { font-size: .9rem; color: var(--soft); }
+.lead { font-size: 1.0625rem; line-height: 1.5; }
+.lead:lang(ar) { line-height: 1.65; }
+@media (min-width: 700px) { .lead { font-size: 1.15rem; } }
+.skip { position: absolute; inset-block-start: -100px; inset-inline-start: 8px; z-index: 5; padding: 12px 16px; background: var(--panel); }
+.skip:focus { inset-block-start: 8px; }
+.no-js .js-only { display: none; }
+
+/* ---------- the cloth, its roll and its woven edge */
+.cloth {
+  position: relative; padding-inline-start: var(--edge-width); background-color: var(--cloth);
+  background-image: repeating-linear-gradient(135deg, var(--thread) 0 1px, transparent 1px 4px);
+}
+.roll {
+  position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  margin-inline-start: calc(var(--edge-width) * -1); padding: 6px var(--gutter);
+  background: var(--roll); box-shadow: 0 5px 9px rgb(20 5 15 / .28);
+}
+.roll .name { font: 700 2.1rem/1 var(--woven); letter-spacing: .02em; }
+.roll a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding-inline: 10px; font-size: 1.1rem; font-weight: 500; }
+.draft { padding: 10px max(var(--gutter), (100% - 1120px) / 2); background: var(--marigold); color: #2b1325; font-weight: 500; }
+.draft p { max-width: none; }
+.edge {
+  position: absolute; z-index: 1; inset-block: 0; inset-inline-start: 0; inline-size: var(--edge-width);
+  padding-block-start: 74px; overflow: hidden; background: var(--edge); border-inline-end: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: center;
+}
+.edge::before { /* loose threads on the outside */
+  content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 5px;
+  background: repeating-linear-gradient(var(--cloth) 0 2px, transparent 2px 4px);
+}
+.edge span {
+  flex: none; writing-mode: vertical-rl; white-space: nowrap; padding-inline-start: 5px;
+  font: 500 1.05rem/1 var(--woven); color: var(--ink);
+}
+.edge i { /* the dye dots printed on the edge of a fabric */
+  display: inline-block; inline-size: 74px; block-size: 12px; margin-inline: 22px;
+  background:
+    radial-gradient(circle at 50% 10%, var(--madder) 5px, transparent 5.6px),
+    radial-gradient(circle at 50% 37%, var(--marigold) 5px, transparent 5.6px),
+    radial-gradient(circle at 50% 63%, #3f77d1 5px, transparent 5.6px),
+    radial-gradient(circle at 50% 90%, var(--ink) 5px, transparent 5.6px);
+}
+@media (min-width: 700px) { .edge span { font-size: 1.4rem; } .edge i { transform: scale(1.25); margin-inline: 34px; } }
+
+main > section { padding: clamp(28px, 5vw, 60px) max(var(--gutter), (100% - 1120px) / 2); }
+
+/* ---------- opening */
+.opening { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 64px; }
+main > .opening { padding-block-start: clamp(18px, 4.5vw, 60px); }
+.promise { display: grid; gap: 13px; align-content: start; }
+.state { justify-self: start; padding: 6px 12px; background: var(--ink); color: var(--cloth); }
+/* The strongest figures of the page, on two small labels: a link to the calculator. */
+.teaser { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-inline-size: 31rem; text-decoration: none; }
+.teaser span {
+  display: grid; align-content: space-between; padding: 8px 12px 6px; font-size: .86rem; line-height: 1.35; color: #2b1325; background: #fbfdf8;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+[dir="rtl"] .teaser span { clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 calc(100% - 16px), 0 16px); }
+.teaser span + span { background: var(--marigold); }
+.teaser b { font: 800 1.8rem/1.2 var(--display); }
+.try { max-inline-size: 34rem; }
+.try h2 { font-size: 1.45rem; margin-block-end: 6px; }
+.try li + li { border-block-start: 1px solid var(--line); }
+.try button { inline-size: 100%; padding: 10px; border: 0; background: none; text-align: start; line-height: 1.45; font-weight: 500; }
+.try small { display: block; font-size: .92rem; font-weight: 350; color: var(--soft); }
+.try button:hover { background: color-mix(in srgb, var(--panel) 45%, transparent); }
+@media (min-width: 940px) {
+  .opening { grid-template: auto 1fr / minmax(0, 1fr) 384px; }
+  .device { grid-area: 1 / 2 / 3 / 3; }
+}
+
+/* ---------- the phone */
+.device { inline-size: 100%; max-inline-size: 384px; justify-self: center; }
+.device .note { margin-block-start: 10px; }
+.phone {
+  display: flex; flex-direction: column; min-block-size: 610px; overflow: hidden;
+  background: var(--panel); border: 3px solid var(--ink); border-radius: 30px; font-size: .97rem; line-height: 1.45;
+}
+.phone:lang(ar) { line-height: 1.6; }
+.phone:lang(ar) .row { line-height: 1.5; }
+.screen { flex: 1; padding: 14px 16px 8px; }
+.bar { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.phone .bar h2 { font-size: 1.6rem; }
+.bar span, .phone small, .hint { color: var(--soft); font-size: .85rem; }
+.phone h3 { display: flex; justify-content: space-between; font-size: 1.4rem; }
+.sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; padding-block: 4px 8px; font-family: var(--display); }
+.sum b { font-size: 1.5rem; font-weight: 600; }
+.sum b:first-child { font-size: 2.5rem; font-weight: 800; line-height: 1.15; }
+.bar + .rows { margin-block-start: 10px; }
+.rows li { border-block-start: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-height: 50px; padding: 4px 6px; border: 0; background: none; text-align: start; line-height: 1.35; }
+.row .who { flex: 1; min-inline-size: 0; }
+.row small { display: block; }
+.row b { white-space: nowrap; }
+.row s { margin-inline-end: 8px; font-weight: 350; color: var(--soft); }
+.row.changed { background: var(--mark); color: var(--on-mark); }
+.row.changed small, .row.changed s { color: inherit; }
+.js .row.changed { animation: dye .5s ease-out; }
+@keyframes dye { from { background-size: 0 100%; background-color: transparent; } }
+.hint { padding-block: 6px; }
+.panel:empty { display: none; }
+.panel { display: grid; align-content: start; gap: 8px; padding: 12px 16px 16px; background: var(--cloth); border-block-start: 1px solid var(--line); }
+.letter { padding: 10px 12px; border-radius: 14px 14px 14px 2px; background: var(--panel); }
+.main { padding: 0 22px; border: 0; background: var(--ink); color: var(--cloth); font-weight: 600; }
+.full { inline-size: 100%; min-height: 52px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pair button { min-height: 52px; padding: 0 8px; line-height: 1.25; }
+.pair button:not(.main), .choice button { border: 1px solid var(--ink); background: none; }
+.choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.choice button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.back { border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
+.line { display: grid; grid-template-columns: 1fr 172px; align-items: center; min-height: 60px; }
+.screen .line { grid-template-columns: 1fr; gap: 4px; margin-block: 12px; font-size: .85rem; color: var(--soft); }
+.screen .box { color: var(--ink); font: 800 2.6rem/1 var(--display); }
+.screen .box input { min-height: 76px; }
+.screen .box i { line-height: 76px; }
+.phone .error { margin-block-end: 8px; }
+.done { display: flex; align-items: center; justify-content: space-between; padding-inline-start: 12px; background: var(--mark); color: var(--on-mark); font-weight: 600; min-height: 44px; }
+.done button { padding: 0 14px; border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
+
+/* ---------- three samples of cloth */
+.helps { display: grid; gap: 34px; }
+.swatches { display: grid; gap: 28px 40px; }
+.swatches article { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 0 14px; align-content: start; }
+.swatches article > * { grid-column: 2; }
+.swatches article > p:last-child { grid-column: 1 / -1; margin-block-start: 6px; }
+.swatches .swatch { grid-area: 1 / 1 / 3 / 2; inline-size: 100%; }
+.swatches h3 { font-size: 1.75rem; }
+.when { color: var(--soft); margin-block: 0 8px; }
+.stripe .a, .check .a { fill: #fbfdf8; }
+.stripe .b { fill: var(--madder); }
+.check .b { fill: var(--marigold); }
+.check .half { fill-opacity: .52; }
+.twill .a { fill: var(--indigo); }
+.twill .c { fill: none; stroke: #b9d0f3; stroke-width: 2.2; }
+.condition { padding-block-start: 18px; border-block-start: 1px dashed var(--ink); max-width: none; }
+@media (min-width: 860px) {
+  .swatches { grid-template-columns: repeat(3, 1fr); }
+  .swatches article { display: block; }
+  .swatches .swatch { display: block; inline-size: 148px; margin-block-end: 18px; }
+}
+
+/* ---------- the true cost, on the back of the cloth */
+main > .reverse { padding-block: clamp(36px, 6vw, 80px); margin-block: clamp(10px, 3vw, 36px); background: var(--cloth); color: var(--ink); box-shadow: inset 0 12px 14px -10px rgb(0 0 0 / .4), inset 0 -12px 14px -10px rgb(0 0 0 / .4); }
+.cost .inner { display: grid; gap: 14px; }
+.bench { display: grid; gap: 30px 64px; margin-block-start: 14px; }
+.bench form { display: grid; align-content: start; gap: 10px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 142px; gap: 0 12px; align-items: center; }
+.field[hidden] { display: none; }
+.wide { grid-template-columns: minmax(0, 1fr) 176px; }
+.field select { min-height: 48px; padding-inline: 8px; border: 1px solid var(--ink); border-radius: 0; background: var(--panel); }
+.box { position: relative; }
+.box i { position: absolute; inset-block-start: 0; left: 12px; line-height: 48px; font-style: normal; color: var(--soft); }
+.box input { inline-size: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--panel); text-align: right; font-weight: 500; }
+.box input[aria-invalid="true"] { border: 2px solid var(--alert); }
+.error { grid-column: 1 / -1; color: var(--alert); font-size: .92rem; text-align: end; }
+.error:empty { display: none; }
+#cost-clear { padding: 0 16px; border: 1px solid var(--ink); background: none; }
+.tags { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px 12px; padding-block-start: 44px; }
+.string { position: absolute; z-index: 1; pointer-events: none; inset-block-start: 0; inset-inline: 0; inline-size: 100%; block-size: 70px; fill: none; stroke: #dc4660; stroke-width: 2; }
+.tag {
+  padding: 46px 14px 18px; text-align: center; color: #2b1325; background: #fbfdf8;
+  clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 30px, 100% 100%, 0 100%, 0 30px);
+  -webkit-mask: radial-gradient(circle 7px at 50% 25px, transparent 96%, #000); mask: radial-gradient(circle 7px at 50% 25px, transparent 96%, #000);
+}
+.tag h3 { font-size: 1.2rem; min-block-size: 2.2em; display: grid; place-items: center; }
+.tag p { font-size: .88rem; line-height: 1.45; }
+.tag .big { font: 800 clamp(2.4rem, 1.7rem + 2.6vw, 3.7rem)/1.15 var(--display); overflow-wrap: anywhere; }
+.tag .sum-line { min-block-size: 1.45em; }
+.tag.real { background: var(--marigold); }
+.loss .tag.real { background: var(--madder); color: #fff; }
+.answer { grid-column: 1 / -1; display: grid; gap: 8px; margin-block-start: 8px; }
+#true-cost { font: 800 1.7rem/1 var(--display); margin-inline-start: 6px; }
+#verdict { font-size: 1.2rem; font-weight: 600; min-block-size: 1.6em; }
+@media (min-width: 940px) { .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .tag { padding-inline: 24px; } }
+
+/* ---------- the port */
+.port, .exists { display: grid; gap: 28px 64px; }
+.text { display: grid; gap: 14px; align-content: start; }
+.slip { padding: 20px 18px; background: var(--panel); }
+.slip h3 { font-size: 1.15rem; }
+.typed { margin-block: 6px 22px; padding: 10px 12px; border: 1px solid var(--ink); font-weight: 500; }
+.slip ul { margin-block: 6px 14px; }
+.slip li { padding: 10px 12px; border-block-start: 1px solid var(--line); }
+.slip li b, .slip li em { display: block; }
+.slip li strong { white-space: nowrap; }
+.slip li em { font-style: normal; font-size: .92rem; }
+.soon { background: var(--mark); color: var(--on-mark); }
+.late { background: var(--madder); color: #fff; }
+@media (min-width: 940px) { .port, .exists { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .slip { padding: 28px; } }
+
+/* ---------- for you, not for you */
+.fit { display: grid; gap: 22px; }
+table { inline-size: 100%; table-layout: fixed; border-collapse: collapse; line-height: 1.45; }
+th, td { overflow-wrap: anywhere; padding: 12px; text-align: start; vertical-align: top; }
+th { font: 800 1.45rem/1.15 var(--display); }
+td { border-block-start: 1px solid var(--line); }
+th:first-child, td:first-child { background: var(--panel); }
+td:first-child { font-weight: 500; }
+@media (min-width: 700px) { th, td { padding: 14px 22px; } }
+
+/* ---------- what exists, who sees the figures */
+.apps { display: grid; gap: 16px; }
+.apps li { display: grid; gap: 6px; }
+.apps a { display: inline-block; padding-block: 11px; margin-block: -5px; }
+.closest { padding: 12px 18px 18px; background: var(--panel); }
+.figures { display: grid; gap: 20px; }
+.figures dl div { break-inside: avoid; padding-block-end: 20px; }
+.figures dd { max-inline-size: 62ch; }
+dt { font: 700 1.35rem/1.2 var(--display); }
+.figures a { display: block; inline-size: fit-content; padding-block: 9px; }
+@media (min-width: 760px) { .figures dl { columns: 2; column-gap: 56px; } }
+
+/* ---------- the label sewn on the cloth */
+.makers { display: grid; gap: 34px 64px; align-items: start; }
+.makers a { display: inline-block; padding-block: 10px; margin-block: -10px; }
+@media (min-width: 940px) { .makers { grid-template-columns: 1fr 1fr; } }
+.label {
+  padding: 24px clamp(18px, 3vw, 30px); background: var(--panel);
+  background-image: linear-gradient(90deg, var(--line) 50%, transparent 0), linear-gradient(90deg, var(--line) 50%, transparent 0);
+  background-size: 12px 2px; background-repeat: repeat-x; background-position: 0 8px, 0 calc(100% - 8px);
+}
+.label h2 { font-size: 1.6rem; margin-block-end: 8px; }
+.label li { padding-block: 7px; }
+.address { overflow-wrap: anywhere; font-weight: 500; }
+
+/* ---------- the cut */
+footer { position: relative; display: flex; flex-wrap: wrap; gap: 6px 32px; padding: 44px var(--gutter) 34px calc(var(--edge-width) + var(--gutter)); background: #1c0b18; color: #e4f0db; font-size: .95rem; }
+[dir="rtl"] footer { padding-inline: calc(var(--edge-width) + var(--gutter)) var(--gutter); }
+footer::before, footer::after {
+  content: ""; position: absolute; inset-block-start: -1px; inset-inline: 0; block-size: 12px;
+  background: conic-gradient(from -45deg at 50% 100%, var(--tooth) 90deg, transparent 0) 0 0 / 24px 12px repeat-x;
+}
+footer::before { --tooth: var(--cloth); }
+footer::after { --tooth: var(--edge); inline-size: var(--edge-width); inset-inline-end: auto; }
+footer a { display: inline-block; padding-block: 10px; margin-block: -10px; }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+@media print { .edge { display: none; } }</style>
+<script>document.documentElement.className = "js";</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<div class="cloth">
+<div class="edge" aria-hidden="true">
+<span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span><span>saysold, first version, debts and sales<i></i></span>
+</div>
+
+<header class="roll">
+  <span class="name" dir="ltr">saysold</span>
+  <nav aria-label="Language of the page">
+    <a href="ar/index.html" lang="ar" hreflang="ar">العربية <span lang="en">(draft)</span></a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="opening">
+  <div class="promise">
+    <h1>Know who owes you, what to buy again, and what to clear.</h1>
+    <p class="lead">saysold is a free tool for clothing wholesalers, made for iPhone and Android. You write a sale in a few taps.</p>
+    <p class="state"><strong>First version: debts and sales.</strong> The rest of this page is the plan.</p>
+    <a class="teaser" href="#cost">
+      <span>Example, one piece: you think you earn <b><bdi dir="ltr">$2.50</bdi></b></span>
+      <span>After freight, customs and port <b><bdi dir="ltr">$1.00</bdi></b></span>
+    </a>
+  </div>
+
+  <div class="device">
+    <div class="phone" id="phone" role="group" aria-label="Example of the phone screen">
+      <div class="screen">
+        <div class="bar"><h2>Owed to you</h2><span>26 Dec</span></div>
+        <p class="sum"><b><bdi dir="ltr">$1,210</bdi></b><b><bdi>LBP 8,400,000</bdi></b></p>
+        <ul class="rows">
+          <li class="row"><span class="who">Hadi<small>since 14 Oct</small></span><b><bdi>$510</bdi></b></li>
+          <li class="row"><span class="who">Rana<small>since 2 Nov</small></span><b><bdi>$280</bdi></b></li>
+          <li class="row"><span class="who">Samir<small>since 20 Nov</small></span><b><bdi>LBP 8,400,000</bdi></b></li>
+          <li class="row"><span class="who">Karim<small>since 1 Dec</small></span><b><bdi>$420</bdi></b></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Example. Names and figures are invented.</p>
+  </div>
+
+  <div class="try">
+    <h2>Try it in the phone</h2>
+    <noscript><p class="note">The phone needs JavaScript to answer.</p></noscript>
+    <ul>
+      <li><button type="button" data-try="sale">Write a sale on credit
+        <small>Customer, amount, one tap. The debt goes up.</small></button></li>
+      <li><button type="button" data-try="payment">Take a payment
+        <small>Tap the name, type the amount. The debt goes down.</small></button></li>
+      <li><button type="button" data-try="reminder">Send the account
+        <small>The message lists what is not paid. You send it yourself.</small></button></li>
+    </ul>
+  </div>
+</section>
+
+<section class="helps">
+  <h2>Where it will help in your day</h2>
+  <div class="swatches">
+    <article>
+      <svg class="swatch stripe" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="stripe" width="15" height="15" patternUnits="userSpaceOnUse"><path class="a" d="M0 0h15v15H0z"/><path class="b" d="M4 0h3v15H4zM9 0h1v15H9z"/></pattern>
+  </defs>
+  <polygon points="0,0 5,5 10,0 15,5 20,0 25,5 30,0 35,5 40,0 45,5 50,0 55,5 60,0 65,5 70,0 75,5 80,0 85,5 90,0 95,5 100,0 105,5 110,0 115,5 120,0 115,5 120,10 115,15 120,20 115,25 120,30 115,35 120,40 115,45 120,50 115,55 120,60 115,65 120,70 115,75 120,80 115,85 120,90 115,95 120,100 115,105 120,110 115,115 120,120 115,115 110,120 105,115 100,120 95,115 90,120 85,115 80,120 75,115 70,120 65,115 60,120 55,115 50,120 45,115 40,120 35,115 30,120 25,115 20,120 15,115 10,120 5,115 0,120 5,115 0,110 5,105 0,100 5,95 0,90 5,85 0,80 5,75 0,70 5,65 0,60 5,55 0,50 5,45 0,40 5,35 0,30 5,25 0,20 5,15 0,10 5,5" fill="url(#stripe)"/>
+</svg>
+
+      <h3>Get paid</h3>
+      <p class="when">In the morning, before the first customer.</p>
+      <p>You see who owes you, how much and since when. After each payment, your customer can receive his account on WhatsApp, in Arabic or in English: what he paid and what is left. You read it and send it yourself.
+        A customer can pay in parts, in dollars or in local money.</p>
+    </article>
+    <article>
+      <svg class="swatch check" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="check" width="20" height="20" patternUnits="userSpaceOnUse"><path class="b" d="M0 0h20v20H0z"/><path class="a half" d="M0 0h10v20H0z"/><path class="a half" d="M0 0h20v10H0z"/></pattern>
+  </defs>
+  <polygon points="0,0 5,5 10,0 15,5 20,0 25,5 30,0 35,5 40,0 45,5 50,0 55,5 60,0 65,5 70,0 75,5 80,0 85,5 90,0 95,5 100,0 105,5 110,0 115,5 120,0 115,5 120,10 115,15 120,20 115,25 120,30 115,35 120,40 115,45 120,50 115,55 120,60 115,65 120,70 115,75 120,80 115,85 120,90 115,95 120,100 115,105 120,110 115,115 120,120 115,115 110,120 105,115 100,120 95,115 90,120 85,115 80,120 75,115 70,120 65,115 60,120 55,115 50,120 45,115 40,120 35,115 30,120 25,115 20,120 15,115 10,120 5,115 0,120 5,115 0,110 5,105 0,100 5,95 0,90 5,85 0,80 5,75 0,70 5,65 0,60 5,55 0,50 5,45 0,40 5,35 0,30 5,25 0,20 5,15 0,10 5,5" fill="url(#check)"/>
+</svg>
+
+      <h3>Buy better</h3>
+      <p class="when">Before you order, or on a buying trip.</p>
+      <p>You see what one piece really cost you, the last price you paid, what sells and about how much is left. A Translate button opens an outside translator: Turkish, Mandarin or Cantonese.
+        What you owe each supplier stays in his own currency.</p>
+    </article>
+    <article>
+      <svg class="swatch twill" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="twill" width="24" height="12" patternUnits="userSpaceOnUse"><path class="a" d="M0 0h24v12H0z"/><path class="c" d="M0 0l12 12M-6 6l12 12M6-6l12 12M24 0L12 12M30 6L18 18M18-6L6 6"/></pattern>
+  </defs>
+  <polygon points="0,0 5,5 10,0 15,5 20,0 25,5 30,0 35,5 40,0 45,5 50,0 55,5 60,0 65,5 70,0 75,5 80,0 85,5 90,0 95,5 100,0 105,5 110,0 115,5 120,0 115,5 120,10 115,15 120,20 115,25 120,30 115,35 120,40 115,45 120,50 115,55 120,60 115,65 120,70 115,75 120,80 115,85 120,90 115,95 120,100 115,105 120,110 115,115 120,120 115,115 110,120 105,115 100,120 95,115 90,120 85,115 80,120 75,115 70,120 65,115 60,120 55,115 50,120 45,115 40,120 35,115 30,120 25,115 20,120 15,115 10,120 5,115 0,120 5,115 0,110 5,105 0,100 5,95 0,90 5,85 0,80 5,75 0,70 5,65 0,60 5,55 0,50 5,45 0,40 5,35 0,30 5,25 0,20 5,15 0,10 5,5" fill="url(#twill)"/>
+</svg>
+
+      <h3>Clear what does not sell</h3>
+      <p class="when">When the shop is quiet.</p>
+      <p>You see the models that do not move, and which customers to offer them to. What each one already owes you is beside the name.</p>
+    </article>
+  </div>
+  <p class="condition">One condition: writing a sale must be faster than in your paper notebook. If it is slower, that screen will be redone.
+    What comes first: debts and sales. Then goods, port and true cost.</p>
+</section>
+
+<section class="reverse cost" id="cost">
+  <div class="inner">
+  <h2>What does one piece really cost you?</h2>
+  <p class="lead">The supplier's price, plus everything you paid to bring the goods in, divided by the number of pieces.</p>
+  <div class="bench">
+    <form id="cost-form" novalidate>
+      <div class="field wide js-only">
+        <label for="currency">You pay the supplier in</label>
+        <select id="currency" autocomplete="off">
+          <option value="usd">US dollars</option>
+          <option value="cny">Chinese yuan</option>
+          <option value="try">Turkish lira</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="goods">Supplier's price, whole order</label>
+        <span class="box"><i aria-hidden="true">$</i><input id="goods" name="goods" type="text" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value="8,000" aria-describedby="goods-error"></span>
+        <p class="error" id="goods-error"></p>
+      </div>
+      <div class="field" id="rate-field" hidden>
+        <label for="rate" id="rate-label"></label>
+        <span class="box"><input id="rate" name="rate" type="text" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" aria-describedby="rate-error"></span>
+        <p class="error" id="rate-error"></p>
+      </div>
+      <div class="field">
+        <label for="freight">Freight</label>
+        <span class="box"><i aria-hidden="true">$</i><input id="freight" name="freight" type="text" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value="1,200" aria-describedby="freight-error"></span>
+        <p class="error" id="freight-error"></p>
+      </div>
+      <div class="field">
+        <label for="customs">Customs</label>
+        <span class="box"><i aria-hidden="true">$</i><input id="customs" name="customs" type="text" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value="1,400" aria-describedby="customs-error"></span>
+        <p class="error" id="customs-error"></p>
+      </div>
+      <div class="field">
+        <label for="fees">Port and other fees</label>
+        <span class="box"><i aria-hidden="true">$</i><input id="fees" name="fees" type="text" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value="400" aria-describedby="fees-error"></span>
+        <p class="error" id="fees-error"></p>
+      </div>
+      <div class="field">
+        <label for="pieces">Number of pieces</label>
+        <span class="box"><input id="pieces" name="pieces" type="text" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="13" value="2,000" aria-describedby="pieces-error"></span>
+        <p class="error" id="pieces-error"></p>
+      </div>
+      <div class="field">
+        <label for="price">Your selling price, one piece</label>
+        <span class="box"><i aria-hidden="true">$</i><input id="price" name="price" type="text" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" value="6.50" aria-describedby="price-error"></span>
+        <p class="error" id="price-error"></p>
+      </div>
+      <p class="note" id="cost-note">Example figures. Type yours over them. They stay in this page and go nowhere.</p>
+      <p class="js-only"><button type="button" id="cost-clear">Empty the boxes</button></p>
+      <noscript><p class="note">The calculation needs JavaScript. The result shown is the example.</p></noscript>
+    </form>
+
+    <div class="tags" id="tags">
+      <svg class="string" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M24.5 69C26 30 40 4 50 4S74 30 75.5 69"/></svg>
+      <div class="tag plain">
+        <h3>What you think you earn</h3>
+        <p class="big" id="think"><bdi dir="ltr">$2.50</bdi></p>
+        <p class="sum-line" id="think-sum"><bdi dir="ltr">6.50 − 4.00</bdi></p>
+        <p>Selling price less the supplier's price</p>
+      </div>
+      <div class="tag real">
+        <h3>What you really earn</h3>
+        <p class="big" id="real"><bdi dir="ltr">$1.00</bdi></p>
+        <p class="sum-line" id="real-sum"><bdi dir="ltr">6.50 − 5.50</bdi></p>
+        <p>Selling price less the true cost</p>
+      </div>
+      <div class="answer">
+        <p>True cost of one piece <b id="true-cost"><bdi dir="ltr">$5.50</bdi></b></p>
+        <p id="verdict" role="status">You earn <bdi dir="ltr">$1.00</bdi> on each piece, not <bdi dir="ltr">$2.50</bdi>.</p>
+        <p class="note">Rent, wages and debts nobody pays are not counted. For customs, type the amount your customs broker gives you.</p>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section class="port">
+  <div class="text">
+    <h2>Goods waiting at the port: one line</h2>
+    <p>While the goods wait: one status, two dates and a short note. When they arrive, you add what you paid for freight, customs and the port. Bought locally? Choose "received": no port, no dates.</p>
+    <p>No container tracking, no customs forms, no fees worked out for you. Your forwarder and your customs broker know these better than an app.</p>
+  </div>
+  <div class="slip">
+    <h3>You fill in</h3>
+    <p class="typed">Istanbul, at the port 20 Dec, free until 29 Dec</p>
+    <h3>You see, on 26 December</h3>
+    <ul>
+      <li><b>Istanbul</b> <span>At the port for 6 days. Free until 29 Dec.</span></li>
+      <li class="soon"><b>Izmir</b> <span>At the port for 8 days. Free until 27 Dec. <strong>1 day left</strong></span></li>
+      <li class="late"><b>Guangzhou</b> <span>At the port for 12 days. Free until 24 Dec. <strong>Date passed</strong> <em>Note: held by customs, one paper is missing.</em></span></li>
+    </ul>
+    <p class="note">Example. The free date is the one your forwarder gives you. A line stands out when 2 days or fewer are left.</p>
+  </div>
+</section>
+
+<section class="reverse fit">
+  <h2>Is it for you?</h2>
+  <table>
+    <thead><tr><th scope="col">For you if</th><th scope="col">Not for you if</th></tr></thead>
+    <tbody>
+      <tr><td>You buy clothes abroad or locally and sell them by the pack</td><td>You sell by the piece and need a till</td></tr>
+      <tr><td>Some customers pay you later</td><td>You need invoices or accounting</td></tr>
+      <tr><td>You order without being sure what is left, or what you paid last time</td><td>An app you keep up to date already tells you</td></tr>
+      <tr><td>An estimate of what is left is enough</td><td>You count stock size by size</td></tr>
+      <tr><td>Your notebook is on paper or in WhatsApp</td><td>You want your figures to stay on your phone only</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="exists">
+  <div class="text">
+    <h2>What you can use today</h2>
+    <p>On the pages we read, no tool was at once in Arabic, free with no limit, with debts, packs and true cost. That is the only reason to build saysold.</p>
+    <p class="note">We read these pages on 26 December 2026. We did not try the apps.</p>
+  </div>
+  <ul class="apps">
+    <li class="closest">
+      <h3><a href="https://play.google.com/store/apps/details?id=com.mnf.daftar">Daftar, MnFCode</a></h3>
+      <p>The closest free app we saw, on Android. Arabic and English, customers and suppliers, works without network, WhatsApp reminder. It already writes an entry from a sentence you say or type.</p>
+      <p>Its free version covers 100 customers on one device, according to a copy of its page from November 2026.</p>
+      <p><strong>If you only need to know who owes you, try this one first.</strong></p>
+    </li>
+    <li>
+      <h3><a href="https://play.google.com/store/apps/details?id=com.tajjer">Tajjer</a></h3>
+      <p>Arabic, debts, stock and profit, works without network, on Android. We saw no shipments, customs or packs.</p>
+    </li>
+    <li>
+      <h3><a href="https://www.daftra.com/blog/new-updates/daftra-ai-mcp/">Daftra</a></h3>
+      <p>Arabic, sales on credit, sizes and colours, import costs shared over the products, and a link to Claude. You pay after a trial. Take it if you want a full business program.</p>
+    </li>
+    <li>
+      <h3><a href="https://stockplus.app/tarifs">StockPlus</a></h3>
+      <p>Stock and customer debts, in French and English. We saw no Arabic. The free plan stops at 25 products.</p>
+    </li>
+  </ul>
+</section>
+
+<section class="figures">
+  <h2>Your figures: who sees them</h2>
+  <dl>
+    <div><dt>What does it cost?</dt>
+      <dd>Nothing for you. The person who installs it pays for a small server: about 7 euros a month, at prices of 25 December 2026.</dd></div>
+    <div><dt>Who keeps them?</dt>
+      <dd>The person who installs saysold on a server for you. That person can technically read everything: names, debts, prices. It must be someone you trust.
+        Each business has its own separate notebook. No business sees another one.</dd></div>
+    <div><dt>And without network?</dt>
+      <dd>Photos and shipments stop. You can still type a sale, a payment or a new customer, and read your lists as they were at the last connection. What you type waits in the phone. It leaves when you open saysold with a network. If the phone is lost before that, it is lost too.</dd></div>
+    <div><dt>Can you leave?</dt>
+      <dd>Yes. One button gives you everything in one Excel file.</dd></div>
+    <div><dt>And by voice?</dt>
+      <dd>Maybe, much later: you say the sale, and you still record it with one tap. What you say would then go through Claude, made by Anthropic.</dd></div>
+  </dl>
+</section>
+
+<section class="makers">
+  <div class="text">
+    <h2>Photos and social networks</h2>
+    <p>Later: a Share button in the phone, with the photo and the text ready. You choose WhatsApp, Facebook or Instagram. A customer's social account is kept on his card. saysold will not post for you and will not list your followers.</p>
+    <p>To plan posts and answer comments on Facebook and Instagram, use Meta's own tool. Meta presents it as free.
+      <a href="https://www.facebook.com/business/tools/meta-business-suite">Meta Business Suite</a></p>
+  </div>
+  <div class="label">
+    <h2>For developers</h2>
+    <ul>
+      <li>Open source, MIT licence.</li>
+      <li>Django, one code base, made for the phone first.</li>
+      <li>Translations with gettext: one model, one file per language. They translate the screens, never the names you type.
+        English first. Arabic comes next, then Turkish and Chinese.</li>
+      <li>Code of the tool, of this page, and the guide to install it:
+        <a class="address" dir="ltr" href="https://github.com/tryph0n/saysold">github.com/tryph0n/<wbr>saysold</a></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <p>Published by <a href="https://github.com/tryph0n" dir="ltr">tryph0n</a></p>
+  <p>Hosted by <bdi dir="ltr">GitHub, Inc.</bdi></p>
+  <p>This page has no cookie and no visitor count. GitHub, which hosts it, logs visitors' internet addresses. Google, which sends the fonts, receives them too.</p>
+</footer>
+
+<script>
+// Every word the script can show. It comes from the .po files: correct it there, not here.
+const PAGE = {
+  "fill": "Fill in the supplier\u0027s price, the pieces and your selling price.",
+  "correct": "Correct the marked box first.",
+  "gain": "You earn {real} on each piece, not {think}.",
+  "same": "Both figures are the same, to the cent.",
+  "loss": "At this price you lose {loss} on each piece.",
+  "zero": "At this price you earn nothing on the piece.",
+  "not_number": "Type a number, for example 1200.",
+  "below_zero": "The number cannot be below zero.",
+  "whole": "Type a whole number, 1 or more.",
+  "counted_zero": "Empty, so counted as zero: {fields}.",
+  "comma": ", ",
+  "rate_cny": "1 US dollar = how many yuan?",
+  "rate_try": "1 US dollar = how many Turkish lira?",
+  "rate_missing": "Type the rate you paid.",
+  "rate_zero": "The rate must be above zero.",
+  "converted": "Supplier\u0027s price in dollars: {amount}. The other boxes stay in dollars.",
+  "yours": "Your figures stay in this page and go nowhere.",
+  "again": "Show the example again",
+  "clear": "Empty the boxes",
+  "example": "Example figures. Type yours over them. They stay in this page and go nowhere."
+};
+
+// The words of the phone.
+const PHONE = {
+  "owed_title": "Owed to you",
+  "owed_hint": "Oldest first. Tap a name.",
+  "new_sale": "New sale",
+  "customer": "Customer",
+  "amount": "Amount",
+  "credit": "On credit",
+  "paid": "Paid",
+  "back": "Back",
+  "payment": "Record a payment",
+  "remind": "Send on WhatsApp",
+  "wrong_amount": "Type an amount from 1 to {max}.",
+  "recorded": "Recorded",
+  "undo": "Undo",
+  "usd": "${n}",
+  "lbp": "LBP {n}",
+  "hadi": "Hadi",
+  "rana": "Rana",
+  "samir": "Samir",
+  "karim": "Karim",
+  "since": "since {date}",
+  "date_hadi": "14 Oct",
+  "date_hadi_2": "3 Dec",
+  "date_rana": "2 Nov",
+  "date_samir": "20 Nov",
+  "date_karim": "1 Dec",
+  "today": "26 Dec",
+  "reminder_start": "Hello {name}, still to pay:",
+  "reminder_end": "Total: {amount}. Thank you.",
+  "send_yourself": "You read it, then you send it yourself on WhatsApp."
+};
+
+// ---------------------------------------------------------------- helpers
+
+/** Build an element: el("p", {class: "said"}, "text", child). Text is never read as HTML. */
+function el(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith("on")) node[name] = value;
+    else if (value !== null && value !== false) node.setAttribute(name, value === true ? "" : value);
+  }
+  node.append(...children.filter((child) => child !== null));
+  return node;
+}
+
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all);
+
+// Invisible marks around an amount: it keeps its own direction inside a right-to-left sentence.
+const isolate = (text) => `\u2068${text}\u2069`;
+
+// ---------------------------------------------------------------- the phone
+
+const phone = document.getElementById("phone");
+
+/** An invented notebook. Oldest debt first; each debt is a list of unpaid sales: [date, amount]. */
+const state = {
+  debts: [
+    { id: "hadi", sales: [["date_hadi", 310], ["date_hadi_2", 200]] },
+    { id: "rana", sales: [["date_rana", 280]] },
+    { id: "samir", sales: [["date_samir", 8400000]], currency: "lbp" },
+    { id: "karim", sales: [["date_karim", 420]] },
+  ],
+  panel: "reminder", // what is open under the list: "customer", "reminder" or "recorded"
+  selling: false, // is the form of a new sale open
+  customer: "hadi",
+  sale: "180", // the amount typed in the form
+  payment: "100", // the amount typed under a customer
+  error: "",
+  changed: null, // the line that has just changed, with its amount before: { id, before }
+  previous: null, // the debts before the last entry, for Undo
+};
+
+const say = (key) => PHONE[key];
+const owed = (debt) => debt.sales.reduce((sum, [, amount]) => sum + amount, 0);
+const debtOf = (id) => state.debts.find((debt) => debt.id === id);
+const money = (amount, currency = "usd") => isolate(fill(say(currency), { n: amount.toLocaleString("en-US") }));
+
+/** Change the screen: go({ selling: true }). What is not named is closed. */
+function go(change) {
+  Object.assign(state, { panel: null, selling: false, error: "", changed: null }, change);
+  draw();
+}
+
+/** Write one entry in the notebook. "write" changes the debt of the customer. */
+function record(typed, max, currency, write) {
+  const amount = readNumber(typed);
+  if (!(amount >= 1 && amount <= max)) { // also refuses an empty box and letters
+    state.error = fill(say("wrong_amount"), { max: money(max, currency) });
+    draw();
+    return;
+  }
+  const debt = debtOf(state.customer);
+  state.previous = structuredClone(state.debts);
+  const before = owed(debt);
+  write(debt, amount);
+  go({ panel: "recorded", changed: owed(debt) === before ? null : { id: debt.id, before } });
+}
+
+const sellOnCredit = (debt, amount) => debt.sales.push(["today", amount]);
+const sellPaid = () => {}; // written in the notebook, but nothing is owed
+
+/** A payment covers the oldest sale first. */
+function pay(debt, amount) {
+  for (const sale of debt.sales) {
+    const part = Math.min(amount, sale[1]);
+    sale[1] -= part;
+    amount -= part;
+  }
+  debt.sales = debt.sales.filter(([, left]) => left > 0);
+}
+
+// Every control has a "data-key", so that the focus survives a redraw.
+const button = (key, label, onclick, extra = {}) =>
+  el("button", { type: "button", "data-key": key, onclick, ...extra }, label);
+
+const amountBox = (key, currency = "usd") => el("label", { class: "line" }, el("span", {}, say("amount")),
+  el("span", { class: "box" }, el("i", { "aria-hidden": "true" }, currency === "usd" ? "$" : "LBP"),
+    el("input", { type: "text", dir: "ltr", inputmode: "decimal", autocomplete: "off", maxlength: "11", "data-key": key,
+      value: state[key], "aria-invalid": String(state.error !== ""), oninput: (event) => { state[key] = event.target.value; } })));
+
+const errorLine = () => el("p", { class: "error", role: "alert" }, state.error);
+
+function owedScreen() {
+  const total = (currency) => state.debts.filter((debt) => (debt.currency ?? "usd") === currency)
+    .reduce((sum, debt) => sum + owed(debt), 0);
+  const open = (id) => {
+    const debt = debtOf(id);
+    go({ panel: "customer", customer: id, payment: String(Math.min(owed(debt), debt.currency ? 1000000 : 100)) });
+  };
+  return [
+    el("div", { class: "bar" }, el("h2", {}, say("owed_title")), el("span", {}, say("today"))),
+    el("p", { class: "sum" }, el("b", {}, money(total("usd"))), el("b", {}, money(total("lbp"), "lbp"))),
+    el("ul", { class: "rows" }, ...state.debts.map((debt) => {
+      const { id, currency, sales } = debt;
+      const before = state.changed?.id === id ? state.changed.before : null;
+      return el("li", {}, el("button", {
+        type: "button", "data-key": `debt-${id}`, onclick: () => open(id), class: before === null ? "row" : "row changed",
+      },
+      el("span", { class: "who" }, say(id), el("small", {}, sales.length ? fill(say("since"), { date: say(sales[0][0]) }) : "")),
+      el("b", {}, before === null ? null : el("s", {}, money(before, currency)), money(owed(debt), currency))));
+    })),
+    el("p", { class: "hint" }, say("owed_hint")),
+    button("new", say("new_sale"), () => go({ selling: true, customer: "karim" }), { class: "main full" }),
+  ];
+}
+
+function saleScreen() {
+  const max = 100000;
+  return [
+    el("div", { class: "bar" }, el("h2", {}, say("new_sale")), button("back", say("back"), () => go({}), { class: "back" })),
+    el("p", { class: "hint" }, say("customer")),
+    el("div", { class: "choice" }, ...["karim", "rana", "hadi"].map((id) =>
+      button(`to-${id}`, say(id), () => { state.customer = id; draw(); }, { "aria-pressed": String(state.customer === id) }))),
+    amountBox("sale"),
+    errorLine(),
+    el("div", { class: "pair" },
+      button("credit", say("credit"), () => record(state.sale, max, "usd", sellOnCredit), { class: "main" }),
+      button("paid", say("paid"), () => record(state.sale, max, "usd", sellPaid))),
+  ];
+}
+
+/** Under the list: one customer, his reminder, or the line that says that an entry is written. */
+const PANELS = {
+  customer() {
+    const debt = debtOf(state.customer);
+    const title = el("h3", {}, say(debt.id), " ", money(owed(debt), debt.currency));
+    if (!owed(debt)) return [title];
+    return [
+      title,
+      amountBox("payment", debt.currency),
+      errorLine(),
+      el("div", { class: "pair" },
+        button("pay", say("payment"), () => record(state.payment, owed(debt), debt.currency, pay), { class: "main" }),
+        button("remind", say("remind"), () => go({ panel: "reminder" }))),
+    ];
+  },
+  reminder() {
+    const { id, sales, currency } = debtOf(state.customer);
+    return [
+      el("div", { class: "letter" },
+        el("p", {}, fill(say("reminder_start"), { name: say(id) })),
+        ...sales.map(([date, amount]) => el("p", {}, `${isolate(say(date))}: ${money(amount, currency)}`)),
+        el("p", {}, fill(say("reminder_end"), { amount: money(owed({ sales }), currency) }))),
+      el("p", { class: "hint" }, say("send_yourself")),
+    ];
+  },
+  recorded: () => [
+    el("p", { class: "done" }, el("span", {}, say("recorded")),
+      button("undo", say("undo"), () => { state.debts = state.previous; go({}); })),
+  ],
+};
+
+const screen = el("div", { class: "screen" });
+const panel = el("div", { class: "panel", "aria-live": "polite" });
+phone.replaceChildren(screen, panel);
+
+function draw() {
+  const key = phone.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  screen.replaceChildren(...(state.selling ? saleScreen() : owedScreen()));
+  panel.replaceChildren(...(state.panel ? PANELS[state.panel]() : []));
+  if (key) (phone.querySelector(`[data-key="${key}"]`) ?? phone.querySelector("button")).focus({ preventScroll: true });
+}
+
+/** The three things to try, beside the phone. */
+const TRY = {
+  sale: () => go({ selling: true, customer: "karim" }),
+  payment: () => go({ panel: "customer", customer: "karim", payment: "100" }),
+  reminder: () => go({ panel: "reminder", customer: "karim" }),
+};
+for (const one of document.querySelectorAll("[data-try]")) {
+  one.addEventListener("click", () => {
+    TRY[one.dataset.try]();
+    phone.querySelector(".pair .main, .panel button, .main")?.focus({ preventScroll: true });
+    // On a phone the list is under the screen: bring the screen back.
+    const box = phone.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) {
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      phone.scrollIntoView({ block: box.height > innerHeight ? "end" : "center", behavior: calm ? "auto" : "smooth" });
+    }
+  });
+}
+draw();
+
+// ---------------------------------------------------------------- the true cost of one piece
+
+const form = document.getElementById("cost-form");
+const show = (id, text) => { document.getElementById(id).textContent = text; };
+const FEES = ["freight", "customs", "fees"]; // may stay empty: counted as zero
+const EXAMPLE_FIGURES = Object.fromEntries([...form.querySelectorAll("input")].map((input) => [input.id, input.value]));
+
+const SIGNS = { usd: "$", cny: "¥", try: "₺" };
+const currency = document.getElementById("currency");
+const showsExample = () => currency.value === "usd"
+  && [...form.querySelectorAll("input")].every((input) => input.value === EXAMPLE_FIGURES[input.id]);
+
+/**
+ * Read what people really type: "8,000", "8.000", "6,50", "٨٠٠٠", "$1200". Returns null when empty, NaN when not a number.
+ * In a rate, a dot or a comma is always the decimal mark: 7.012 is about 7, not 7012.
+ */
+function readNumber(typed, isRate = false) {
+  let text = typed
+    .replace(/[٠-٩]/g, (digit) => digit.charCodeAt(0) - 0x660)
+    .replace(/[۰-۹]/g, (digit) => digit.charCodeAt(0) - 0x6f0)
+    .replace(/[٬،]/g, ",").replace(/٫/g, ".").replace(/[−–]/g, "-")
+    .replace(/[\s$¥₺\u200e\u200f]/g, "");
+  if (text === "") return null;
+  if (!isRate && /^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(text)) text = text.replace(/,/g, ""); // 8,000.50
+  else if (!isRate && /^-?[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(text)) text = text.replace(/\./g, "").replace(",", "."); // 8.000,50
+  else if (/^-?\d+,\d+$/.test(text)) text = text.replace(",", "."); // 6,50
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+}
+
+const dollars = (amount) => {
+  const text = Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return isolate(`${amount < 0 ? "−" : ""}$${text}`);
+};
+const subtraction = (from, less) => isolate(`${from.toFixed(2)} − ${less.toFixed(2)}`);
+
+function calculate() {
+  const value = {};
+  let wrong = false;
+  const inDollars = currency.value === "usd";
+  document.getElementById("rate-field").hidden = inDollars;
+  show("rate-label", inDollars ? "" : PAGE[`rate_${currency.value}`]);
+  form.querySelector("#goods").previousElementSibling.textContent = SIGNS[currency.value];
+  for (const input of form.querySelectorAll("input")) {
+    const number = input.id === "rate" && inDollars ? 1 : readNumber(input.value, input.id === "rate");
+    let error = "";
+    if (Number.isNaN(number)) error = PAGE.not_number;
+    else if (input.id === "pieces" && number !== null && (number < 1 || !Number.isInteger(number))) error = PAGE.whole;
+    else if (input.id === "rate" && number !== null && number <= 0) error = PAGE.rate_zero;
+    else if (number < 0) error = PAGE.below_zero;
+    show(`${input.id}-error`, error);
+    input.setAttribute("aria-invalid", String(error !== ""));
+    wrong ||= error !== "";
+    value[input.id] = number;
+  }
+
+  const empty = FEES.filter((id) => value[id] === null);
+  const labels = empty.map((id) => form.querySelector(`label[for="${id}"]`).textContent);
+  const isExample = showsExample();
+  const ready = !wrong && value.goods !== null && value.pieces !== null && value.rate !== null;
+  const goods = value.goods / value.rate; // in dollars from here on
+  show("cost-note", isExample ? PAGE.example
+    : ready && empty.length ? fill(PAGE.counted_zero, { fields: labels.join(PAGE.comma) })
+    : ready && !inDollars ? fill(PAGE.converted, { amount: dollars(goods) }) : PAGE.yours);
+
+  const priced = ready && value.price !== null;
+  const cost = ready ? (goods + value.freight + value.customs + value.fees) / value.pieces : 0;
+  const supplier = ready ? goods / value.pieces : 0;
+  // Rounded to the cent first, so that the sentence always agrees with the figures shown.
+  const cents = (amount) => Math.round(amount * 100) / 100;
+  const real = cents(value.price - cost);
+  const think = cents(value.price - supplier);
+
+  show("true-cost", ready ? dollars(cost) : "–");
+  show("think", priced ? dollars(think) : "–");
+  show("real", priced ? dollars(real) : "–");
+  show("think-sum", priced ? subtraction(value.price, supplier) : "");
+  show("real-sum", priced ? subtraction(value.price, cost) : "");
+  document.getElementById("tags").classList.toggle("loss", priced && real < 0);
+  show("verdict", wrong ? PAGE.correct
+    : value.rate === null ? PAGE.rate_missing
+    : !priced ? PAGE.fill
+    : real < 0 ? fill(PAGE.loss, { loss: dollars(-real) })
+    : real === 0 ? PAGE.zero
+    : real === think ? PAGE.same
+    : fill(PAGE.gain, { real: dollars(real), think: dollars(think) }));
+  show("cost-clear", isExample ? PAGE.clear : PAGE.again);
+}
+
+form.addEventListener("input", calculate);
+currency.addEventListener("change", () => { form.querySelector("#rate").value = ""; calculate(); }); // a yuan rate is wrong for lira
+form.addEventListener("submit", (event) => event.preventDefault());
+document.getElementById("cost-clear").addEventListener("click", () => {
+  const isExample = showsExample();
+  if (!isExample) currency.value = "usd";
+  for (const input of form.querySelectorAll("input")) input.value = isExample ? "" : EXAMPLE_FIGURES[input.id];
+  calculate();
+  if (isExample) form.querySelector("input").focus();
+});
+calculate();</script>
+</body>
+</html>

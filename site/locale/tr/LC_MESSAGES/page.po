@@ -1,0 +1,352 @@
+# Turkish, first words of the phone example. Not used for now: English first, then Arabic, then this
+# one.
+# Written by a machine. No fluent reader has checked it. build.py does not read this file.
+# Glossary: pack = seri, on credit = veresiye, debt = borç, paid = ödendi, shipment = sevkiyat, port
+# = liman, free until = ardiyesiz, piece = adet.
+msgid ""
+msgstr ""
+"Project-Id-Version: saysold public page 1\n"
+"Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
+"POT-Creation-Date: 2026-12-26 08:46+0000\n"
+"PO-Revision-Date: 2026-12-26 09:22+0000\n"
+"Last-Translator: Machine translation, no fluent reader yet\n"
+"Language: tr\n"
+"Language-Team: none\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: phone_strings.html:5
+msgctxt "phone"
+msgid "Owed"
+msgstr "Alacaklar"
+
+#: phone_strings.html:6
+msgctxt "phone"
+msgid "Sell"
+msgstr "Satış"
+
+#: phone_strings.html:7
+msgctxt "phone"
+msgid "Goods"
+msgstr "Mallar"
+
+#: phone_strings.html:8
+msgctxt "phone"
+msgid "Buy"
+msgstr "Alış"
+
+#: phone_strings.html:9
+msgctxt "phone"
+msgid "26 Dec"
+msgstr "26 Aralık"
+
+#: phone_strings.html:11
+msgctxt "phone"
+msgid "Owed to you"
+msgstr "Müşteri borçları"
+
+#: phone_strings.html:12
+msgctxt "phone"
+msgid "Oldest first. Tap a name for a reminder."
+msgstr "En eski borç üstte. Hatırlatma için isme dokunun."
+
+#: phone_strings.html:13
+#, python-brace-format
+msgctxt "phone"
+msgid "${n}"
+msgstr "{n} $"
+
+#: phone_strings.html:14
+#, python-brace-format
+msgctxt "phone"
+msgid "LBP {n}"
+msgstr "{n} LBP"
+
+#: phone_strings.html:15
+msgctxt "phone"
+msgid "Hadi"
+msgstr "Hadi Bey"
+
+#: phone_strings.html:16
+msgctxt "phone"
+msgid "Rana"
+msgstr "Rana Hanım"
+
+#: phone_strings.html:17
+msgctxt "phone"
+msgid "Samir"
+msgstr "Semir Bey"
+
+#: phone_strings.html:18
+msgctxt "phone"
+msgid "Karim"
+msgstr "Kerim Bey"
+
+#: phone_strings.html:19
+msgctxt "phone"
+msgid "since 14 Oct"
+msgstr "14 Ekim'den beri"
+
+#: phone_strings.html:20
+msgctxt "phone"
+msgid "since 2 Nov"
+msgstr "2 Kasım'dan beri"
+
+#: phone_strings.html:21
+msgctxt "phone"
+msgid "since 20 Nov"
+msgstr "20 Kasım'dan beri"
+
+#: phone_strings.html:22
+msgctxt "phone"
+msgid "since 1 Dec"
+msgstr "1 Aralık'tan beri"
+
+#: phone_strings.html:23
+#, python-brace-format
+msgctxt "phone"
+msgid "Hello {name}, a small reminder: {amount} is still open. Thank you."
+msgstr "Merhaba {name}, küçük bir hatırlatma: {amount} borcunuz kaldı. Teşekkürler."
+
+#: phone_strings.html:24
+msgctxt "phone"
+msgid "You read it, then you send it yourself on WhatsApp."
+msgstr "Mesajı okur, WhatsApp'tan kendiniz gönderirsiniz."
+
+#: phone_strings.html:26
+msgctxt "phone"
+msgid "Customer"
+msgstr "Müşteri"
+
+#: phone_strings.html:27
+msgctxt "phone"
+msgid "Model"
+msgstr "Model"
+
+#: phone_strings.html:28
+msgctxt "phone"
+msgid "Packs"
+msgstr "Seri"
+
+#: phone_strings.html:29
+msgctxt "phone"
+msgid "One pack less"
+msgstr "Bir seri azalt"
+
+#: phone_strings.html:30
+msgctxt "phone"
+msgid "One pack more"
+msgstr "Bir seri ekle"
+
+#: phone_strings.html:31
+msgctxt "phone"
+msgid "Total"
+msgstr "Toplam"
+
+#: phone_strings.html:32
+msgctxt "phone"
+msgid "On credit"
+msgstr "Veresiye"
+
+#: phone_strings.html:33
+msgctxt "phone"
+msgid "Paid"
+msgstr "Ödendi"
+
+#: phone_strings.html:34
+msgctxt "phone"
+msgid "Save the sale"
+msgstr "Satışı kaydet"
+
+#: phone_strings.html:36
+msgctxt "phone"
+msgid "Shipments"
+msgstr "Sevkiyatlar"
+
+#: phone_strings.html:37
+msgctxt "phone"
+msgid "Istanbul"
+msgstr "İstanbul"
+
+#: phone_strings.html:38
+msgctxt "phone"
+msgid "Guangzhou"
+msgstr "Guangzhou"
+
+#: phone_strings.html:39
+msgctxt "phone"
+msgid "On the way"
+msgstr "Yolda"
+
+#: phone_strings.html:40
+msgctxt "phone"
+msgid "At the port for 6 days. Free until 29 Dec."
+msgstr "6 gündür limanda. 29 Aralık'a kadar ardiyesiz."
+
+#: phone_strings.html:41
+msgctxt "phone"
+msgid "3 days left"
+msgstr "3 gün kaldı"
+
+#: phone_strings.html:42
+msgctxt "phone"
+msgid "Models"
+msgstr "Modeller"
+
+#: phone_strings.html:43
+msgctxt "phone"
+msgid "About 14 packs left"
+msgstr "Yaklaşık 14 seri kaldı"
+
+#: phone_strings.html:44
+msgctxt "phone"
+msgid "About 20 packs left"
+msgstr "Yaklaşık 20 seri kaldı"
+
+#: phone_strings.html:45
+msgctxt "phone"
+msgid "About 12 packs left"
+msgstr "Yaklaşık 12 seri kaldı"
+
+#: phone_strings.html:47
+msgctxt "phone"
+msgid "Before you buy"
+msgstr "Almadan önce"
+
+#: phone_strings.html:48
+msgctxt "phone"
+msgid "Sells well"
+msgstr "İyi satıyor"
+
+#: phone_strings.html:49
+msgctxt "phone"
+msgid "Sells slowly"
+msgstr "Yavaş satıyor"
+
+#: phone_strings.html:50
+msgctxt "phone"
+msgid "No sale for 7 weeks"
+msgstr "7 haftadır satış yok"
+
+#: phone_strings.html:51
+#, python-brace-format
+msgctxt "phone"
+msgid "Last price paid: {amount} a piece"
+msgstr "Son alış fiyatı: adet başı {amount}"
+
+#: phone_strings.html:52
+msgctxt "phone"
+msgid "Hello Nour, I still have model 3310, at a good price for you. Shall I keep some packs?"
+msgstr "Merhaba Nur Hanım, 3310 modelden hâlâ var, size iyi fiyat veririm. Birkaç seri ayırayım mı?"
+
+#: phone_strings.html:54
+msgctxt "phone"
+msgid "You speak to Claude"
+msgstr "Claude ile konuşuyorsunuz"
+
+#: phone_strings.html:55
+msgctxt "phone"
+msgid "It reads back"
+msgstr "Size geri okuyor"
+
+#: phone_strings.html:56
+msgctxt "phone"
+msgid "Nothing is saved yet"
+msgstr "Henüz hiçbir şey kaydedilmedi"
+
+#: phone_strings.html:57
+msgctxt "phone"
+msgid "Yes"
+msgstr "Evet"
+
+#: phone_strings.html:58
+msgctxt "phone"
+msgid "Saved"
+msgstr "Kaydedildi"
+
+#: phone_strings.html:59
+msgctxt "phone"
+msgid "Message ready"
+msgstr "Mesaj hazır"
+
+#: phone_strings.html:60
+msgctxt "phone"
+msgid "Undo"
+msgstr "Geri al"
+
+#: phone_strings.html:61
+msgctxt "phone"
+msgid "By hand, without Claude"
+msgstr "Elle, Claude olmadan"
+
+#: phone_strings.html:63
+msgctxt "phone"
+msgid "I sold Karim 3 packs of model 2041 for 234 dollars, on credit."
+msgstr "Kerim Bey'e 2041 modelden 3 seri sattım, 234 dolar, veresiye."
+
+#: phone_strings.html:64
+#, python-brace-format
+msgctxt "phone"
+msgid "Karim. 3 packs of model 2041. Total {a}, on credit. Shall I save it?"
+msgstr "Kerim Bey. 2041 modelden 3 seri. Toplam {a}, veresiye. Kaydedeyim mi?"
+
+#: phone_strings.html:65
+msgctxt "phone"
+msgid "Rana paid 100 dollars of her debt."
+msgstr "Rana Hanım borcundan 100 dolar ödedi."
+
+#: phone_strings.html:66
+#, python-brace-format
+msgctxt "phone"
+msgid "Rana paid {a}. She still owes {b}. Shall I save it?"
+msgstr "Rana Hanım {a} ödedi. Kalan borcu {b}. Kaydedeyim mi?"
+
+#: phone_strings.html:67
+msgctxt "phone"
+msgid "Hadi took 5 packs of model 1187 for 300 dollars, on credit."
+msgstr "Hadi Bey 1187 modelden 5 seri aldı, 300 dolar, veresiye."
+
+#: phone_strings.html:68
+#, python-brace-format
+msgctxt "phone"
+msgid "Hadi. 15 packs of model 1187. Total {a}. That is {b} a pack, but your price is {c}. Is this right?"
+msgstr "Hadi Bey. 1187 modelden 15 seri. Toplam {a}. Serisi {b} ediyor, ama sizin fiyatınız {c}. Doğru mu?"
+
+#: phone_strings.html:69
+msgctxt "phone"
+msgid "No, 5 packs."
+msgstr "Hayır, 5 seri."
+
+#: phone_strings.html:70
+#, python-brace-format
+msgctxt "phone"
+msgid "Corrected. Hadi. 5 packs of model 1187. Total {a}, on credit. Shall I save it?"
+msgstr "Düzelttim. Hadi Bey. 1187 modelden 5 seri. Toplam {a}, veresiye. Kaydedeyim mi?"
+
+#: phone_strings.html:71
+msgctxt "phone"
+msgid "The Istanbul goods reached the port on the 20th. Free until the 29th."
+msgstr "İstanbul malı ayın 20'sinde limana geldi. 29'una kadar ardiyesiz."
+
+#: phone_strings.html:72
+msgctxt "phone"
+msgid "Istanbul shipment. At the port since 20 Dec. Free until 29 Dec. Shall I save it?"
+msgstr "İstanbul sevkiyatı. 20 Aralık'tan beri limanda. 29 Aralık'a kadar ardiyesiz. Kaydedeyim mi?"
+
+#: phone_strings.html:73
+msgctxt "phone"
+msgid "Which model is not selling? Who can I offer it to?"
+msgstr "Hangi model satmıyor? Kime önerebilirim?"
+
+#: phone_strings.html:74
+msgctxt "phone"
+msgid ""
+"Model 3310. No sale for 7 weeks. Nour buys this style and owes you nothing. Shall I write her a "
+"message?"
+msgstr ""
+"3310 model. 7 haftadır satış yok. Nur Hanım bu tarzı alıyor ve size borcu yok. Ona mesaj yazayım "
+"mı?"
+

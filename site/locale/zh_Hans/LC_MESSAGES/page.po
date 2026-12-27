@@ -1,0 +1,350 @@
+# Simplified Chinese, first words of the phone example. Not used for now: English first, then
+# Arabic, then this one.
+# Written by a machine. No fluent reader has checked it. build.py does not read this file.
+# Glossary: pack = 手, on credit = 赊账, debt = 欠款, paid = 已付, model = 款, port = 港, free until = 免费存放到,
+# piece = 件.
+msgid ""
+msgstr ""
+"Project-Id-Version: saysold public page 1\n"
+"Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
+"POT-Creation-Date: 2026-12-26 08:46+0000\n"
+"PO-Revision-Date: 2026-12-26 09:22+0000\n"
+"Last-Translator: Machine translation, no fluent reader yet\n"
+"Language: zh_Hans\n"
+"Language-Team: none\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: phone_strings.html:5
+msgctxt "phone"
+msgid "Owed"
+msgstr "欠款"
+
+#: phone_strings.html:6
+msgctxt "phone"
+msgid "Sell"
+msgstr "卖货"
+
+#: phone_strings.html:7
+msgctxt "phone"
+msgid "Goods"
+msgstr "货物"
+
+#: phone_strings.html:8
+msgctxt "phone"
+msgid "Buy"
+msgstr "进货"
+
+#: phone_strings.html:9
+msgctxt "phone"
+msgid "26 Dec"
+msgstr "12月26日"
+
+#: phone_strings.html:11
+msgctxt "phone"
+msgid "Owed to you"
+msgstr "客户欠款"
+
+#: phone_strings.html:12
+msgctxt "phone"
+msgid "Oldest first. Tap a name for a reminder."
+msgstr "最早的排在前面。点名字写提醒。"
+
+#: phone_strings.html:13
+#, python-brace-format
+msgctxt "phone"
+msgid "${n}"
+msgstr "${n}"
+
+#: phone_strings.html:14
+#, python-brace-format
+msgctxt "phone"
+msgid "LBP {n}"
+msgstr "{n} 黎镑"
+
+#: phone_strings.html:15
+msgctxt "phone"
+msgid "Hadi"
+msgstr "哈迪"
+
+#: phone_strings.html:16
+msgctxt "phone"
+msgid "Rana"
+msgstr "拉娜"
+
+#: phone_strings.html:17
+msgctxt "phone"
+msgid "Samir"
+msgstr "萨米尔"
+
+#: phone_strings.html:18
+msgctxt "phone"
+msgid "Karim"
+msgstr "卡里姆"
+
+#: phone_strings.html:19
+msgctxt "phone"
+msgid "since 14 Oct"
+msgstr "10月14日起"
+
+#: phone_strings.html:20
+msgctxt "phone"
+msgid "since 2 Nov"
+msgstr "11月2日起"
+
+#: phone_strings.html:21
+msgctxt "phone"
+msgid "since 20 Nov"
+msgstr "11月20日起"
+
+#: phone_strings.html:22
+msgctxt "phone"
+msgid "since 1 Dec"
+msgstr "12月1日起"
+
+#: phone_strings.html:23
+#, python-brace-format
+msgctxt "phone"
+msgid "Hello {name}, a small reminder: {amount} is still open. Thank you."
+msgstr "{name}，您好！提醒一下：还有 {amount} 没有结清。谢谢。"
+
+#: phone_strings.html:24
+msgctxt "phone"
+msgid "You read it, then you send it yourself on WhatsApp."
+msgstr "您看过以后，自己用 WhatsApp 发送。"
+
+#: phone_strings.html:26
+msgctxt "phone"
+msgid "Customer"
+msgstr "客户"
+
+#: phone_strings.html:27
+msgctxt "phone"
+msgid "Model"
+msgstr "款号"
+
+#: phone_strings.html:28
+msgctxt "phone"
+msgid "Packs"
+msgstr "手数"
+
+#: phone_strings.html:29
+msgctxt "phone"
+msgid "One pack less"
+msgstr "减一手"
+
+#: phone_strings.html:30
+msgctxt "phone"
+msgid "One pack more"
+msgstr "加一手"
+
+#: phone_strings.html:31
+msgctxt "phone"
+msgid "Total"
+msgstr "合计"
+
+#: phone_strings.html:32
+msgctxt "phone"
+msgid "On credit"
+msgstr "赊账"
+
+#: phone_strings.html:33
+msgctxt "phone"
+msgid "Paid"
+msgstr "已付"
+
+#: phone_strings.html:34
+msgctxt "phone"
+msgid "Save the sale"
+msgstr "保存这笔销售"
+
+#: phone_strings.html:36
+msgctxt "phone"
+msgid "Shipments"
+msgstr "在途和到港的货"
+
+#: phone_strings.html:37
+msgctxt "phone"
+msgid "Istanbul"
+msgstr "伊斯坦布尔"
+
+#: phone_strings.html:38
+msgctxt "phone"
+msgid "Guangzhou"
+msgstr "广州"
+
+#: phone_strings.html:39
+msgctxt "phone"
+msgid "On the way"
+msgstr "运输中"
+
+#: phone_strings.html:40
+msgctxt "phone"
+msgid "At the port for 6 days. Free until 29 Dec."
+msgstr "到港 6 天。免费存放到 12月29日。"
+
+#: phone_strings.html:41
+msgctxt "phone"
+msgid "3 days left"
+msgstr "还剩 3 天"
+
+#: phone_strings.html:42
+msgctxt "phone"
+msgid "Models"
+msgstr "款式"
+
+#: phone_strings.html:43
+msgctxt "phone"
+msgid "About 14 packs left"
+msgstr "大约还剩 14 手"
+
+#: phone_strings.html:44
+msgctxt "phone"
+msgid "About 20 packs left"
+msgstr "大约还剩 20 手"
+
+#: phone_strings.html:45
+msgctxt "phone"
+msgid "About 12 packs left"
+msgstr "大约还剩 12 手"
+
+#: phone_strings.html:47
+msgctxt "phone"
+msgid "Before you buy"
+msgstr "进货之前"
+
+#: phone_strings.html:48
+msgctxt "phone"
+msgid "Sells well"
+msgstr "卖得好"
+
+#: phone_strings.html:49
+msgctxt "phone"
+msgid "Sells slowly"
+msgstr "卖得慢"
+
+#: phone_strings.html:50
+msgctxt "phone"
+msgid "No sale for 7 weeks"
+msgstr "7 周没卖出"
+
+#: phone_strings.html:51
+#, python-brace-format
+msgctxt "phone"
+msgid "Last price paid: {amount} a piece"
+msgstr "上次进价：每件 {amount}"
+
+#: phone_strings.html:52
+msgctxt "phone"
+msgid "Hello Nour, I still have model 3310, at a good price for you. Shall I keep some packs?"
+msgstr "努尔，您好！3310 款还有货，给您好价格。要不要给您留几手？"
+
+#: phone_strings.html:54
+msgctxt "phone"
+msgid "You speak to Claude"
+msgstr "您在跟 Claude 说话"
+
+#: phone_strings.html:55
+msgctxt "phone"
+msgid "It reads back"
+msgstr "它复述一遍"
+
+#: phone_strings.html:56
+msgctxt "phone"
+msgid "Nothing is saved yet"
+msgstr "还没有保存"
+
+#: phone_strings.html:57
+msgctxt "phone"
+msgid "Yes"
+msgstr "好的"
+
+#: phone_strings.html:58
+msgctxt "phone"
+msgid "Saved"
+msgstr "已保存"
+
+#: phone_strings.html:59
+msgctxt "phone"
+msgid "Message ready"
+msgstr "信息写好了"
+
+#: phone_strings.html:60
+msgctxt "phone"
+msgid "Undo"
+msgstr "撤销"
+
+#: phone_strings.html:61
+msgctxt "phone"
+msgid "By hand, without Claude"
+msgstr "手动输入，不用 Claude"
+
+#: phone_strings.html:63
+msgctxt "phone"
+msgid "I sold Karim 3 packs of model 2041 for 234 dollars, on credit."
+msgstr "我卖给卡里姆 3 手 2041 款，234 美元，赊账。"
+
+#: phone_strings.html:64
+#, python-brace-format
+msgctxt "phone"
+msgid "Karim. 3 packs of model 2041. Total {a}, on credit. Shall I save it?"
+msgstr "卡里姆。2041 款 3 手。合计 {a}，赊账。要保存吗？"
+
+#: phone_strings.html:65
+msgctxt "phone"
+msgid "Rana paid 100 dollars of her debt."
+msgstr "拉娜还了 100 美元欠款。"
+
+#: phone_strings.html:66
+#, python-brace-format
+msgctxt "phone"
+msgid "Rana paid {a}. She still owes {b}. Shall I save it?"
+msgstr "拉娜还了 {a}，还欠 {b}。要保存吗？"
+
+#: phone_strings.html:67
+msgctxt "phone"
+msgid "Hadi took 5 packs of model 1187 for 300 dollars, on credit."
+msgstr "哈迪拿了 5 手 1187 款，300 美元，赊账。"
+
+#: phone_strings.html:68
+#, python-brace-format
+msgctxt "phone"
+msgid "Hadi. 15 packs of model 1187. Total {a}. That is {b} a pack, but your price is {c}. Is this right?"
+msgstr "哈迪。1187 款 15 手。合计 {a}。每手只有 {b}，您的价格是 {c}。对吗？"
+
+#: phone_strings.html:69
+msgctxt "phone"
+msgid "No, 5 packs."
+msgstr "不对，是 5 手。"
+
+#: phone_strings.html:70
+#, python-brace-format
+msgctxt "phone"
+msgid "Corrected. Hadi. 5 packs of model 1187. Total {a}, on credit. Shall I save it?"
+msgstr "已改正。哈迪。1187 款 5 手。合计 {a}，赊账。要保存吗？"
+
+#: phone_strings.html:71
+msgctxt "phone"
+msgid "The Istanbul goods reached the port on the 20th. Free until the 29th."
+msgstr "伊斯坦布尔的货 20 号到港，免费存放到 29 号。"
+
+#: phone_strings.html:72
+msgctxt "phone"
+msgid "Istanbul shipment. At the port since 20 Dec. Free until 29 Dec. Shall I save it?"
+msgstr "伊斯坦布尔这批货。12月20日到港。免费存放到 12月29日。要保存吗？"
+
+#: phone_strings.html:73
+msgctxt "phone"
+msgid "Which model is not selling? Who can I offer it to?"
+msgstr "哪一款卖不动？可以推荐给谁？"
+
+#: phone_strings.html:74
+msgctxt "phone"
+msgid ""
+"Model 3310. No sale for 7 weeks. Nour buys this style and owes you nothing. Shall I write her a "
+"message?"
+msgstr "3310 款。7 周没卖出。努尔常买这种款式，没有欠款。要给她写条信息吗？"
+

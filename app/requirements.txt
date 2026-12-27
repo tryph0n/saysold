@@ -1,0 +1,9 @@
+Django==5.2.20
+gunicorn==27.0.1
+whitenoise==6.12.0
+openpyxl==3.1.5
+# What Django needs
+asgiref==3.14.0
+sqlparse==0.6.1
+# What openpyxl needs
+et_xmlfile==2.0.0

@@ -1,0 +1,516 @@
+// The notebook without network. This file never counts money and never decides anything: it keeps what
+// was typed, sends it to Django as an ordinary form, and shows what Django answers.
+// In the phone, the queue (IndexedDB) holds the forms that the server has not confirmed yet, and the
+// copies (Cache, "pages") are the last version of the main pages, which sw.js shows. A copy holds no key
+// that could be old: the id is drawn at each save, the CSRF token is read in the cookie at each sending.
+
+const $ = (selector, inside = document) => inside.querySelector(selector);
+const token = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
+const dropTokens = (page) => page.querySelectorAll("[name=csrfmiddlewaretoken]").forEach((field) => field.remove());
+const parse = (html) => new DOMParser().parseFromString(html, "text/html");
+
+let saving = false; // a second tap on "Save" does nothing
+let sending = false, again = false; // one exchange at a time; asked meanwhile, another one follows
+let reopened = null; // the refused entry that is open in the form
+let unsent = [], removals = []; // what waits
+let shown; // the same, as it is on the screen
+let timer; // the next exchange: the phone does not always tell when the network is back
+const SOON = 4000; // milliseconds. No answer, or a statement that is not sure: somebody may be waiting for it
+
+// ---------- The queue
+
+// Opened for each job: iPhones drop a connection that stays open in the background.
+function queue(mode, job) {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open("saysold", 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore("queue", { keyPath: "id" });
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const work = opening.result.transaction("queue", mode);
+      const request = job(work.objectStore("queue"));
+      work.onabort = () => reject(work.error);
+      work.oncomplete = () => (opening.result.close(), resolve(request.result));
+    };
+  });
+}
+// A browser that keeps nothing (private browsing) has nothing waiting.
+const waiting = async () => (await queue("readonly", (store) => store.getAll()).catch(() => [])).sort((a, b) => a.at - b.at);
+const forget = (id) => queue("readwrite", (store) => store.delete(id));
+
+// Keep an entry, in the place of another one or not: both at once, or a phone that dies between the two has two sales.
+const keep = (item, old) => queue("readwrite", (store) => {
+  if (old) store.delete(old);
+  return store.put({ id: crypto.randomUUID(), at: Date.now(), ...item });
+});
+
+// Write something on an entry that waits, unless it was removed meanwhile.
+const note = (id, news) => queue("readwrite", (store) => {
+  const reading = store.get(id);
+  reading.onsuccess = () => reading.result && store.put({ ...reading.result, ...news });
+  return reading;
+});
+
+// ---------- Saving a form
+
+addEventListener("formdata", (event) => event.formData.set("csrfmiddlewaretoken", token()));
+
+addEventListener("submit", async (event) => {
+  const form = event.target, button = event.submitter;
+  if ($("[type=password]", form)) return; // signing in: the ordinary way
+  event.preventDefault();
+  if (form.method === "get" || saving) return; // the search is already done while typing
+  if (!form.dataset.queue) return "leave" in form.dataset ? leave(form, button) : sendNow(form, button);
+  if ($(".customers", form) && !$(".customers label :checked", form)) { // the Enter key, after a name: new when nobody matches
+    if (form.elements.name.value.trim() && !$("[data-name]:not([hidden])", form)) $(".new", form).click();
+    return;
+  }
+  if (!form.amount.value && !form.packs?.value) return form.amount.focus();
+  saving = true;
+  const data = read(form, button);
+  // The day of the phone, 2026-12-31. A refused entry that is corrected keeps the day when it was written.
+  if (!data.get("day")) data.set("day", reopened?.fields.find(([name]) => name === "day")[1] ?? new Date().toLocaleDateString("sv"));
+  const customer = data.get("customer") || form.action.match(/customer\/([^/]+)/)?.[1];
+  try {
+    await keep({ url: form.action, fields: [...data], customer, name: data.get("name"), typed: typed(form, button) }, reopened?.id);
+  } catch {
+    saving = false;
+    return sendNow(form, button, data); // this browser keeps nothing
+  }
+  if (!localStorage.askedToKeep) navigator.storage?.persist?.(); // asked once: do not erase the queue to make room
+  localStorage.askedToKeep = "yes";
+  location.replace(form.dataset.queue);
+});
+
+function read(form, button) {
+  const data = new FormData(form);
+  if (button?.name) data.set(button.name, button.value);
+  return data;
+}
+
+// What was typed, word for word: Karim, 180, $, On credit.
+function typed(form, button) {
+  const words = [...form.elements]
+    .filter((field) => "typed" in field.dataset && field !== button && field.value && (field.type !== "radio" || field.checked))
+    .map((field) => [field.dataset.word, field.dataset.typed || field.value].filter(Boolean).join(" "));
+  return [form.dataset.typed, ...words, button.dataset.typed || button.textContent.trim()].filter(Boolean);
+}
+
+async function leave(form, button) {
+  if ((await waiting()).length) $(".problem", form).hidden = false;
+  else sendNow(form, button); // the copies are erased by the sign-in page: without network, nothing is lost
+}
+
+// What cannot wait: a correction, "Undo", a name, signing out. The page stays until the answer comes, and when none
+// comes, it says what is true. The same thing tapped again has the same id: it counts once.
+async function sendNow(form, button, data = read(form, button)) {
+  const next = form.dataset.queue ?? form.dataset.next, content = String(new URLSearchParams(data));
+  if (form.dataset.content !== content) Object.assign(form.dataset, { content, id: crypto.randomUUID() });
+  data.set("id", form.dataset.id);
+  data.set("answer", next ? "done" : "message");
+  const offline = !navigator.onLine; // before sending: after, nobody knows if it had left
+  saving = button.disabled = true;
+  tell(form, "");
+  doubt(); // from now on, and until the server has said what it holds
+  const { response, page, signedOut } = await ask(form.action, { method: "POST", body: new URLSearchParams(data) }).catch(() => ({}));
+  if (signedOut) return location.replace(response.url); // with the page to come back to
+  if (page?.body.dataset.done === form.dataset.id) {
+    if (next) return location.replace(next + "?done"); // an address without a copy: the new page, with its message
+    say(page);
+  } else if (response?.status === 422) {
+    show($("main", page)); // the same form, with what is wrong or a question
+  } else {
+    const footer = $("footer").dataset;
+    tell(form, offline ? form.dataset.failed ?? footer.failed : footer.unsure);
+    doubt(); // a statement asked before this moment may be older than what the server has just done
+  }
+  saving = button.disabled = false;
+  exchange();
+}
+
+// Say it beside the button that was tapped. For "Undo", in the yellow line, which stays.
+function tell(form, text) {
+  const line = form.closest(".said"), place = line ? $("p", line) : form;
+  $(".failed", place)?.remove();
+  if (!text) return;
+  place.append(Object.assign(document.createElement("small"), { className: "failed", role: "alert", textContent: text }));
+  $(".failed", place).scrollIntoView({ block: "nearest" }); // under the last button of a long form, it would be out of sight
+}
+
+// Another content for this page, with something to answer in it.
+function show(main) {
+  dropTokens(main);
+  $("main").replaceWith(main);
+  scrollTo(0, 0);
+}
+
+// ---------- Sending, and renewing the pages
+
+async function exchange() {
+  if (!("signedIn" in document.body.dataset)) return;
+  if ((again = sending)) return; // the one that is running will start another
+  sending = true;
+  clearTimeout(timer);
+  let written = 0, gone; // `gone`: left the phone, no answer yet
+  try {
+    for (const item of (await waiting()).filter((item) => !item.html)) { // a refused one waits for the person
+      const body = new URLSearchParams(item.fields);
+      const more = { id: item.id, answer: "message", nth: written + 1, csrfmiddlewaretoken: token() };
+      for (const [name, value] of Object.entries(more)) body.set(name, value);
+      gone = navigator.onLine && item.id;
+      const { response, page } = await askSignedIn(item.url, { method: "POST", body });
+      gone = null;
+      if (!(await waiting()).some((one) => one.id === item.id)) continue; // removed on its way: the removal follows
+      const reason = response.status === 422 && [...page.querySelectorAll(".problem p")].map((line) => line.textContent).join(" ");
+      // An entry leaves the phone only when Django names it as done. Whatever else comes back (404, 403,
+      // 500, the page of a hotel Wi-Fi), it stays, and it will be sent again.
+      if (page.body.dataset.done === item.id) await forget(item.id);
+      else if (reason) await note(item.id, { reason, html: page.documentElement.outerHTML });
+      await showWaiting(); // before the message: never "Not sent yet" beside "Sale written"
+      if (say(page) && !item.removed) written += 1;
+    }
+    const { copy, also } = $("main").dataset; // a page without data-copy may hold a question: leave it alone
+    if (copy === "") await renew(location.pathname);
+    for (const box of document.querySelectorAll("[data-customer]")) await askStatement(box);
+    if (also) await renew(also);
+    showAge(null); // for a page that has no copy, and so no sums to renew
+    timer = setTimeout(exchange, $("[data-customer][data-old]") ? SOON : 60000); // even when all is sure: another phone may write
+  } catch {
+    if (gone) await note(gone, { noAnswer: true });
+    doubt();
+    showAge("#offline");
+    timer = setTimeout(exchange, SOON);
+  } finally {
+    sending = false;
+    await showWaiting();
+    if (again) exchange();
+  }
+}
+
+// After 3 seconds without an answer the page says so. After 20 the request is given up.
+async function ask(url, options) {
+  const control = new AbortController();
+  const late = setTimeout(showAge, 3000, "#offline"), end = setTimeout(() => control.abort(), 20000);
+  try {
+    const response = await fetch(url, { ...options, signal: control.signal }), page = parse(await response.text());
+    return { response, page, signedOut: page.body.dataset.written && new URL(response.url).pathname === "/login/" };
+  } finally {
+    clearTimeout(late);
+    clearTimeout(end);
+  }
+}
+
+// When the session is over, the copies go away and the queue stays.
+async function askSignedIn(url, options) {
+  const answer = await ask(url, options);
+  if (!answer.signedOut) return answer;
+  await caches.delete("pages");
+  location.replace("/login/");
+  throw new Error("signed out");
+}
+
+// The age of the sums on a page: "#age", or "#offline" that also says that there is no network. null: they are new.
+// It is written at the bottom, and beside the sum that somebody types.
+function showAge(band, page = document) {
+  const written = new Date(page.body.dataset.written), shown = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+  for (const line of page.querySelectorAll("#age, #offline, .age")) {
+    line.hidden = !band || (line.id && `#${line.id}` !== band);
+    $("time", line).textContent = written.toLocaleString([], shown);
+  }
+}
+
+// Until the next answer, the sums of this page may be old. "No network" says it too, when it is there.
+function sayOldSums() {
+  if ("copy" in $("main").dataset && $("#offline").hidden) showAge("#age");
+}
+
+// Show what the server has to say, and take it out of the page: it is said once.
+function say(page) {
+  const news = page.querySelectorAll("#said > *");
+  if (!news.length) return false;
+  doubt(); // something was written: only the statement that comes with this answer is sure,
+  sayOldSums(); // and the sums above are those of just before
+  $("#said").replaceChildren(...news);
+  mark();
+  showLast();
+  return true;
+}
+
+// Little room at the bottom: the last thing said is the one in sight.
+function showLast() {
+  $(".news").scrollTop = $(".news").scrollHeight;
+}
+
+// Ask for a page again, keep a copy of it, and correct the sums on the screen if it is the page we are on.
+async function renew(url) {
+  const { response, page } = await askSignedIn(url);
+  if (!response.ok || !page.body.dataset.written) throw new Error("not one of our pages");
+  dropTokens(page);
+  say(page);
+  // Its style and its script first: without them, a copy is of no use. Only when they are missing, because
+  // Safari breaks a file that is written again while it is read.
+  const files = await caches.open("files");
+  for (const { href, src } of page.querySelectorAll("[rel=stylesheet], script")) {
+    if (!(await files.match(href ?? src))) await files.add(href ?? src);
+  }
+  // A copy says by itself how old it is. sw.js shows the one of a customer only when the network fails.
+  showAge(url.startsWith("/customer/") ? "#offline" : "#age", page);
+  doubt(page.querySelectorAll(".send"));
+  const copy = new Response("<!doctype html>" + page.documentElement.outerHTML, { headers: response.headers });
+  await (await caches.open("pages")).put(url, copy); // with the server's headers: the same security policy
+  if (url === location.pathname && "copy" in $("main").dataset) refresh(page);
+}
+
+// New sums in the place of the old ones. Nothing moves and nothing goes away until the page is opened again:
+// a finger may be on its way to a name. In the pages, data-key names a piece, and data-live what changes in it.
+function refresh(page) {
+  const pieces = (main) => new Map([...main.querySelectorAll("[data-key]")].map((piece) => [piece.dataset.key, piece]));
+  const parts = (piece) => [piece, ...piece.querySelectorAll("[data-live]")].filter((part) => "live" in part.dataset);
+  const here = pieces($("main")), fresh = pieces($("main", page)), list = $(".rows"), end = $(".rows > :is(.nobody, .new)");
+  for (const [key, piece] of fresh) {
+    const old = here.get(key);
+    if (!old) {
+      if (piece.matches(".rows > :not(.empty)")) list.insertBefore(piece, end); // a new one, after the others
+      continue;
+    }
+    old.classList.remove("gone"); // its cancellation was undone
+    if (piece.isEqualNode(old)) continue; // nearly always, and there may be a thousand
+    const news = parts(piece);
+    parts(old).forEach((part, n) => {
+      if (part.innerHTML !== news[n].innerHTML) part.replaceChildren(...news[n].childNodes);
+      if (part.href) part.href = news[n].href;
+    });
+    if (!("name" in piece.dataset)) continue;
+    const { name, sums, currency, same } = piece.dataset;
+    if (name !== old.dataset.name) old.plain = null;
+    Object.assign(old.dataset, { name, ...(currency && { sums, currency, same }) });
+    if ("settled" in old.dataset && !("settled" in piece.dataset)) { // owed nothing, owes now
+      delete old.dataset.settled;
+      if (old.hidden) list.insertBefore(old, end);
+    }
+  }
+  for (const [key, piece] of here) {
+    if (fresh.has(key)) continue;
+    if ("name" in piece.dataset) { // no line left: owes nothing
+      piece.querySelectorAll(".owes, .who small").forEach((part) => part.replaceChildren());
+      delete piece.dataset.sums;
+    } else piece.classList.add("gone");
+  }
+  Object.assign($("main").dataset, $("main", page).dataset);
+  const rate = $("#rate"), lastRate = $("#rate", page);
+  if (rate && lastRate && rate.value === rate.defaultValue) rate.value = rate.defaultValue = lastRate.defaultValue;
+  document.body.dataset.written = page.body.dataset.written;
+  showAge(null);
+  filter();
+  mark();
+  doubt([...document.querySelectorAll("[data-customer]")].filter((box) => !agrees(box)));
+}
+
+// ---------- The statement, sent to the customer on WhatsApp (send.html). Its text and its links are written by Django.
+
+// It asks for money. So its links are there only when the server has confirmed it, and when it is the one of the sums on
+// the screen. Otherwise they go away (style.css), and exchange() asks again until it is.
+function doubt(boxes = document.querySelectorAll(".send")) {
+  for (const box of boxes) {
+    box.dataset.old = "";
+    box.doubts = (box.doubts ?? 0) + 1;
+  }
+}
+
+// The sums of this statement are those that the page shows for this customer. Only the server counts: both are its words.
+function agrees({ dataset: { customer, sums } }) {
+  const place = [...document.querySelectorAll("[data-name]")].find((one) => one.dataset.key === customer);
+  return !place?.dataset.sums || place.dataset.sums === sums;
+}
+
+async function askStatement(box) {
+  const { customer } = box.dataset, before = box.doubts;
+  const { response, page } = await askSignedIn(`/customer/${customer}/statement/`);
+  const news = $(".send", page);
+  if (!response.ok || !news) throw new Error("not a statement");
+  if (box.dataset.customer !== customer) return; // somebody else was opened meanwhile, and has been asked for
+  const removing = removals.some((item) => placeOf(item)?.dataset.key === customer); // the server may still count it
+  // `saving`: "Undo" is on its way, and this answer may be older.
+  // Refused, and nothing more: a doubt would refuse the next answer too, which may be on its way.
+  if (before !== box.doubts || saving || removing || !agrees(news)) return (box.dataset.old = "");
+  if (box.innerHTML !== news.innerHTML) box.replaceChildren(...news.childNodes); // the same one stays: a finger may be on it
+  box.dataset.sums = news.dataset.sums;
+  delete box.dataset.old;
+}
+
+// ---------- What waits, and what was refused
+
+async function showWaiting() {
+  const items = await waiting(), box = $("#waiting");
+  unsent = items.filter((item) => !item.removed);
+  removals = items.filter((item) => item.removed);
+  mark();
+  const state = JSON.stringify(items.map(({ id, noAnswer, reason }) => [id, noAnswer, reason]));
+  if (!box || state === shown) return; // the same rows stay: a finger may be on "Remove"
+  shown = state;
+  items.reverse(); // the last one first
+  const refused = items.filter((item) => item.html), others = items.filter((item) => !item.html), last = others.find((item) => !item.removed);
+  box.hidden = !items.length;
+  $("ul", box).replaceChildren(...refused.map(row));
+  $("details ul", box).replaceChildren(...others.map(row));
+  $("b", box).textContent = others.filter((item) => !item.removed).length;
+  $(".last", box).textContent = last ? last.typed.join(", ") : "";
+  $("details", box).open ||= others.length < 2; // several: their number and the last one, on a line that opens the list
+}
+
+function row(item) {
+  const row = $("#waiting template").content.firstElementChild.cloneNode(true), reason = $(".reason", row);
+  const [open, remove] = row.querySelectorAll("button");
+  row.className = item.html ? "refused" : item.removed ? "removed" : "";
+  $(".typed", row).append(...item.typed.map((word) => Object.assign(document.createElement("bdi"), { textContent: word })));
+  reason.textContent = item.html ? item.reason : item.noAnswer ? reason.dataset.noAnswer : reason.textContent;
+  open.onclick = () => reopen(item);
+  const question = remove.dataset.ask.replace("{entry}", item.typed.join(", "));
+  remove.onclick = () => confirm(question) && drop(item);
+  return row;
+}
+
+// The row or the page of the customer of an entry that waits. By name when he was new: letter for letter first, as in forms.py.
+function placeOf({ customer, name }) {
+  const places = [...document.querySelectorAll("[data-name]")];
+  if (customer) return places.find((one) => one.dataset.key === customer);
+  return places.find((one) => one.dataset.name === name) ?? places.find((one) => folded(one) === plain(name ?? ""));
+}
+
+// The sums of a customer do not count what waits: say it beside them, in his row and above his statement, which cannot
+// leave before (style.css). No calculation.
+function mark() {
+  for (const spot of document.querySelectorAll("main [data-unsent], .said [data-unsent]")) delete spot.dataset.unsent;
+  const words = new Map();
+  for (const item of unsent) {
+    const place = placeOf(item), { typed } = item;
+    const entry = [typed.at(-1), ...typed.slice(1, -1)].join(", "); // Payment, 510, $
+    if (place) words.set(place, [...(words.get(place) ?? []), entry]);
+  }
+  for (const [place, entries] of words) {
+    const { unsent, short } = $("footer").dataset, inPlace = place.querySelectorAll(place.matches("main") ? "header, nav" : ".who, nav");
+    for (const spot of [...inPlace, ...document.querySelectorAll(`.said [data-customer="${place.dataset.key}"]`)]) {
+      Object.assign(spot.dataset, { unsent: unsent.replace("{entry}", entries.join("; ")), short });
+    }
+  }
+}
+
+// Django refused a form by sending it back with the reason and what was typed: show exactly that page.
+function reopen(item) {
+  show($("main", parse(item.html)));
+  $("footer").hidden = true;
+  reopened = item;
+}
+
+// The server may have the entry already, if only its answer was lost. So it is told, by an entry of its own.
+async function drop(item) {
+  const { id, html, customer, name, typed } = item;
+  if (html) await forget(id);
+  else await keep({ url: `/line/${id}/cancel/`, fields: [], customer, name, typed, removed: true }, id);
+  doubt();
+  await showWaiting();
+  exchange();
+}
+
+// ---------- Choosing a customer
+
+// Written in another way, still the same name. The server follows the same rule, in names.py: change both.
+const plain = (text) => text
+  .normalize("NFKD").replace(/[\p{M}\p{Z}\p{Cc}\p{Cf}\u0640]/gu, "") // accents, spaces, invisible marks, and what makes an Arabic word longer
+  .replace(/ة/g, "ه").replace(/[ىی]/g, "ي").replace(/ک/g, "ك")
+  .replace(/[٠-٩۰-۹]/g, (digit) => digit.charCodeAt() & 15)
+  .toLowerCase();
+const folded = (row) => (row.plain ??= plain(row.dataset.name)); // a thousand names: once each
+
+// While somebody types in the search, or not: then what is in sight stays in sight.
+function filter(typing = false) {
+  const search = $("[data-search]"), fresh = $(".new");
+  if (!search) return;
+  const name = search.value.trim(), words = name.split(/\s+/).map(plain);
+  let known = false; // somebody has exactly this name: a "new customer" would be written in that account
+  for (const row of document.querySelectorAll("[data-name]")) {
+    const hide = name ? !words.every((word) => folded(row).includes(word)) : "settled" in row.dataset;
+    row.hidden = hide && (typing || row.hidden);
+    known ||= folded(row) === words.join("");
+  }
+  $("bdi", fresh).textContent = name;
+  fresh.hidden = known && !(fresh.open || $(":checked", fresh));
+}
+
+addEventListener("input", (event) => {
+  if (!("search" in event.target.dataset)) return;
+  $("[data-currency][open]")?.removeAttribute("open"); // the payment form names somebody: not while the name changes
+  filter(true);
+});
+
+// One payment form for everybody, and one statement. They go under the customer who is tapped, with what the server wrote
+// on that row. The statement is asked now: the page does not hold those of a thousand customers.
+function payFor(account) {
+  const form = $(".payment"), box = $("main .send"), { key = "", currency, same, name = $("[data-search]").value.trim() } = account.dataset;
+  form.reset(); // a sum typed for somebody else must not stay
+  form.elements.customer.value = key;
+  form.elements.name.value = form.dataset.typed = name;
+  form.className = `payment ${same}`;
+  $(`[name=currency][value=${currency}]`, form).checked = true;
+  $("summary", account).after(form);
+  if (key) {
+    $("nav", account).prepend(box);
+    $("bdi", box).textContent = name;
+    box.dataset.customer = key;
+    doubt([box]);
+    // Not sure, no answer, or a network that is back: exchange() renews the sums too, or says that there is no network.
+    askStatement(box).then(() => {
+      if (box.dataset.customer === key && ("old" in box.dataset || !$("#offline").hidden)) exchange();
+    }, exchange);
+  }
+  requestAnimationFrame(() => { // it is open now, and the one above may have closed: the name first, then the form above the bottom bar
+    const { top, bottom } = account.getBoundingClientRect();
+    scrollBy(0, top < 0 ? top : Math.max(0, Math.min(top, bottom - $("footer").getBoundingClientRect().top)));
+  });
+}
+
+addEventListener("click", (event) => {
+  const account = event.target.closest("[data-currency] > summary")?.parentElement;
+  if (account && !account.open) payFor(account);
+  const row = event.target.closest(".customers label");
+  if (!row || event.target.matches("input")) return;
+  event.preventDefault(); // or Safari gives the focus back to the name
+  row.control.checked = true;
+  const { name, amount } = row.control.form.elements;
+  if (row.control.value) name.value = ""; // and everybody is back in the list, for "Other customer"
+  name.dispatchEvent(new Event("input", { bubbles: true }));
+  amount.focus(); // straight to the sum, keyboard open: one tap less
+});
+
+// The bottom bar goes away while somebody types (style.css). It comes back when the field is left, but some phones
+// close the keyboard and stay in the field: so leave it for them, and also at a tap on an empty place.
+const height = () => visualViewport.height * visualViewport.scale; // zooming in or out changes nothing
+let least = visualViewport && height();
+visualViewport?.addEventListener("resize", () => {
+  least = Math.min(least, height());
+  if (height() - least < 120) return; // an address bar that folds, not a keyboard that closes
+  least = height();
+  document.activeElement.blur();
+});
+addEventListener("pointerup", ({ target }) => target.closest("a, button, summary, label, input, select") || document.activeElement.blur());
+
+// ---------- When to work
+
+function start() {
+  saving = false;
+  dropTokens(document);
+  if ($("[type=password]")) caches.delete("pages"); // signed out
+  showWaiting().then(() => {
+    if ($(".said")) showLast(); // the page came with something to say in it
+    exchange();
+  });
+}
+start(); // at once: on a network that hangs, an iPhone tells "pageshow" only after the end of loading
+addEventListener("pageshow", (event) => event.persisted && (doubt(), start())); // the page comes back as it was left
+addEventListener("online", exchange);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  sayOldSums(); // back after a while
+  doubt();
+  exchange();
+});
+navigator.serviceWorker?.register("/sw.js").catch(() => {}); // without network, the one already there goes on

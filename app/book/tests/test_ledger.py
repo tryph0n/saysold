@@ -1,0 +1,203 @@
+"""The cases of the plan that concern customers. No database: the lines are built here and only read."""
+import random
+from datetime import date, timedelta
+from uuid import UUID
+
+from django.test import SimpleTestCase
+
+from book.ledger import DEBTS, make_book
+from book.models import Entry
+
+KARIM, OTHER_KARIM = UUID(int=1), UUID(int=2)
+RATE = 89500
+
+
+class Notebook:
+    def __init__(self):
+        self.entries = []
+
+    def write(self, kind, amount=0, currency="USD", customer=KARIM, day=1, **more):
+        """`day` counts from 1 January 2026. Returns the entry, to correct it or to link something to it."""
+        entry = Entry(kind=kind, amount=amount, currency=currency, customer_id=customer,
+                      day=date(2026, 1, 1) + timedelta(days=day), **more)
+        self.entries.append(entry)
+        return entry
+
+    def correct(self, entry, kind=None, amount=0, currency="USD", **more):
+        return self.write(kind or entry.kind, amount, currency, replaces=entry.id, **more)
+
+    def cancel(self, entry):
+        return self.correct(entry, "cancel")
+
+
+class LedgerTest(SimpleTestCase):
+    def setUp(self):
+        self.book = Notebook()
+        self.write, self.correct, self.cancel = self.book.write, self.book.correct, self.book.cancel
+
+    def assertAccount(self, usd=0, lbp=0, advance_usd=0, advance_lbp=0, customer=KARIM):
+        account = make_book(self.book.entries)[0].get(customer)
+        self.assertEqual(account.owes if account else {"USD": 0, "LBP": 0}, {"USD": usd, "LBP": lbp}, "what he owes")
+        advance = account.advance if account else {"USD": 0, "LBP": 0}
+        self.assertEqual(advance, {"USD": advance_usd, "LBP": advance_lbp}, "his advance")
+
+    def test_a_sale_on_credit_is_owed(self):
+        self.write("sale", 18000)
+        self.assertAccount(usd=18000)
+
+    def test_part_payments_in_dollars_then_in_pounds(self):
+        self.write("sale", 18000)
+        self.write("payment", 5000)
+        self.write("payment", 4475000, "LBP", rate=RATE)
+        self.assertAccount(usd=8000)
+
+    def test_a_payment_in_pounds_is_rounded_to_the_nearest_cent(self):
+        self.write("sale", 10000)
+        self.write("payment", 500000, "LBP", rate=RATE)  # $5.5866
+        self.assertAccount(usd=9441)
+
+    def test_a_payment_counts_at_its_own_rate_not_at_the_one_of_the_debt(self):
+        self.write("sale", 10000, rate=RATE)
+        self.write("payment", 1000000, "LBP", rate=100000)
+        self.assertAccount(usd=9000)
+
+    def test_a_sum_paid_at_once_keeps_its_own_currency(self):
+        self.write("sale", 10000, paid=895000, paid_currency="LBP", rate=RATE)
+        self.assertAccount(usd=9000)
+
+    def test_a_pack_brought_back_lowers_the_debt_of_its_sale(self):
+        sale = self.write("sale", 18000, day=2)
+        self.write("sale", 10000, day=1)
+        self.write("return", 6000, day=3, sale=sale.id)
+        lines = make_book(self.book.entries)[0][KARIM].lines
+        self.assertEqual([line.left for line in lines], [0, 12000, 10000])
+
+    def test_a_return_without_a_known_sale_lowers_the_oldest_debt_or_waits_as_an_advance(self):
+        self.write("return", 6000, day=3)
+        self.assertAccount(advance_usd=6000)
+        self.write("old", 10000, day=1)
+        self.assertAccount(usd=4000)
+
+    def test_a_correction_of_a_correction_then_cancelling_back_step_by_step(self):
+        sale = self.write("sale", 30000, paid=10000)
+        first = self.correct(sale, amount=28000, paid=10000)
+        second = self.correct(first, amount=29000, paid=10000)
+        self.assertAccount(usd=19000)
+        once = self.cancel(second)
+        self.assertAccount(usd=18000)
+        twice = self.cancel(once)
+        self.assertAccount(usd=20000)
+        self.cancel(twice)
+        self.assertAccount()
+
+    def test_a_sale_written_in_dollars_that_was_in_pounds(self):
+        sale = self.write("sale", 18000)
+        self.write("payment", 5000)
+        self.correct(sale, amount=16110000, currency="LBP", rate=RATE)
+        self.assertAccount(lbp=11635000)
+
+    def test_a_paid_sale_corrected_to_less_leaves_an_advance(self):
+        sale = self.write("sale", 18000, paid=18000)
+        self.assertAccount()
+        self.correct(sale, amount=17000, paid=18000)
+        self.assertAccount(advance_usd=1000)
+
+    def test_an_advance_is_apart_and_giving_it_back_clears_it(self):
+        self.write("sale", 8000)
+        payment = self.write("payment", 10000)
+        self.assertAccount(advance_usd=2000)
+        self.write("refund", 2000)
+        self.assertAccount()
+        self.correct(payment, amount=9000)  # we gave back too much
+        self.assertAccount(usd=1000)
+
+    def test_an_advance_given_back_does_not_pay_for_a_sale_of_the_same_day(self):
+        for refund, sale in [(1, 2), (2, 1)]:  # whichever id comes first
+            self.book.entries.clear()
+            self.write("payment", 2000, day=1)
+            self.write("sale", 1790000, "LBP", day=2, rate=RATE, id=UUID(int=sale))
+            self.write("refund", 2000, day=2, id=UUID(int=refund))
+            self.assertAccount(lbp=1790000)
+
+    def test_an_advance_pays_the_next_sale(self):
+        self.write("payment", 10000, day=1)
+        self.write("sale", 15000, day=2)
+        self.assertAccount(usd=5000)
+
+    def test_settling_the_rest_after_a_payment_in_pounds(self):
+        self.write("sale", 10000)
+        payment = self.write("payment", 8900000, "LBP", rate=RATE)
+        self.assertAccount(usd=56)
+        self.write("discount", 56)
+        self.assertAccount()
+        self.correct(payment, amount=10000)  # he had paid everything: a discount never becomes an advance
+        self.assertAccount()
+
+    def test_settling_one_currency_leaves_the_older_debt_in_the_other_one_alone(self):
+        self.write("sale", 10000, day=1, rate=RATE)
+        self.write("sale", 20000, "LBP", day=2)
+        self.write("discount", 20000, "LBP", day=3)
+        self.assertAccount(usd=10000)
+
+    def test_a_sale_moved_to_another_customer_takes_its_money_and_its_returns_along(self):
+        sale = self.write("sale", 30000, paid=10000, day=1)
+        self.write("return", 5000, sale=sale.id, day=2)
+        self.write("payment", 2000, day=3)
+        self.correct(sale, amount=30000, paid=10000, customer=OTHER_KARIM)
+        self.assertAccount(usd=15000, customer=OTHER_KARIM)
+        self.assertAccount(advance_usd=2000)  # a later payment does not move by itself
+
+    def test_a_return_leaves_with_its_cancelled_sale(self):
+        sale = self.write("sale", 18000)
+        self.write("return", 6000, sale=sale.id)
+        self.cancel(sale)
+        self.assertAccount()
+
+    def test_an_old_debt_is_the_first_one_paid_even_when_written_last(self):
+        self.write("sale", 10000, day=60)
+        self.write("payment", 50000, day=70)
+        self.write("old", 75000, day=1)
+        account = make_book(self.book.entries)[0][KARIM]
+        self.assertEqual(account.since, date(2026, 1, 2))
+        self.assertEqual(account.owes["USD"], 35000)
+
+    def test_money_covers_the_oldest_debt_whatever_its_currency(self):
+        self.write("sale", 10000, day=2)
+        self.write("sale", 895000, "LBP", day=1)
+        self.write("payment", 3000, rate=RATE, day=3)
+        self.assertAccount(usd=8000)
+
+    def test_without_any_rate_the_two_currencies_stay_apart(self):
+        self.write("sale", 10000)
+        self.write("payment", 8950000, "LBP")
+        self.assertAccount(usd=10000, advance_lbp=8950000)
+
+    def test_a_payment_without_a_rate_takes_the_last_one_typed_before_it_even_for_somebody_else(self):
+        self.write("payment", RATE, "LBP", customer=OTHER_KARIM, day=1, rate=RATE)
+        self.write("sale", 895000, "LBP", day=2)
+        self.write("payment", 400, day=3)
+        self.assertAccount(lbp=537000)
+
+    def test_the_rate_proposed_is_the_one_of_the_latest_day(self):
+        self.write("payment", 100000, "LBP", rate=90000, day=9)
+        self.write("payment", 100000, "LBP", rate=80000, day=5)
+        self.assertEqual(make_book(self.book.entries)[1], 90000)
+
+    def test_random_books_lose_no_money_and_the_order_of_arrival_changes_nothing(self):
+        for seed in range(300):
+            draw, book, expected = random.Random(seed), Notebook(), 0
+            for _ in range(draw.randint(1, 14)):
+                kind = draw.choice(["sale", "old", "payment", "payment", "return", "refund"])
+                currency, unit = draw.choice([("USD", 1), ("USD", 1), ("LBP", 895)])
+                amount = draw.randint(1, 50000) * unit
+                paid = draw.randint(0, amount) if kind == "sale" else 0
+                book.write(kind, amount, currency, day=draw.randint(1, 9), paid=paid, paid_currency=currency, rate=RATE,
+                           id=UUID(int=draw.getrandbits(128)))
+                expected += (amount - paid if kind in DEBTS else -amount) / unit
+            with self.subTest(seed=seed):
+                account = make_book(book.entries)[0][KARIM]
+                in_cents = [side["USD"] + side["LBP"] / 895 for side in (account.owes, account.advance)]
+                self.assertAlmostEqual(in_cents[0] - in_cents[1], expected, delta=len(book.entries))  # one cent of rounding each
+                draw.shuffle(book.entries)
+                again = make_book(book.entries)[0][KARIM]
+                self.assertEqual((again.owes, again.advance), (account.owes, account.advance))

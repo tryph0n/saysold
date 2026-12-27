@@ -1,0 +1,822 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 22:51+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+#: book/amounts.py:56
+#, python-format
+msgid "%(dollars)s and %(pounds)s"
+msgstr ""
+
+#: book/forms.py:46
+msgid "The name or the password is wrong."
+msgstr ""
+
+#: book/forms.py:57
+msgid "Too many wrong passwords. Try again in 15 minutes."
+msgstr ""
+
+#: book/forms.py:90
+msgid "Type a name."
+msgstr ""
+
+#: book/forms.py:92
+msgid "Another customer already has this name."
+msgstr ""
+
+#: book/forms.py:98
+msgid "This is not a complete number."
+msgstr ""
+
+#: book/forms.py:108
+#, python-format
+msgid "%(name)s already has this number. Is it right for both?"
+msgstr ""
+
+#: book/forms.py:135
+#, python-format
+msgid "Check the date: %(day)s."
+msgstr ""
+
+#: book/forms.py:146
+#, python-format
+msgid "“%(typed)s” is not clear. Write it like 1500 or 1,500.50."
+msgstr ""
+
+#: book/forms.py:148
+#, python-format
+msgid "“%(typed)s” is not clear. In LBP, write it like 1,500,000."
+msgstr ""
+
+#: book/forms.py:158
+msgid "The sum is missing."
+msgstr ""
+
+#: book/forms.py:178
+#, python-format
+msgid "%(typed)s is a lot of money. Is it %(other)s?"
+msgstr ""
+
+#: book/forms.py:180
+#, python-format
+msgid "%(typed)s is worth almost nothing. Is it %(other)s?"
+msgstr ""
+
+#: book/forms.py:196
+msgid "How many LBP for $1 today? Type it like 89,500."
+msgstr ""
+
+#: book/forms.py:202
+#, python-format
+msgid "$1 = %(rate)s? The last time it was %(last)s."
+msgstr ""
+
+#: book/forms.py:205
+#, python-format
+msgid "%(amount)s at %(rate)s is worth %(worth)s. Right?"
+msgstr ""
+
+#: book/forms.py:219
+msgid "Write the packs with digits only, like 1000."
+msgstr ""
+
+#: book/forms.py:264
+#, python-format
+msgid "Paid now: %(typed)s is more than the sale. Right?"
+msgstr ""
+
+#: book/forms.py:266
+#, python-format
+msgid "Paid now: %(typed)s is worth almost nothing. Right?"
+msgstr ""
+
+#: book/forms.py:269
+#, python-format
+msgid "Paid now: %(typed)s is more than the sale. Is it %(other)s?"
+msgstr ""
+
+#: book/forms.py:271
+#, python-format
+msgid "Paid now: %(typed)s is a lot of money. Is it %(other)s?"
+msgstr ""
+
+#: book/forms.py:273
+#, python-format
+msgid "Paid now: %(typed)s is worth almost nothing. Is it %(other)s?"
+msgstr ""
+
+#: book/forms.py:283
+msgid ""
+"This customer is not in the book any more. Choose again, or type the name."
+msgstr ""
+
+#: book/forms.py:293
+msgid "Choose a customer, or type a name."
+msgstr ""
+
+#: book/forms.py:316
+msgid "Since when? Choose the date."
+msgstr ""
+
+#: book/forms.py:340
+msgid "From which sale?"
+msgstr ""
+
+#: book/forms.py:348
+msgid "I do not know"
+msgstr ""
+
+#: book/forms.py:387
+#, python-format
+msgid "The total has changed. Was %(paid)s really paid?"
+msgstr ""
+
+#: book/models.py:13
+msgid "name"
+msgstr ""
+
+#: book/models.py:14
+msgid "phone"
+msgstr ""
+
+#: book/models.py:30
+msgid "Sale"
+msgstr ""
+
+#: book/models.py:31 book/templates/book/sell.html:2
+#: book/templates/book/sell.html:9 book/templates/book/sell.html:32
+#: book/templates/book/sell.html:34
+msgid "Old debt"
+msgstr ""
+
+#: book/models.py:32 book/templates/book/payment.html:6
+#: book/templates/book/payment.html:9
+msgid "Payment"
+msgstr ""
+
+#: book/models.py:33 book/templates/book/customer.html:16
+msgid "Goods brought back"
+msgstr ""
+
+#: book/models.py:34
+msgid "Rest forgotten"
+msgstr ""
+
+#: book/models.py:35
+msgid "Money given back"
+msgstr ""
+
+#: book/models.py:36
+msgid "Cancellation"
+msgstr ""
+
+#: book/models.py:47
+msgid "customer"
+msgstr ""
+
+#: book/models.py:48
+msgid "day"
+msgstr ""
+
+#: book/models.py:49
+msgid "sum"
+msgstr ""
+
+#: book/models.py:50
+msgid "currency"
+msgstr ""
+
+#: book/models.py:51
+msgid "paid now"
+msgstr ""
+
+#: book/models.py:53
+msgid "rate"
+msgstr ""
+
+#: book/models.py:54
+msgid "model"
+msgstr ""
+
+#: book/models.py:55
+msgid "packs"
+msgstr ""
+
+#: book/models.py:56
+msgid "price of a pack"
+msgstr ""
+
+#: book/models.py:63
+msgid "written by"
+msgstr ""
+
+#: book/models.py:64
+msgid "written at"
+msgstr ""
+
+#: book/statement.py:43
+#, python-format
+msgctxt "statement"
+msgid "Hello %(name)s,"
+msgstr "مرحبا %(name)s،"
+
+#: book/statement.py:44
+#, python-format
+msgctxt "statement"
+msgid "Your account with %(business)s, %(day)s"
+msgstr "حسابك عند %(business)s، %(day)s"
+
+#: book/statement.py:61
+#, python-format
+msgctxt "statement"
+msgid "Received on %(day)s: %(sum)s"
+msgstr "وصلنا بتاريخ %(day)s: %(sum)s"
+
+#: book/statement.py:63
+#, python-format
+msgctxt "statement"
+msgid "Received today: %(sum)s"
+msgstr "وصلنا اليوم: %(sum)s"
+
+#: book/statement.py:66
+msgctxt "statement"
+msgid "(on top of the sale)"
+msgstr "(زيادة عن البيع)"
+
+#: book/statement.py:71
+msgctxt "statement"
+msgid "Still to pay:"
+msgstr "الباقي عليك:"
+
+#: book/statement.py:76
+#, python-format
+msgctxt "statement"
+msgid "(of %(sum)s)"
+msgstr "(من %(sum)s)"
+
+#: book/statement.py:78
+msgctxt "statement"
+msgid "(given back to you)"
+msgstr "(أعدناه لك)"
+
+#: book/statement.py:81
+#, python-format
+msgctxt "statement"
+msgid "and %(count)s more"
+msgstr "و%(count)s غيرها"
+
+#: book/statement.py:84
+#, python-format
+msgctxt "statement"
+msgid "Total: %(sum)s"
+msgstr "المجموع: %(sum)s"
+
+#: book/statement.py:86
+msgctxt "statement"
+msgid "Nothing left to pay."
+msgstr "لا يوجد أي مبلغ متبقٍ عليك."
+
+#: book/statement.py:90
+#, python-format
+msgctxt "statement"
+msgid "In your favour: %(sum)s"
+msgstr "لك عندنا: %(sum)s"
+
+#: book/statement.py:91
+msgctxt "statement"
+msgid "Thank you."
+msgstr "شكرًا"
+
+#: book/templates/book/account.html:4
+#, python-format
+msgid "since %(day)s"
+msgstr ""
+
+#: book/templates/book/account.html:4
+msgid "owes nothing"
+msgstr ""
+
+#: book/templates/book/account.html:6 book/templates/book/customer.html:21
+msgid "Sales and payments"
+msgstr ""
+
+#: book/templates/book/base.html:20
+#, python-format
+msgid "Not sent yet: %(entry)s"
+msgstr ""
+
+#: book/templates/book/base.html:20
+msgid "Not sent yet"
+msgstr ""
+
+#: book/templates/book/base.html:21
+msgid "No network. This was not saved: the book has not changed."
+msgstr ""
+
+#: book/templates/book/base.html:22
+msgid ""
+"No answer. We do not know if this was done. Tap again when the network is "
+"back: it counts once."
+msgstr ""
+
+#: book/templates/book/base.html:25 book/templates/book/sum.html:5
+#, python-format
+msgid "Sums from %(time)s"
+msgstr ""
+
+#: book/templates/book/base.html:26
+#, python-format
+msgid "No network. Sums from %(time)s"
+msgstr ""
+
+#: book/templates/book/base.html:30
+#, python-format
+msgid "Not sent yet: %(number)s"
+msgstr ""
+
+#: book/templates/book/base.html:32
+msgid "No answer yet. It will try again."
+msgstr ""
+
+#: book/templates/book/base.html:32
+msgid "Not sent yet. It will try again."
+msgstr ""
+
+#: book/templates/book/base.html:33
+msgid "Correct it"
+msgstr ""
+
+#: book/templates/book/base.html:34
+#, python-format
+msgid "Remove this? It will not be written: %(entry)s"
+msgstr ""
+
+#: book/templates/book/base.html:34
+msgid "Remove"
+msgstr ""
+
+#: book/templates/book/base.html:40
+msgid "No network. Nothing was undone: it is still cancelled."
+msgstr ""
+
+#: book/templates/book/base.html:40 book/templates/book/entry.html:26
+msgid "No network. Nothing was undone: it is still in the book."
+msgstr ""
+
+#: book/templates/book/base.html:40
+msgid "Undo"
+msgstr ""
+
+#: book/templates/book/customer.html:6 book/templates/book/edit.html:5
+#: book/templates/book/entry.html:5 book/templates/book/sell.html:8
+msgid "Back"
+msgstr ""
+
+#: book/templates/book/customer.html:8
+#, python-format
+msgid "Owes you since %(day)s"
+msgstr ""
+
+#: book/templates/book/customer.html:10
+msgid "Owes nothing"
+msgstr ""
+
+#: book/templates/book/customer.html:11
+#, python-format
+msgid "Paid in advance: %(sums)s"
+msgstr ""
+
+#: book/templates/book/customer.html:15
+msgid "More"
+msgstr ""
+
+#: book/templates/book/customer.html:19
+msgid "Name and WhatsApp number"
+msgstr ""
+
+#: book/templates/book/customer.html:25
+#, python-format
+msgid "%(n)s pack"
+msgid_plural "%(n)s packs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: book/templates/book/customer.html:27
+msgid "paid"
+msgstr ""
+
+#: book/templates/book/customer.html:27
+msgid "not paid"
+msgstr ""
+
+#: book/templates/book/customer.html:27
+#, python-format
+msgid "%(left)s left"
+msgstr ""
+
+#: book/templates/book/edit.html:8
+msgid "Name"
+msgstr ""
+
+#: book/templates/book/edit.html:9
+msgid "WhatsApp number"
+msgstr ""
+
+#: book/templates/book/edit.html:10
+msgid "For another country, start with + and its code."
+msgstr ""
+
+#: book/templates/book/edit.html:11 book/templates/book/entry.html:22
+#: book/templates/book/sell.html:32
+msgid "Yes, save"
+msgstr ""
+
+#: book/templates/book/edit.html:12 book/templates/book/entry.html:23
+msgid "Save"
+msgstr ""
+
+#: book/templates/book/entry.html:6
+#, python-format
+msgid "%(kind)s: %(name)s"
+msgstr ""
+
+#: book/templates/book/entry.html:12 book/templates/book/entry.html:13
+#: book/templates/book/sell.html:13
+msgid "Customer"
+msgstr ""
+
+#: book/templates/book/entry.html:14
+msgid "Sum"
+msgstr ""
+
+#: book/templates/book/entry.html:16 book/templates/book/sell.html:42
+#: book/templates/book/sell.html:47 book/templates/book/sell.html:48
+msgid "Paid now"
+msgstr ""
+
+#: book/templates/book/entry.html:19 book/templates/book/sell.html:27
+msgid "Since"
+msgstr ""
+
+#: book/templates/book/entry.html:27
+msgid "Undo the last correction"
+msgstr ""
+
+#: book/templates/book/entry.html:28
+#, python-format
+msgid "Written by %(name)s"
+msgstr ""
+
+#: book/templates/book/goods.html:1
+msgid "Model"
+msgstr ""
+
+#: book/templates/book/goods.html:2
+msgid "Packs"
+msgstr ""
+
+#: book/templates/book/goods.html:3
+msgid "Price of a pack"
+msgstr ""
+
+#: book/templates/book/login.html:7
+msgid "Your name"
+msgstr ""
+
+#: book/templates/book/login.html:8
+msgid "Password"
+msgstr ""
+
+#: book/templates/book/login.html:9
+msgid "Sign in"
+msgstr ""
+
+#: book/templates/book/offline.html:4
+msgid "No network. This is probably not saved."
+msgstr ""
+
+#: book/templates/book/offline.html:5
+msgid ""
+"When the network is back, look for it first. Write it again only if it is "
+"not there."
+msgstr ""
+
+#: book/templates/book/offline.html:6
+msgid "No network. This is probably still in the book."
+msgstr ""
+
+#: book/templates/book/offline.html:7
+msgid "When the network is back, look at it before you write anything else."
+msgstr ""
+
+#: book/templates/book/offline.html:8 book/templates/book/owed.html:9
+msgid "No network. You are still signed in, and what waits is still here."
+msgstr ""
+
+#: book/templates/book/offline.html:9
+msgid "No network. Try again when it is back."
+msgstr ""
+
+#: book/templates/book/offline.html:10
+msgid "Another Excel file is being written"
+msgstr ""
+
+#: book/templates/book/offline.html:11
+msgid "Try again in a minute."
+msgstr ""
+
+#: book/templates/book/offline.html:12
+msgid "No network"
+msgstr ""
+
+#: book/templates/book/offline.html:13
+msgid "This page cannot be shown now. Try again when the network is back."
+msgstr ""
+
+#: book/templates/book/offline.html:14
+msgid "Back to the first screen"
+msgstr ""
+
+#: book/templates/book/owed.html:7 book/templates/book/owed.html:19
+msgid "Copy an old debt from the notebook"
+msgstr ""
+
+#: book/templates/book/owed.html:8
+msgid "Download everything (Excel)"
+msgstr ""
+
+#: book/templates/book/owed.html:9
+msgid "Sign out"
+msgstr ""
+
+#: book/templates/book/owed.html:10
+msgid ""
+"Some sales are not sent yet. Wait for the network or correct them, then sign "
+"out."
+msgstr ""
+
+#: book/templates/book/owed.html:12
+msgid "Owed to you"
+msgstr ""
+
+#: book/templates/book/owed.html:14
+msgid "Find a customer"
+msgstr ""
+
+#: book/templates/book/owed.html:18
+msgid "Nobody owes you anything"
+msgstr ""
+
+#: book/templates/book/owed.html:22
+msgid "Nobody with this name"
+msgstr ""
+
+#: book/templates/book/owed.html:25
+#, python-format
+msgid "Payment from a new customer: <bdi>%(name)s</bdi>"
+msgstr ""
+
+#: book/templates/book/owed.html:29 book/templates/book/sell.html:2
+#: book/templates/book/sell.html:9
+msgid "New sale"
+msgstr ""
+
+#: book/templates/book/payment.html:9
+msgid "Save payment"
+msgstr ""
+
+#: book/templates/book/rate.html:2
+msgid "$1 in LBP today"
+msgstr ""
+
+#: book/templates/book/sell.html:10
+msgid "Other customer"
+msgstr ""
+
+#: book/templates/book/sell.html:15
+msgid "Find a customer, or type a new name"
+msgstr ""
+
+#: book/templates/book/sell.html:15
+msgid "Find, or type a new name"
+msgstr ""
+
+#: book/templates/book/sell.html:20
+#, python-format
+msgid "New customer: <bdi>%(name)s</bdi>"
+msgstr ""
+
+#: book/templates/book/sell.html:21
+msgid "This name is in the list. Tap it, or write a longer name."
+msgstr ""
+
+#: book/templates/book/sell.html:24
+msgid "Still owed"
+msgstr ""
+
+#: book/templates/book/sell.html:24
+msgid "Total"
+msgstr ""
+
+#: book/templates/book/sell.html:32 book/templates/book/sell.html:37
+msgid "Paid"
+msgstr ""
+
+#: book/templates/book/sell.html:32 book/templates/book/sell.html:36
+msgid "On credit"
+msgstr ""
+
+#: book/templates/book/sell.html:34
+msgid "Save old debt"
+msgstr ""
+
+#: book/templates/book/sell.html:46
+msgid "A part is paid now"
+msgstr ""
+
+#: book/templates/book/sell.html:50
+msgid "What was sold"
+msgstr ""
+
+#: book/templates/book/sell.html:52
+msgid "No total? We count packs x price."
+msgstr ""
+
+#: book/templates/book/send.html:3
+#, python-format
+msgid "WhatsApp to <bdi>%(name)s</bdi>:"
+msgstr ""
+
+#: book/templates/book/send.html:5
+msgid "Add WhatsApp number"
+msgstr ""
+
+#: book/templates/book/send.html:6
+msgid "The sums are not sure yet."
+msgstr ""
+
+#: book/templates/book/settle.html:4
+#, python-format
+msgid "Give the advance back: %(sum)s"
+msgstr ""
+
+#: book/templates/book/settle.html:4
+#, python-format
+msgid "Forget the rest: %(sum)s (it will not be paid)"
+msgstr ""
+
+#: book/templates/book/sum.html:7
+msgid "Currency"
+msgstr ""
+
+#: book/views.py:33
+msgid "Cancel this sale"
+msgstr ""
+
+#: book/views.py:33
+msgid "Cancel this old debt"
+msgstr ""
+
+#: book/views.py:34
+msgid "Cancel this payment"
+msgstr ""
+
+#: book/views.py:34
+msgid "Cancel this return"
+msgstr ""
+
+#: book/views.py:35
+msgid "Cancel this: the rest is owed again"
+msgstr ""
+
+#: book/views.py:36
+msgid "Cancel this: no money was given back"
+msgstr ""
+
+#: book/views.py:180 book/views.py:192
+#, python-format
+msgid "Corrected: %(what)s"
+msgstr ""
+
+#: book/views.py:215
+#, python-format
+msgid "Cancelled: %(what)s"
+msgstr ""
+
+#: book/views.py:220
+#, python-format
+msgid "The return of %(amount)s no longer counts."
+msgstr ""
+
+#: book/views.py:234
+#, python-format
+msgid "Written again: %(what)s"
+msgstr ""
+
+#: book/views.py:249
+msgid "Somebody changed this before you. Nothing was saved. Look at it again."
+msgstr ""
+
+#: book/views.py:259
+#, python-format
+msgid "%(count)s written"
+msgid_plural "%(count)s written"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: book/views.py:303
+#, python-format
+msgid "Sale written: %(name)s, %(amount)s, on credit"
+msgstr ""
+
+#: book/views.py:305
+#, python-format
+msgid "Sale written: %(name)s, %(amount)s, paid"
+msgstr ""
+
+#: book/views.py:307
+#, python-format
+msgid "Sale written: %(name)s, %(amount)s, %(paid)s paid now"
+msgstr ""
+
+#: book/views.py:309
+#, python-format
+msgid "Payment written: %(name)s, %(amount)s, worth %(worth)s"
+msgstr ""
+
+#: book/views.py:312
+#, python-format
+msgid "Old debt written: %(name)s, %(amount)s"
+msgstr ""
+
+#: book/views.py:313
+#, python-format
+msgid "Payment written: %(name)s, %(amount)s"
+msgstr ""
+
+#: book/views.py:314
+#, python-format
+msgid "Goods brought back: %(name)s, %(amount)s"
+msgstr ""
+
+#: book/views.py:315
+#, python-format
+msgid "Rest forgotten: %(name)s, %(amount)s"
+msgstr ""
+
+#: book/views.py:316
+#, python-format
+msgid "Money given back: %(name)s, %(amount)s"
+msgstr ""
+
+#: book/views.py:324
+#, python-format
+msgid "sale of %(amount)s, %(name)s"
+msgstr ""
+
+#: book/views.py:325
+#, python-format
+msgid "old debt of %(amount)s, %(name)s"
+msgstr ""
+
+#: book/views.py:326
+#, python-format
+msgid "payment of %(amount)s, %(name)s"
+msgstr ""
+
+#: book/views.py:327
+#, python-format
+msgid "return of goods for %(amount)s, %(name)s"
+msgstr ""
+
+#: book/views.py:328
+#, python-format
+msgid "rest of %(amount)s forgotten, %(name)s"
+msgstr ""
+
+#: book/views.py:329
+#, python-format
+msgid "%(amount)s given back, %(name)s"
+msgstr ""
+
+#, python-format

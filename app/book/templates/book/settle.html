@@ -1,0 +1,4 @@
+{% load i18n money %}{# One tap, with "Undo" after it: forget what is left to pay, or give an advance back. #}
+<form method="post" action="{% url 'write' customer.pk kind %}" data-queue="{% url 'owed' %}" data-typed="{{ customer.name }}">{% csrf_token %}
+  <input type="hidden" name="amount" value="{{ left|plain:currency }}"><input type="hidden" name="currency" value="{{ currency }}">
+  <button>{% if kind == "refund" %}{% blocktranslate with sum=left|money:currency %}Give the advance back: {{ sum }}{% endblocktranslate %}{% else %}{% blocktranslate with sum=left|money:currency %}Forget the rest: {{ sum }} (it will not be paid){% endblocktranslate %}{% endif %}</button></form>

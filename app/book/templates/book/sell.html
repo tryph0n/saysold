@@ -1,0 +1,56 @@
+{% extends "book/base.html" %}{% load i18n %}
+{% block title %}{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}{% endblock %}
+{% block copy %}{% if not form.errors %}data-copy{% endif %}{% endblock %}{# Not a page that comes back: it holds what was typed. #}
+{% block waiting %}{% if kind == "old" %}{{ block.super }}{% endif %}{% endblock %}{# Sixty old debts in a row: each one is written, or it shows here. #}
+{% block main %}
+<form method="post" action="{{ request.path }}" class="sell same-USD same-LBP" data-queue="{% if kind == 'old' %}{% url 'old' %}{% else %}{% url 'owed' %}{% endif %}">
+  {% csrf_token %}
+  <header class="bar"><a class="back" href="{% url 'owed' %}">{% translate "Back" %}</a>
+    <h1>{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}</h1>
+    <label class="another" for="another">{% translate "Other customer" %}</label></header>
+  {% include "book/problems.html" %}
+  {# Once a customer is chosen, style.css puts the others away and shows the rest of the form. #}
+  <fieldset class="rows customers"><legend class="unseen">{% translate "Customer" %}</legend>
+    <input type="radio" name="customer" value="" id="another">{# "Other customer" ticks this one: no script needed, and the sum stays #}
+    <input type="search" name="name" value="{{ form.name.value|default_if_none:'' }}" maxlength="80" data-search data-typed aria-label="{% translate 'Find a customer, or type a new name' %}" placeholder="{% translate 'Find, or type a new name' %}" autocomplete="off" {% if not customers %}autofocus{% endif %}>
+    {% for customer, account in customers %}
+    <label class="row" data-key="{{ customer.pk }}" data-name="{{ customer.name }}"><input type="radio" name="customer" value="{{ customer.pk }}" data-typed="{{ customer.name }}" {% if form.customer.value|stringformat:"s" == customer.pk|stringformat:"s" %}checked{% endif %}>
+      <span class="who" data-live><bdi>{{ customer.name }}</bdi></span>{% if not form.errors %}{% include "book/owes.html" with sums=account.owes %}{% endif %}</label>
+    {% endfor %}
+    <label class="row new"><input type="radio" name="customer" value="" {% if form.name.value and not form.customer.value %}checked{% endif %}><span>{% blocktranslate with name=form.name.value|default_if_none:"" %}New customer: <bdi>{{ name }}</bdi>{% endblocktranslate %}</span></label>
+    <p class="known">{% translate "This name is in the list. Tap it, or write a longer name." %}</p>
+  </fieldset>
+  <div class="rest">
+    {% if kind == "old" %}{% translate "Still owed" as label %}{% else %}{% translate "Total" as label %}{% endif %}
+    {% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
+    {% if kind == "old" %}
+    <p class="field"><label for="day">{% translate "Since" %}</label><input id="day" type="date" name="day" value="{{ form.day.value|default_if_none:'' }}" max="{{ today|date:'Y-m-d' }}" required></p>
+    {% endif %}
+    {% if form.questions %}
+    <input type="hidden" name="pay" value="{{ form.pay.value }}">
+    {% include "book/sure.html" %}
+    <button class="main" data-typed="{% if kind == 'old' %}{% translate 'Old debt' %}{% elif form.pay.value == 'all' %}{% translate 'Paid' %}{% else %}{% translate 'On credit' %}{% endif %}">{% translate "Yes, save" %}</button>
+    {% elif kind == "old" %}
+    <button class="main" data-typed="{% translate "Old debt" %}">{% translate "Save old debt" %}</button>
+    {% else %}
+    <p class="two"><button class="main" name="pay" value="credit">{% translate "On credit" %}</button>
+      <button class="other" name="pay" value="all">{% translate "Paid" %}</button></p>
+    {% endif %}
+    {% if kind == "sale" %}
+    {% if form.questions and form.pay.value == "all" %}{# Paid: all of it, whatever was typed here before. #}
+    {% elif form.errors and form.paid.value %}{# It came back: the part paid now may be in the other currency, at the rate of the day. #}
+    {% translate "Paid now" as label %}
+    {% include "book/sum.html" with name="paid" word=label value=form.paid.value currency_name="paid_currency" currency=form.paid_currency.value|default:form.currency.value %}
+    {% include "book/rate.html" with value=form.rate.value last_rate=form.last_rate %}
+    {% else %}
+    <details><summary>{% translate "A part is paid now" %}</summary>
+      <p class="field"><label for="paid">{% translate "Paid now" %}</label>
+        <span class="paid"><input id="paid" name="paid" inputmode="decimal" placeholder="0" autocomplete="off" data-typed data-word="{% translate "Paid now" %}"><b class="usd">$</b><b class="lbp">LBP</b></span></p></details>
+    {% endif %}
+    <details {% if form.model.value or form.packs.value %}open{% endif %}><summary>{% translate "What was sold" %}</summary>
+      {% include "book/goods.html" %}
+      <p class="note">{% translate "No total? We count packs x price." %}</p></details>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

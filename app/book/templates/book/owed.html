@@ -1,0 +1,29 @@
+{% extends "book/base.html" %}{% load i18n money %}
+{% block copy %}data-copy data-also="{% url 'sell' %}"{% endblock %}
+{% block main %}
+<header class="cloth">
+  <p class="business">{{ business }}</p>
+  <details class="menu"><summary>{{ user.username }}</summary>
+    <a href="{% url 'old' %}">{% translate "Copy an old debt from the notebook" %}</a>
+    <a href="{% url 'export' %}">{% translate "Download everything (Excel)" %}</a>
+    <form method="post" action="{% url 'logout' %}" data-leave data-next="{% url 'login' %}" data-failed="{% translate "No network. You are still signed in, and what waits is still here." %}">{% csrf_token %}<button>{% translate "Sign out" %}</button>
+      <p class="problem" hidden>{% translate "Some sales are not sent yet. Wait for the network or correct them, then sign out." %}</p></form>
+  </details>
+  <h1>{% translate "Owed to you" %}</h1>
+  <p class="totals" data-key="totals" data-live>{% for currency, total in totals.items %}<bdi>{{ total|money:currency }}</bdi>{% endfor %}</p>
+  <form method="get"><input type="search" name="q" value="{{ wanted }}" data-search aria-label="{% translate 'Find a customer' %}" placeholder="{% translate 'Find a customer' %}" autocomplete="off"></form>
+</header>
+<div class="rows">
+  {% for customer, account in owing %}{% include "book/account.html" %}
+  {% empty %}{% if not wanted %}<div class="empty" data-key="empty" data-live><h2>{% translate "Nobody owes you anything" %}</h2>
+    <a class="other" href="{% url 'old' %}">{% translate "Copy an old debt from the notebook" %}</a></div>{% endif %}
+  {% endfor %}
+  {% for customer, account in others %}{% include "book/account.html" %}{% endfor %}
+  <p class="nobody">{% translate "Nobody with this name" %}</p>
+  {# Somebody who bought without network is in no list yet. #}
+  <details class="new" name="account" data-currency="{{ currency }}" data-same="same-USD same-LBP" hidden>
+    <summary><span>{% blocktranslate with name="" %}Payment from a new customer: <bdi>{{ name }}</bdi>{% endblocktranslate %}</span></summary></details>
+</div>
+<div hidden>{% include "book/payment.html" with customer=None account=None %}{% include "book/send.html" with customer=None %}</div>
+{% endblock %}
+{% block dock %}<a class="main" href="{% url 'sell' %}">{% translate "New sale" %}</a>{% endblock %}

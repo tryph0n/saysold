@@ -1,0 +1,7 @@
+{% load i18n %}{# "WhatsApp to Hadi:" and his statement in three writings, or the way to add his number. queue.js renews it. #}
+<div class="send" {% if customer %}data-customer="{{ customer.pk }}" data-sums="{{ account.stamp }}"{% else %}data-old{% endif %}>
+  <span class="to">{% blocktranslate with name=customer.name %}WhatsApp to <bdi>{{ name }}</bdi>:{% endblocktranslate %}</span>
+  {% if customer.phone %}{% for link in links %}<a class="other" lang="{{ link.language }}" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.button }}</a>{% endfor %}
+  {% elif customer %}<a class="other alone" href="{% url 'edit' customer.pk %}">{% translate "Add WhatsApp number" %}</a>{% endif %}
+  <span class="unsure">{% translate "The sums are not sure yet." %}</span>
+</div>

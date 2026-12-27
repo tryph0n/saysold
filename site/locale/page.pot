@@ -1,0 +1,775 @@
+# Model of the translations of the saysold page. Written by build.py: do not edit.
+msgid ""
+msgstr ""
+"Project-Id-Version: saysold public page 1\n"
+"Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
+"POT-Creation-Date: 2026-12-26 20:20+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: Machine translation, no fluent reader yet\n"
+"Language-Team: none\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#. browser tab, two to four words.
+#: page.html:32 page.html:35
+msgid "saysold: wholesale clothing notebook"
+msgstr ""
+
+#: page.html:33
+msgid ""
+"A free phone notebook for clothing wholesalers who import: who owes you, what one piece really "
+"costs, what does not sell. First version: debts and sales. This page also shows the plan."
+msgstr ""
+
+#: page.html:54
+msgid "Skip to the page"
+msgstr ""
+
+#: page.html:60
+msgid "saysold, first version, debts and sales"
+msgstr ""
+
+#: page.html:66
+msgid "Language of the page"
+msgstr ""
+
+#: page.html:68
+msgid "(draft)"
+msgstr ""
+
+#: page.html:75
+msgid "Work in progress. Some texts are still in English, and nobody has proofread this translation."
+msgstr ""
+
+#: page.html:83
+msgid "Know who owes you, what to buy again, and what to clear."
+msgstr ""
+
+#: page.html:84
+msgid ""
+"saysold is a free tool for clothing wholesalers, made for iPhone and Android. You write a sale in"
+" a few taps."
+msgstr ""
+
+#: page.html:85
+msgid "First version: debts and sales."
+msgstr ""
+
+#: page.html:85
+msgid "The rest of this page is the plan."
+msgstr ""
+
+#: page.html:87
+msgid "Example, one piece: you think you earn"
+msgstr ""
+
+#: page.html:88
+msgid "After freight, customs and port"
+msgstr ""
+
+#: page.html:94
+msgid "Example of the phone screen"
+msgstr ""
+
+#: page.html:96 phone_strings.html:3
+msgctxt "phone"
+msgid "Owed to you"
+msgstr ""
+
+#: page.html:96 phone_strings.html:29
+msgctxt "phone"
+msgid "26 Dec"
+msgstr ""
+
+#: page.html:97 phone_strings.html:18
+#, python-brace-format
+msgctxt "phone"
+msgid "LBP {n}"
+msgstr ""
+
+#: page.html:101 phone_strings.html:19
+msgctxt "phone"
+msgid "Hadi"
+msgstr ""
+
+#: page.html:102 phone_strings.html:20
+msgctxt "phone"
+msgid "Rana"
+msgstr ""
+
+#: page.html:103 phone_strings.html:21
+msgctxt "phone"
+msgid "Samir"
+msgstr ""
+
+#: page.html:104 phone_strings.html:22
+msgctxt "phone"
+msgid "Karim"
+msgstr ""
+
+#: page.html:106 phone_strings.html:23
+#, python-brace-format
+msgctxt "phone"
+msgid "since {date}"
+msgstr ""
+
+#: page.html:111
+msgid "Example. Names and figures are invented."
+msgstr ""
+
+#: page.html:115
+msgid "Try it in the phone"
+msgstr ""
+
+#: page.html:116
+msgid "The phone needs JavaScript to answer."
+msgstr ""
+
+#: page.html:118
+msgid "Write a sale on credit"
+msgstr ""
+
+#: page.html:119
+msgid "Customer, amount, one tap. The debt goes up."
+msgstr ""
+
+#: page.html:120
+msgid "Take a payment"
+msgstr ""
+
+#: page.html:121
+msgid "Tap the name, type the amount. The debt goes down."
+msgstr ""
+
+#: page.html:122
+msgid "Send the account"
+msgstr ""
+
+#: page.html:123
+msgid "The message lists what is not paid. You send it yourself."
+msgstr ""
+
+#: page.html:129
+msgid "Where it will help in your day"
+msgstr ""
+
+#: page.html:133
+msgid "Get paid"
+msgstr ""
+
+#: page.html:134
+msgid "In the morning, before the first customer."
+msgstr ""
+
+#: page.html:135
+msgid ""
+"You see who owes you, how much and since when. After each payment, your customer can receive his "
+"account on WhatsApp, in Arabic or in English: what he paid and what is left. You read it and send"
+" it yourself."
+msgstr ""
+
+#: page.html:136
+msgid "A customer can pay in parts, in dollars or in local money."
+msgstr ""
+
+#: page.html:140
+msgid "Buy better"
+msgstr ""
+
+#: page.html:141
+msgid "Before you order, or on a buying trip."
+msgstr ""
+
+#: page.html:142
+msgid ""
+"You see what one piece really cost you, the last price you paid, what sells and about how much is"
+" left. A Translate button opens an outside translator: Turkish, Mandarin or Cantonese."
+msgstr ""
+
+#: page.html:143
+msgid "What you owe each supplier stays in his own currency."
+msgstr ""
+
+#: page.html:147
+msgid "Clear what does not sell"
+msgstr ""
+
+#: page.html:148
+msgid "When the shop is quiet."
+msgstr ""
+
+#: page.html:149
+msgid ""
+"You see the models that do not move, and which customers to offer them to. What each one already "
+"owes you is beside the name."
+msgstr ""
+
+#: page.html:152
+msgid ""
+"One condition: writing a sale must be faster than in your paper notebook. If it is slower, that "
+"screen will be redone."
+msgstr ""
+
+#: page.html:153
+msgid "What comes first: debts and sales. Then goods, port and true cost."
+msgstr ""
+
+#: page.html:158
+msgid "What does one piece really cost you?"
+msgstr ""
+
+#: page.html:159
+msgid ""
+"The supplier's price, plus everything you paid to bring the goods in, divided by the number of "
+"pieces."
+msgstr ""
+
+#: page.html:163
+msgid "You pay the supplier in"
+msgstr ""
+
+#: page.html:165
+msgid "US dollars"
+msgstr ""
+
+#: page.html:166
+msgid "Chinese yuan"
+msgstr ""
+
+#: page.html:167
+msgid "Turkish lira"
+msgstr ""
+
+#: page.html:171
+msgid "Supplier's price, whole order"
+msgstr ""
+
+#: page.html:172
+msgid "Freight"
+msgstr ""
+
+#: page.html:173
+msgid "Customs"
+msgstr ""
+
+#: page.html:174
+msgid "Port and other fees"
+msgstr ""
+
+#: page.html:175
+msgid "Number of pieces"
+msgstr ""
+
+#: page.html:176
+msgid "Your selling price, one piece"
+msgstr ""
+
+#: page.html:191 page.html:349
+msgid "Example figures. Type yours over them. They stay in this page and go nowhere."
+msgstr ""
+
+#: page.html:192 page.html:348
+msgid "Empty the boxes"
+msgstr ""
+
+#: page.html:193
+msgid "The calculation needs JavaScript. The result shown is the example."
+msgstr ""
+
+#: page.html:199
+msgid "What you think you earn"
+msgstr ""
+
+#: page.html:202
+msgid "Selling price less the supplier's price"
+msgstr ""
+
+#: page.html:205
+msgid "What you really earn"
+msgstr ""
+
+#: page.html:208
+msgid "Selling price less the true cost"
+msgstr ""
+
+#: page.html:211
+msgid "True cost of one piece"
+msgstr ""
+
+#: page.html:212 page.html:332
+#, python-brace-format
+msgid "You earn {real} on each piece, not {think}."
+msgstr ""
+
+#: page.html:213
+msgid ""
+"Rent, wages and debts nobody pays are not counted. For customs, type the amount your customs "
+"broker gives you."
+msgstr ""
+
+#: page.html:222
+msgid "Goods waiting at the port: one line"
+msgstr ""
+
+#: page.html:223
+msgid ""
+"While the goods wait: one status, two dates and a short note. When they arrive, you add what you "
+"paid for freight, customs and the port. Bought locally? Choose \"received\": no port, no dates."
+msgstr ""
+
+#: page.html:224
+msgid ""
+"No container tracking, no customs forms, no fees worked out for you. Your forwarder and your "
+"customs broker know these better than an app."
+msgstr ""
+
+#: page.html:227
+msgid "You fill in"
+msgstr ""
+
+#: page.html:228
+msgid "Istanbul, at the port 20 Dec, free until 29 Dec"
+msgstr ""
+
+#: page.html:229
+msgid "You see, on 26 December"
+msgstr ""
+
+#: page.html:231
+msgid "Istanbul"
+msgstr ""
+
+#: page.html:231
+msgid "At the port for 6 days. Free until 29 Dec."
+msgstr ""
+
+#: page.html:232
+msgid "Izmir"
+msgstr ""
+
+#: page.html:232
+msgid "At the port for 8 days. Free until 27 Dec."
+msgstr ""
+
+#: page.html:232
+msgid "1 day left"
+msgstr ""
+
+#: page.html:233
+msgid "Guangzhou"
+msgstr ""
+
+#: page.html:233
+msgid "At the port for 12 days. Free until 24 Dec."
+msgstr ""
+
+#: page.html:233
+msgid "Date passed"
+msgstr ""
+
+#: page.html:233
+msgid "Note: held by customs, one paper is missing."
+msgstr ""
+
+#: page.html:235
+msgid ""
+"Example. The free date is the one your forwarder gives you. A line stands out when 2 days or "
+"fewer are left."
+msgstr ""
+
+#: page.html:240
+msgid "Is it for you?"
+msgstr ""
+
+#: page.html:242
+msgid "For you if"
+msgstr ""
+
+#: page.html:242
+msgid "Not for you if"
+msgstr ""
+
+#: page.html:244
+msgid "You buy clothes abroad or locally and sell them by the pack"
+msgstr ""
+
+#: page.html:244
+msgid "You sell by the piece and need a till"
+msgstr ""
+
+#: page.html:245
+msgid "Some customers pay you later"
+msgstr ""
+
+#: page.html:245
+msgid "You need invoices or accounting"
+msgstr ""
+
+#: page.html:246
+msgid "You order without being sure what is left, or what you paid last time"
+msgstr ""
+
+#: page.html:246
+msgid "An app you keep up to date already tells you"
+msgstr ""
+
+#: page.html:247
+msgid "An estimate of what is left is enough"
+msgstr ""
+
+#: page.html:247
+msgid "You count stock size by size"
+msgstr ""
+
+#: page.html:248
+msgid "Your notebook is on paper or in WhatsApp"
+msgstr ""
+
+#: page.html:248
+msgid "You want your figures to stay on your phone only"
+msgstr ""
+
+#: page.html:255
+msgid "What you can use today"
+msgstr ""
+
+#: page.html:256
+msgid ""
+"On the pages we read, no tool was at once in Arabic, free with no limit, with debts, packs and "
+"true cost. That is the only reason to build saysold."
+msgstr ""
+
+#: page.html:257
+msgid "We read these pages on 26 December 2026. We did not try the apps."
+msgstr ""
+
+#: page.html:262
+msgid ""
+"The closest free app we saw, on Android. Arabic and English, customers and suppliers, works "
+"without network, WhatsApp reminder. It already writes an entry from a sentence you say or type."
+msgstr ""
+
+#: page.html:263
+msgid ""
+"Its free version covers 100 customers on one device, according to a copy of its page from "
+"November 2026."
+msgstr ""
+
+#: page.html:264
+msgid "If you only need to know who owes you, try this one first."
+msgstr ""
+
+#: page.html:268
+msgid ""
+"Arabic, debts, stock and profit, works without network, on Android. We saw no shipments, customs "
+"or packs."
+msgstr ""
+
+#: page.html:272
+msgid ""
+"Arabic, sales on credit, sizes and colours, import costs shared over the products, and a link to "
+"Claude. You pay after a trial. Take it if you want a full business program."
+msgstr ""
+
+#: page.html:276
+msgid ""
+"Stock and customer debts, in French and English. We saw no Arabic. The free plan stops at 25 "
+"products."
+msgstr ""
+
+#: page.html:282
+msgid "Your figures: who sees them"
+msgstr ""
+
+#: page.html:284
+msgid "What does it cost?"
+msgstr ""
+
+#: page.html:285
+msgid ""
+"Nothing for you. The person who installs it pays for a small server: about 7 euros a month, at "
+"prices of 25 December 2026."
+msgstr ""
+
+#: page.html:286
+msgid "Who keeps them?"
+msgstr ""
+
+#: page.html:287
+msgid ""
+"The person who installs saysold on a server for you. That person can technically read everything:"
+" names, debts, prices. It must be someone you trust."
+msgstr ""
+
+#: page.html:288
+msgid "Each business has its own separate notebook. No business sees another one."
+msgstr ""
+
+#: page.html:289
+msgid "And without network?"
+msgstr ""
+
+#: page.html:290
+msgid ""
+"Photos and shipments stop. You can still type a sale, a payment or a new customer, and read your "
+"lists as they were at the last connection. What you type waits in the phone. It leaves when you "
+"open saysold with a network. If the phone is lost before that, it is lost too."
+msgstr ""
+
+#: page.html:291
+msgid "Can you leave?"
+msgstr ""
+
+#: page.html:292
+msgid "Yes. One button gives you everything in one Excel file."
+msgstr ""
+
+#: page.html:293
+msgid "And by voice?"
+msgstr ""
+
+#: page.html:294
+msgid ""
+"Maybe, much later: you say the sale, and you still record it with one tap. What you say would "
+"then go through Claude, made by Anthropic."
+msgstr ""
+
+#: page.html:300
+msgid "Photos and social networks"
+msgstr ""
+
+#: page.html:301
+msgid ""
+"Later: a Share button in the phone, with the photo and the text ready. You choose WhatsApp, "
+"Facebook or Instagram. A customer's social account is kept on his card. saysold will not post for"
+" you and will not list your followers."
+msgstr ""
+
+#: page.html:302
+msgid ""
+"To plan posts and answer comments on Facebook and Instagram, use Meta's own tool. Meta presents "
+"it as free."
+msgstr ""
+
+#: page.html:306
+msgid "For developers"
+msgstr ""
+
+#: page.html:308
+msgid "Open source, MIT licence."
+msgstr ""
+
+#: page.html:309
+msgid "Django, one code base, made for the phone first."
+msgstr ""
+
+#: page.html:310
+msgid ""
+"Translations with gettext: one model, one file per language. They translate the screens, never "
+"the names you type."
+msgstr ""
+
+#: page.html:311
+msgid "English first. Arabic comes next, then Turkish and Chinese."
+msgstr ""
+
+#: page.html:312
+msgid "Code of the tool, of this page, and the guide to install it:"
+msgstr ""
+
+#: page.html:322
+msgid "Published by"
+msgstr ""
+
+#: page.html:323
+msgid "Hosted by"
+msgstr ""
+
+#: page.html:324
+msgid ""
+"This page has no cookie and no visitor count. GitHub, which hosts it, logs visitors' internet "
+"addresses. Google, which sends the fonts, receives them too."
+msgstr ""
+
+#: page.html:330
+msgid "Fill in the supplier's price, the pieces and your selling price."
+msgstr ""
+
+#: page.html:331
+msgid "Correct the marked box first."
+msgstr ""
+
+#: page.html:333
+msgid "Both figures are the same, to the cent."
+msgstr ""
+
+#: page.html:334
+#, python-brace-format
+msgid "At this price you lose {loss} on each piece."
+msgstr ""
+
+#: page.html:335
+msgid "At this price you earn nothing on the piece."
+msgstr ""
+
+#: page.html:336
+msgid "Type a number, for example 1200."
+msgstr ""
+
+#: page.html:337
+msgid "The number cannot be below zero."
+msgstr ""
+
+#: page.html:338
+msgid "Type a whole number, 1 or more."
+msgstr ""
+
+#: page.html:339
+#, python-brace-format
+msgid "Empty, so counted as zero: {fields}."
+msgstr ""
+
+#: page.html:340
+msgid ", "
+msgstr ""
+
+#: page.html:341
+msgid "1 US dollar = how many yuan?"
+msgstr ""
+
+#: page.html:342
+msgid "1 US dollar = how many Turkish lira?"
+msgstr ""
+
+#: page.html:343
+msgid "Type the rate you paid."
+msgstr ""
+
+#: page.html:344
+msgid "The rate must be above zero."
+msgstr ""
+
+#: page.html:345
+#, python-brace-format
+msgid "Supplier's price in dollars: {amount}. The other boxes stay in dollars."
+msgstr ""
+
+#: page.html:346
+msgid "Your figures stay in this page and go nowhere."
+msgstr ""
+
+#: page.html:347
+msgid "Show the example again"
+msgstr ""
+
+#: phone_strings.html:4
+msgctxt "phone"
+msgid "Oldest first. Tap a name."
+msgstr ""
+
+#: phone_strings.html:5
+msgctxt "phone"
+msgid "New sale"
+msgstr ""
+
+#: phone_strings.html:6
+msgctxt "phone"
+msgid "Customer"
+msgstr ""
+
+#: phone_strings.html:7
+msgctxt "phone"
+msgid "Amount"
+msgstr ""
+
+#: phone_strings.html:8
+msgctxt "phone"
+msgid "On credit"
+msgstr ""
+
+#: phone_strings.html:9
+msgctxt "phone"
+msgid "Paid"
+msgstr ""
+
+#: phone_strings.html:10
+msgctxt "phone"
+msgid "Back"
+msgstr ""
+
+#: phone_strings.html:11
+msgctxt "phone"
+msgid "Record a payment"
+msgstr ""
+
+#: phone_strings.html:12
+msgctxt "phone"
+msgid "Send on WhatsApp"
+msgstr ""
+
+#: phone_strings.html:13
+#, python-brace-format
+msgctxt "phone"
+msgid "Type an amount from 1 to {max}."
+msgstr ""
+
+#: phone_strings.html:14
+msgctxt "phone"
+msgid "Recorded"
+msgstr ""
+
+#: phone_strings.html:15
+msgctxt "phone"
+msgid "Undo"
+msgstr ""
+
+#: phone_strings.html:17
+#, python-brace-format
+msgctxt "phone"
+msgid "${n}"
+msgstr ""
+
+#: phone_strings.html:24
+msgctxt "phone"
+msgid "14 Oct"
+msgstr ""
+
+#: phone_strings.html:25
+msgctxt "phone"
+msgid "3 Dec"
+msgstr ""
+
+#: phone_strings.html:26
+msgctxt "phone"
+msgid "2 Nov"
+msgstr ""
+
+#: phone_strings.html:27
+msgctxt "phone"
+msgid "20 Nov"
+msgstr ""
+
+#: phone_strings.html:28
+msgctxt "phone"
+msgid "1 Dec"
+msgstr ""
+
+#: phone_strings.html:31
+#, python-brace-format
+msgctxt "phone"
+msgid "Hello {name}, still to pay:"
+msgstr ""
+
+#: phone_strings.html:32
+#, python-brace-format
+msgctxt "phone"
+msgid "Total: {amount}. Thank you."
+msgstr ""
+
+#: phone_strings.html:33
+msgctxt "phone"
+msgid "You read it, then you send it yourself on WhatsApp."
+msgstr ""
+
