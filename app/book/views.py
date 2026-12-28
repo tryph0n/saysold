@@ -24,7 +24,7 @@ from .ledger import CURRENCIES, live_lines
 from .models import Customer, Entry
 from .names import plain
 from .statement import NO_LINE, send_box, write_links
-from .store import customer_of, load_book
+from .store import customer_of, load_book, usual_currency
 
 FORMS = {
     "sale": forms.SaleForm,
@@ -153,12 +153,6 @@ def write_once(request, form):
     return sent_before(request) or (form.save() if form.is_valid() else None)
 
 
-def usual_currency(user):
-    """The one of the last sale of this person: somebody else may sell in the other one."""
-    last_sale = Entry.objects.filter(kind="sale", author=user).last()
-    return last_sale.currency if last_sale else "USD"
-
-
 @login_required
 def write_first(request, kind):
     """A sale or an old debt: the customer is chosen on the page, or is new."""
@@ -166,7 +160,7 @@ def write_first(request, kind):
         id=sent_id(request) or uuid4(),
         author=request.user,
         kind=kind,
-        currency=usual_currency(request.user),
+        currency=Entry.Currency.USD if request.POST else usual_currency(request.user),
     )
     last_rate = None
     if request.POST.get(

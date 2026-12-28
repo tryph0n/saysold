@@ -1405,3 +1405,30 @@ class EntriesTest(TestCase):
             reverse("restore", args=[Entry.objects.last().id]), follow=True
         )
         self.assertContains(restored, "return of goods for $50, \u2068Karim\u2069")
+
+    def proposed(self):
+        return self.client.get(reverse("sell")).context["form"]["currency"].value()
+
+    def test_a_cancelled_sale_does_not_decide_the_proposed_currency(self):
+        self.sell()
+        self.sell("900,000", currency="LBP")
+        self.assertEqual(self.proposed(), "LBP")
+        self.client.post(reverse("cancel", args=[Entry.objects.last().id]))
+        self.assertEqual(self.proposed(), "USD")
+
+    def test_a_sale_corrected_to_another_currency_gives_the_new_one(self):
+        self.sell("900,000", currency="LBP")
+        page = self.client.get(reverse("correct", args=[Entry.objects.get().id]))
+        question = self.answer(page, amount="180", currency="USD", rate="90,000")
+        self.assertEqual(self.answer(question).status_code, 302)
+        self.assertEqual(self.proposed(), "USD")
+
+    def test_a_sale_corrected_by_a_colleague_stays_with_its_first_author(self):
+        self.sell("900,000", currency="LBP")
+        lbp_sale = Entry.objects.get()
+        self.client.force_login(User.objects.create_user("Omar", password="x"))
+        self.sell("180")
+        page = self.client.get(reverse("correct", args=[lbp_sale.id]))
+        self.answer(page, amount="100000")
+        self.assertEqual(Entry.objects.last().author.username, "Omar")
+        self.assertEqual(self.proposed(), "USD")

@@ -37,3 +37,17 @@ def counting_version(root):
         version = Entry.objects.filter(replaces=version.id).first()
     lines = live_lines(versions)
     return lines[0].record if lines else None
+
+
+def usual_currency(user):
+    """The one of the last sale of this person that still counts: somebody else may sell in the other one.
+
+    A sale belongs to the author of its first version: a colleague who corrects it writes a new version.
+    """
+    firsts = Entry.objects.filter(
+        kind=Entry.Kind.SALE, author=user, replaces=None
+    ).order_by("-number")
+    for first in firsts:
+        if version := counting_version(first.id):
+            return version.currency
+    return Entry.Currency.USD
