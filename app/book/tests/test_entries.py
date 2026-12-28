@@ -11,7 +11,7 @@ from urllib.parse import unquote
 from uuid import UUID, uuid4
 
 from django.conf import settings
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.core.management import call_command
@@ -31,6 +31,8 @@ from book.sign_in import SignInForm
 from book.views import EXPORTING
 
 from .names import DIFFERENT, SAME
+
+User = get_user_model()
 
 # Every test here lives on this day. It is not the one of the real clock, so a page that reads the real clock fails at once,
 # and not one night, when a server runs these tests before an update.
