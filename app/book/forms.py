@@ -98,6 +98,17 @@ def customers_called(name):
     return sorted(same, key=lambda customer: customer.name != name)
 
 
+def refusals(form):
+    """What is wrong in a form, in words: its errors, without the questions. The form to sign in asks none."""
+    questions = getattr(form, "questions", [])
+    return [
+        words
+        for errors in form.errors.values()
+        for words in errors
+        if words not in questions
+    ]
+
+
 class SecondLook:
     """The form comes back with a question instead of being saved.
 
@@ -106,8 +117,13 @@ class SecondLook:
     """
 
     @cached_property
-    def questions(self):
+    def asked(self):
+        """The questions of this page, in their order: the field that each one is about, and its words."""
         return []
+
+    @property
+    def questions(self):
+        return [question for _field, question in self.asked]
 
     @property
     def answers(self):
@@ -118,12 +134,18 @@ class SecondLook:
         """
         return list(dict.fromkeys([*self.data.getlist("sure"), *self.questions]))
 
-    def ask(self, question, field=None):
-        """True when it must be asked. A "yes" holds for the same words only: another sum is another question."""
+    def ask(self, question, field):
+        """True when it must be asked. A "yes" holds for the same words only: another sum is another question.
+
+        For Django it is an error of the field, so that nothing is saved. For the person it is not one: question.html
+        shows it beside the field, and the field keeps its value for the checks that follow.
+        """
         if question in self.data.getlist("sure"):
             return False
-        self.questions.append(question)
+        self.asked.append((field, question))
+        value = self.cleaned_data[field]
         self.add_error(field, question)
+        self.cleaned_data[field] = value
         return True
 
 
@@ -261,7 +283,6 @@ class EntryForm(SecondLook, forms.ModelForm):
         ):
             return
         self.ask(_("The date is %(day)s. Is it right?") % {"day": show_day(day)}, "day")
-        data["day"] = day  # a question took it out, and the rest is compared at it
 
     def is_new(self, name, data):
         """Only a correction has something old: what was already in the book is not questioned again."""
@@ -330,7 +351,7 @@ class EntryForm(SecondLook, forms.ModelForm):
                 )
         if convert(amount, currency, counted_in, rate) > limit:
             words["limit"] = show_amount(max(limit, 0), counted_in)
-            self.ask(question % words)
+            self.ask(question % words, "amount")
 
     def tick(self, data, name, amount, currency):
         """Show this sum in the other currency: "Yes, save" saves what the screen shows."""
@@ -350,7 +371,8 @@ class EntryForm(SecondLook, forms.ModelForm):
             question = _("%(typed)s is worth almost nothing. Is it %(other)s?")
         if self.ask(
             question
-            % {"typed": show_amount(amount, currency), "other": show_amount(*other)}
+            % {"typed": show_amount(amount, currency), "other": show_amount(*other)},
+            "amount",
         ):
             self.tick(data, "amount", *other)
 
@@ -392,7 +414,6 @@ class RateMixin:
                 },
                 "rate",
             )
-        data["rate"] = rate  # a question took it out, and a return is compared at it
 
 
 class DetailsForm(RateMixin, EntryForm):
@@ -473,7 +494,7 @@ class DetailsForm(RateMixin, EntryForm):
             )
 
         nothing = currency == "LBP" and is_doubtful(paid, currency)
-        blind = "amount" in self.errors and is_doubtful(
+        blind = not data["amount"] and is_doubtful(
             paid, currency
         )  # the total is refused: nothing to compare with
         if not (nothing or blind or is_too_much(paid, currency)):
@@ -486,7 +507,7 @@ class DetailsForm(RateMixin, EntryForm):
             question = _("Paid now: %(typed)s is more than the sale. Right?")
             if nothing:
                 question = _("Paid now: %(typed)s is worth almost nothing. Right?")
-            self.ask(question % words)
+            self.ask(question % words, "paid")
             return
         question = _("Paid now: %(typed)s is more than the sale. Is it %(other)s?")
         if blind:
@@ -495,7 +516,7 @@ class DetailsForm(RateMixin, EntryForm):
             question = _(
                 "Paid now: %(typed)s is worth almost nothing. Is it %(other)s?"
             )
-        if self.ask(question % words):
+        if self.ask(question % words, "paid"):
             self.tick(data, "paid", *other)
             if rate and not data.get(
                 "rate"
@@ -738,7 +759,8 @@ class CorrectionForm(DetailsForm):
             if paid_in_full and changed and not self.is_new("paid", data):
                 self.ask(
                     _("The total has changed. Was %(paid)s really paid?")
-                    % {"paid": show_amount(data["paid"], data["paid_currency"])}
+                    % {"paid": show_amount(data["paid"], data["paid_currency"])},
+                    "paid",
                 )
             elif data["paid"] and (changed or self.is_new("paid", data)):
                 self.question_the_paid(data)

@@ -724,6 +724,44 @@ class EntriesTest(TestCase):
             (150000, "USD", 500000, "LBP"),
         )
 
+    def test_a_question_comes_right_after_the_field_that_it_asks_about(self):
+        """On each page that can ask. A question about a field that is not on its page would be seen nowhere."""
+        Customer.objects.create(name="Nadia", phone="9613999999")
+        sale = Entry.objects.create(
+            kind="sale", customer=self.karim, amount=18000, paid=18000, day="2026-01-01"
+        )
+        Entry.objects.create(
+            kind="old", customer=self.karim, amount=10000, day="2026-01-01"
+        )
+        late = str(timezone.localdate() - timedelta(days=40))
+        refund = reverse("write", args=[self.karim.pk, "refund"])
+        correct = self.client.get(reverse("correct", args=[sale.id]))
+        edit = self.client.get(reverse("edit", args=[self.karim.pk]))
+        for page, words, control in [
+            (self.sell("180", currency="LBP"), "Is it $180?", "currency"),
+            (self.sell("180", paid="200"), "more than the sale", "paid_currency"),
+            (self.sell("180", day=late), "The date is", "day"),
+            (
+                self.pay(amount="895,000", currency="LBP", rate="89,500"),
+                "is worth $10. Right?",
+                "rate",
+            ),
+            (
+                self.client.post(refund, {"amount": "50", "currency": "USD"}),
+                "Money given back",
+                "currency",
+            ),
+            (self.answer(correct, amount="170"), "really paid?", "paid_currency"),
+            (self.answer(edit, phone="03 999 999"), "Is it right for both?", "phone"),
+        ]:
+            with self.subTest(words):
+                html = page.content.decode()
+                shown = re.search(f"<p>[^<]*{re.escape(words)}", html).start()
+                before = re.findall(
+                    r'<(?:input|select)[^>]* name="(\w+)"', html[:shown]
+                )
+                self.assertEqual(before[-1], control)
+
     def test_yes_answers_the_questions_of_its_page_and_no_other(self):
         self.sell("2,000")
         page = self.pay(amount="895", currency="LBP", rate="8950")

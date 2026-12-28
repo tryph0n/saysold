@@ -26,7 +26,7 @@
     <p id="offline" class="notice" hidden>{% blocktranslate with time="<time></time>"|safe %}No network. Sums from {{ time }}{% endblocktranslate %}</p>
     {% block waiting %}
     <section id="waiting" hidden>
-      <ul>{# refused: always in sight #}</ul>
+      <ul>{# what a person must answer or correct: always in sight #}</ul>
       <details><summary><span>{% blocktranslate with number="<b></b>"|safe %}Not sent yet: {{ number }}{% endblocktranslate %}</span><span class="last"></span></summary><ul></ul></details>
       <template>
         <li><p class="typed"></p><p class="reason" data-no-answer="{% translate "No answer yet. It will try again." %}">{% translate "Not sent yet. It will try again." %}</p>

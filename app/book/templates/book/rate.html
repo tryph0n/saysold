@@ -1,3 +1,4 @@
 {% load i18n %}{# Shown by style.css only when the money and the debt are not in the same currency. #}
 <p class="field rate"><label for="rate">{% translate "$1 in LBP today" %}</label>
   <input id="rate" name="rate" value="{% if value %}{{ value }}{% elif last_rate %}{{ last_rate|stringformat:'d' }}{% endif %}" inputmode="numeric" autocomplete="off"></p>
+{% include "book/question.html" with field="rate" %}

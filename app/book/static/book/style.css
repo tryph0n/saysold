@@ -77,11 +77,28 @@ summary::-webkit-details-marker { display: none; }
 .rest { display: grid; gap: 12px; }
 main > form:not(.sell), .rest, main > nav, .more, main > h2, main > .note { padding-inline: 16px; }
 main > form:not(.sell), .payment { display: grid; gap: 14px; padding-block: 14px; }
-.rows details[open] { margin-inline: -16px; padding-inline: 16px; background: var(--cloth); }
-.rows details[open] > summary { position: sticky; inset-block-start: 0; z-index: 1; background: var(--cloth); } /* the name stays above its payment form */
+/* An open customer covers the list, and closes by its first line. The list keeps its place behind it, and nobody can
+   reach it there. The bottom bar stays above: only it says that an entry was saved. At the end, room to scroll out from
+   under it at its highest, a third of the screen and "New sale". */
+.rows > details[open] {
+  position: fixed; inset: 0; z-index: 1; visibility: visible; overflow: auto; overscroll-behavior: contain;
+  padding: 0 16px calc(33vh + 100px + env(safe-area-inset-bottom)); background: var(--panel);
+  content-visibility: visible; contain-intrinsic-block-size: none; /* or its row would keep this height in the list */
+}
+.rows > details[open] > summary { position: sticky; inset-block-start: 0; z-index: 1; margin-inline: -16px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--cloth); }
+.rows > details[open] > summary:active { opacity: 1; } /* or what scrolls under it would show through */
+.rows > details[open] > summary:active > * { opacity: .6; }
+.rows > details:not([open]) .back, .place { display: none; }
+.place:has(+ [open]) { display: block; }
+html:has(.rows > [open]) { overflow: hidden; }
+main:has(.rows > [open]), main:has(.rows > [open]) + footer > .main { visibility: hidden; } /* "New sale" keeps its place too */
 /* Room for "Save payment" above the keyboard. It stays away once a sum is typed: coming back when the field is left, it
    would push the button down under the finger. */
 .rows details[open]:has(input:focus, [name="amount"]:not(:placeholder-shown)) > summary small { display: none; }
+.rows > details[open]:has(input:focus, [name="amount"]:not(:placeholder-shown)) .back { font-size: 0; } /* its arrow stays */
+/* No room for his whole name, the field and "Save payment": one line, and of somebody new the name only. */
+.rows > .tight[open] .who { font-size: 0; }
+.rows > .tight[open] .who bdi { display: block; overflow: hidden; font-size: 1.0625rem; white-space: nowrap; text-overflow: ellipsis; }
 .gone { visibility: hidden; } /* cancelled meanwhile: its place stays until the next opening */
 .empty.gone { display: none; }
 nav { display: grid; gap: 10px; padding-block-end: 14px; }
@@ -96,6 +113,7 @@ main > h2 { padding-block: 16px 6px; }
 .sum { position: relative; }
 .age { position: absolute; font-size: min(.9375rem, 4.2vw); inset-block-start: 0; inset-inline-end: 0; max-inline-size: calc(100% - 5.5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px 134px; } /* the name stays in sight above, the rate and the button below */
+.rows .payment input { scroll-margin-block: 5px 0; } /* its focus ring. queue.js knows how high the name is, and where the button is */
 .sum fieldset { display: flex; border: 1px solid var(--ink); }
 .sum fieldset label { position: relative; display: grid; }
 .sum fieldset input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; }
@@ -107,13 +125,14 @@ main > h2 { padding-block: 16px 6px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .two .other { min-block-size: 56px; font-size: 1.1875rem; }
 .note { font-size: .9375rem; color: var(--soft); }
-.problem { padding: 10px 12px; border-inline-start: 5px solid var(--alert); background: var(--cloth); font-weight: 600; }
+.problem { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
+.problem:not(.question) { border-inline-start: 5px solid var(--alert); }
 
 /* The rate is asked only when the money and the debt are not in the same currency. The debts of another customer are
    not on the page: ask. A return may be worth more than what is left on its sale, and the sum cannot be read here: the
-   rate shows when another debt may take the rest. The server drops it when no debt does. */
-.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, option[data-currency="LBP"]:checked, [data-debts] option:checked:not([selected]))) .rate,
-.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, option[data-currency="USD"]:checked, [data-debts] option:checked:not([selected]))) .rate { display: none; }
+   rate shows when another debt may take the rest. The server drops it when no debt does. A question about it goes with it. */
+.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, option[data-currency="LBP"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
+.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, option[data-currency="USD"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
 
 /* The part paid now has the currency of the sale: say which one. */
 .paid { position: relative; }
@@ -121,19 +140,20 @@ main > h2 { padding-block: 16px 6px; }
 .paid b { display: none; position: absolute; inset-block: 0; inset-inline-end: 12px; align-items: center; }
 .sell:has([name="currency"][value="USD"]:checked) .paid .usd, .sell:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
 
-/* ---------- a sale: first the customer, then the sum. Without :has(), everything simply shows. */
+/* ---------- a sale: first the customer, then the sum. The customers are links with the role of a button, so to move the
+   focus chooses nobody. queue.js turns a tap into a choice, and the form says that there is one (data-chosen). */
 .customers { display: block; padding-block-start: 4px; }
-.customers input[type="radio"] { position: absolute; opacity: 0; min-block-size: 0; pointer-events: none; }
-.customers .row:has(:focus-visible) { outline: 3px solid var(--focus); }
+button.row { inline-size: 100%; padding-inline: 0; text-align: start; }
 /* Somebody matches: "new customer" is one more line of the list. Nobody does: it is the button. */
 .new { overflow-wrap: anywhere; }
-.rows:not(:has([data-name]:not([hidden]))) :is(label.new, .new > summary) { justify-content: center; min-block-size: 56px; margin-block: 14px; padding-inline: 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; }
+.rows:not(:has([data-name]:not([hidden]))) :is(.sell .new, .new:not([open]) > summary) { justify-content: center; min-block-size: 56px; margin-block: 14px; padding-inline: 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; }
 .customers input[type="search"]:placeholder-shown ~ .new, main:has([data-search]:placeholder-shown) .new { display: none; }
 .customers .new[hidden] + .known { display: block; }
-@supports selector(:has(a)) {
-  .customers:not(:has(label :checked)) + .rest, form:not(:has(.customers label :checked)) .another { display: none; }
-  .customers:has(label :checked) :is(input[type="search"], .known, .row:not(:has(:checked))) { display: none; }
-}
+.sell:not([data-chosen]) :is(.rest, .another) { display: none; }
+.sell[data-chosen] :is(input[type="search"], .known, .row:not([aria-current])) { display: none; }
+/* Without the script nothing can be chosen but by a link, and a new name has none: the sum shows as soon as it is typed. */
+html:not(.script) .sell:has([data-search]:not(:placeholder-shown)) .rest { display: grid; }
+html:not(.script) .new:not([aria-current]) { display: none; }
 .another { display: grid; align-items: center; min-block-size: 48px; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 .rest { padding-block: 14px; }
 .rest details p { margin-block-end: 8px; }
@@ -143,6 +163,8 @@ footer { position: sticky; inset-block-end: 0; z-index: 1; transition: visibilit
 /* While somebody types, it would lie on the "Save" button. It comes back .3 s after, or it would slip under the
    finger that leaves the field to tap another customer. */
 body:has(main form :is(input, select):focus:not([type="search"])) footer { visibility: hidden; transition: none; }
+/* With a keyboard there is no finger to protect, and a quick Tab would jump over it. */
+body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 footer > .main { inline-size: auto; margin: 0 16px; }
 footer:has(> .main) { padding-block: 10px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 12px); }
 /* Whatever there is to say, a third of the screen at most: the list stays in sight above, "New sale" below. */
@@ -188,9 +210,10 @@ nav[data-unsent]::after { order: -1; }
 #waiting li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-block: 6px; padding-inline-start: 12px; border-inline-start: 4px dashed var(--soft); }
 #waiting .refused { border-inline-start: 4px solid var(--alert); }
 #waiting .removed .typed { text-decoration: line-through; }
-#waiting .removed :is(button, .reason), #waiting li:not(.refused) [data-do="open"] { display: none; }
+#waiting .removed :is(button, .reason), #waiting li:not(.refused, .asked) [data-do="open"] { display: none; }
 #waiting button { text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
 .typed { display: flex; flex-wrap: wrap; flex: 1; gap: 0 8px; overflow-wrap: anywhere; }
 .typed :first-child { font-weight: 600; }
 .reason { order: 3; flex-basis: 100%; color: var(--soft); }
 .refused .reason { color: var(--alert); font-weight: 600; }
+.asked .reason { color: inherit; font-weight: 600; }

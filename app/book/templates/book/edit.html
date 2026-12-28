@@ -7,6 +7,7 @@
   {% include "book/problems.html" %}
   <p class="field tall"><label for="id_name">{% translate "Name" %}</label><input id="id_name" name="name" value="{{ form.name.value }}" maxlength="80" required autocomplete="off"></p>
   <p class="field tall"><label for="id_phone">{% translate "WhatsApp number" %}</label><input id="id_phone" type="tel" name="phone" value="{% if form.phone.value %}{% if not form.errors %}+{% endif %}{{ form.phone.value }}{% endif %}" autocomplete="off"></p>
+  {% include "book/question.html" with field="phone" %}
   <p class="note">{% translate "For another country, start with + and its code." %}</p>
   {% include "book/sure.html" %}
   {% if form.questions %}<button class="main">{% translate "Yes, save" %}</button>

@@ -1,2 +1,2 @@
-{# What is wrong, in words. queue.js reads it too, when the server refuses a waiting entry. #}
-{% if form.errors %}<div class="problem" role="alert">{% for field, errors in form.errors.items %}{% for error in errors %}<p>{{ error }}</p>{% endfor %}{% endfor %}</div>{% endif %}
+{% load money %}{# What is wrong, in words. A question is not here: question.html shows it beside its field. #}
+{% if form|refusals %}<div class="problem" role="alert">{% for words in form|refusals %}<p>{{ words }}</p>{% endfor %}</div>{% endif %}

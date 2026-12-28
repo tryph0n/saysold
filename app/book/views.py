@@ -177,7 +177,11 @@ def write_first(request, kind):
     if form.is_bound and (entry := write_once(request, form)):
         return say(request, entry)
     accounts, _rate = load_book()
-    context = {"form": form, "kind": kind, "customers": customers_with(accounts)}
+    customers = customers_with(accounts)
+    chosen = next(
+        (c for c, _ in customers if str(c.pk) == str(form["customer"].value())), None
+    )
+    context = {"form": form, "kind": kind, "customers": customers, "chosen": chosen}
     return render(
         request, "book/sell.html", context, status=422 if form.errors else 200
     )

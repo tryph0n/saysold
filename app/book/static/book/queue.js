@@ -4,6 +4,7 @@
 // copies (Cache, "pages") are the last version of the main pages, which sw.js shows. A copy holds no key
 // that could be old: the id is drawn at each save, the CSRF token is read in the cookie at each sending.
 
+document.documentElement.classList.add("script"); // style.css: what a page without the script has to show
 const $ = (selector, inside = document) => inside.querySelector(selector);
 const token = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
 const dropTokens = (page) => page.querySelectorAll("[name=csrfmiddlewaretoken]").forEach((field) => field.remove());
@@ -60,7 +61,7 @@ addEventListener("submit", async (event) => {
   event.preventDefault();
   if (form.method === "get" || saving) return; // the search is already done while typing
   if (!form.dataset.queue) return "leave" in form.dataset ? leave(form, button) : sendNow(form, button);
-  if ($(".customers", form) && !$(".customers label :checked", form)) { // the Enter key, after a name: new when nobody matches
+  if ($(".customers", form) && !("chosen" in form.dataset)) { // the Enter key, after a name: new when nobody matches
     if (form.elements.name.value.trim() && !$("[data-name]:not([hidden])", form)) $(".new", form).click();
     return;
   }
@@ -78,7 +79,7 @@ addEventListener("submit", async (event) => {
   }
   if (!localStorage.askedToKeep) navigator.storage?.persist?.(); // asked once: do not erase the queue to make room
   localStorage.askedToKeep = "yes";
-  location.replace(form.dataset.queue);
+  goTo(form.dataset.queue);
 });
 
 function read(form, button) {
@@ -112,9 +113,9 @@ async function sendNow(form, button, data = read(form, button)) {
   tell(form, "");
   doubt(); // from now on, and until the server has said what it holds
   const { response, page, signedOut } = await ask(form.action, { method: "POST", body: new URLSearchParams(data) }).catch(() => ({}));
-  if (signedOut) return location.replace(response.url); // with the page to come back to
+  if (signedOut) return goTo(response.url); // with the page to come back to
   if (page?.body.dataset.done === form.dataset.id) {
-    if (next) return location.replace(next + "?done"); // an address without a copy: the new page, with its message
+    if (next) return goTo(next + "?done"); // an address without a copy: the new page, with its message
     say(page);
   } else if (response?.status === 422) {
     show($("main", page)); // the same form, with what is wrong or a question
@@ -141,6 +142,7 @@ function show(main) {
   dropTokens(main);
   $("main").replaceWith(main);
   scrollTo(0, 0);
+  $(".problem", main)?.scrollIntoView({ block: "nearest" }); // a question is beside its field, maybe far down
 }
 
 // ---------- Sending, and renewing the pages
@@ -152,7 +154,7 @@ async function exchange() {
   clearTimeout(timer);
   let written = 0, gone; // `gone`: left the phone, no answer yet
   try {
-    for (const item of (await waiting()).filter((item) => !item.html)) { // a refused one waits for the person
+    for (const item of (await waiting()).filter((item) => !item.html)) { // a refused one, or one with a question, waits for the person
       const body = new URLSearchParams(item.fields);
       const more = { id: item.id, answer: "message", nth: written + 1, csrfmiddlewaretoken: token() };
       for (const [name, value] of Object.entries(more)) body.set(name, value);
@@ -164,7 +166,7 @@ async function exchange() {
       // An entry leaves the phone only when Django names it as done. Whatever else comes back (404, 403,
       // 500, the page of a hotel Wi-Fi), it stays, and it will be sent again.
       if (page.body.dataset.done === item.id) await forget(item.id);
-      else if (reason) await note(item.id, { reason, html: page.documentElement.outerHTML });
+      else if (reason) await note(item.id, { reason, asks: !$(".problem:not(.question)", page), html: page.documentElement.outerHTML });
       await showWaiting(); // before the message: never "Not sent yet" beside "Sale written"
       if (say(page) && !item.removed) written += 1;
     }
@@ -204,7 +206,7 @@ async function askSignedIn(url, options) {
   const answer = await ask(url, options);
   if (!answer.signedOut) return answer;
   await caches.delete("pages");
-  location.replace("/login/");
+  goTo("/login/");
   throw new Error("signed out");
 }
 
@@ -364,7 +366,7 @@ async function showWaiting() {
 function row(item) {
   const row = $("#waiting template").content.firstElementChild.cloneNode(true), reason = $(".reason", row);
   const [open, remove] = row.querySelectorAll("button");
-  row.className = item.html ? "refused" : item.removed ? "removed" : "";
+  row.className = item.asks ? "asked" : item.html ? "refused" : item.removed ? "removed" : "";
   $(".typed", row).append(...item.typed.map((word) => Object.assign(document.createElement("bdi"), { textContent: word })));
   reason.textContent = item.html ? item.reason : item.noAnswer ? reason.dataset.noAnswer : reason.textContent;
   open.onclick = () => reopen(item);
@@ -437,25 +439,37 @@ function filter(typing = false) {
     known ||= folded(row) === words.join("");
   }
   $("bdi", fresh).textContent = name;
-  fresh.hidden = known && !(fresh.open || $(":checked", fresh));
+  fresh.hidden = known && !(fresh.open || fresh.matches("[aria-current]"));
 }
 
 addEventListener("input", (event) => {
   if (!("search" in event.target.dataset)) return;
-  $("[data-currency][open]")?.removeAttribute("open"); // the payment form names somebody: not while the name changes
   filter(true);
 });
 
-// One payment form for everybody, and one statement. They go under the customer who is tapped, with what the server wrote
-// on that row. The statement is asked now: the page does not hold those of a thousand customers.
+// One payment form for everybody, and one statement. They go to the customer who is tapped, with what the server wrote
+// on that row. He opens over the list (style.css). The statement is asked now: the page does not hold those of a
+// thousand customers.
 function payFor(account) {
   const form = $(".payment"), box = $("main .send"), { key = "", currency, same, name = $("[data-search]").value.trim() } = account.dataset;
-  form.reset(); // a sum typed for somebody else must not stay
-  form.elements.customer.value = key;
-  form.elements.name.value = form.dataset.typed = name;
+  const { amount, customer, name: whose } = form.elements;
+  // Closed with a sum that was typed, and opened again: the sum is still there. One typed for somebody else must not stay.
+  if (!amount.value || customer.value !== key || (!key && whose.value !== name)) {
+    form.reset();
+    $(`[name=currency][value=${currency}]`, form).checked = true;
+  }
+  customer.value = key;
+  whose.value = form.dataset.typed = name;
   form.className = `payment ${same}`;
-  $(`[name=currency][value=${currency}]`, form).checked = true;
   $("summary", account).after(form);
+  account.classList.remove("tight");
+  header.disconnect();
+  header.observe($("summary", account));
+  $("[data-search]").blur(); // or the keyboard would stay open over him
+  $("summary", account).focus({ preventScroll: true }); // the first line of what opens. Not every browser does it at a tap
+  keyboard = $("summary", account).matches(":focus-visible");
+  place.style.blockSize = `${account.offsetHeight}px`;
+  account.before(place);
   if (key) {
     $("nav", account).prepend(box);
     $("bdi", box).textContent = name;
@@ -466,34 +480,159 @@ function payFor(account) {
       if (box.dataset.customer === key && ("old" in box.dataset || !$("#offline").hidden)) exchange();
     }, exchange);
   }
-  requestAnimationFrame(() => { // it is open now, and the one above may have closed: the name first, then the form above the bottom bar
-    const { top, bottom } = account.getBoundingClientRect();
-    scrollBy(0, top < 0 ? top : Math.max(0, Math.min(top, bottom - $("footer").getBoundingClientRect().top)));
-  });
 }
+// It holds the place of his row in the list while he is open: at the end of the list, a shorter page would move the rows.
+const place = Object.assign(document.createElement("div"), { className: "place" });
+
+// His name stays above what scrolls, on one line or on five. Its height is told to the browser, which then stops each
+// field that takes the focus under it, and not behind it.
+const header = new ResizeObserver(([{ target }]) => {
+  target.parentElement.style.scrollPaddingBlockStart = `${target.offsetHeight}px`;
+  showField();
+});
+// Above the keyboard, the field where somebody types goes first, then the name on one line, then "Save payment". After
+// a tap, never before its end: the page would move under the finger.
+function showField() {
+  const field = document.activeElement;
+  if (!field.matches(".rows .payment input")) return;
+  const account = field.closest("details"), button = $("button", field.form);
+  const needed = $("summary", account).offsetHeight + button.getBoundingClientRect().bottom - field.getBoundingClientRect().top;
+  if (needed > height()) account.classList.add("tight"); // until the keyboard closes: it changes the height of his name
+  for (const it of [button, field]) it.scrollIntoView({ block: "nearest" });
+}
+addEventListener("click", showField);
+
+// "Back" of the phone closes him too: while he is open, the history has one more entry, which says who he is. Every way to
+// close goes back over this entry, and "popstate" does the rest: an entry left behind would take a "Back" that does nothing.
+// It is added in the handler of a tap or a key, because browsers skip an entry that nobody asked for.
+const entry = () => history.state?.open !== undefined;
+const theList = () => $(".rows > details.new"); // there on the first screen only
+let going = null; // while history.back() is on its way: the address to open after it, or "" for the list
+let keyboard = false; // he was opened with a keyboard
+
+function closeHim() {
+  if (!entry()) return shut();
+  if (going === null) history.back(); // twice would leave the app
+  going ??= "";
+}
+
+// Another page in the place of this one, and of the entry of an open customer.
+function goTo(url) {
+  if (!entry()) return location.replace(url);
+  if (keyboard) sessionStorage.row = history.state.open;
+  closeHim();
+  going = url;
+}
+
+addEventListener("popstate", () => {
+  const url = going;
+  going = null;
+  if (url) location.replace(url);
+  else if (!theList()) location.replace(location.pathname); // a form has taken the place of the list: see show()
+  else if (entry()) restore(); // "Forward"
+  else shut();
+});
+
+// The list is as it was, and the focus is on his row, which stays there whatever has happened to him meanwhile.
+function shut() {
+  const account = $(".rows > [open]");
+  if (!account) return;
+  account.open = false;
+  filter(); // somebody may have the name of a new customer by now: then the row is theirs
+  focusOn(account.hidden ? placeOf({ name: $(".payment").elements.name.value }) : account, { preventScroll: true });
+}
+
+// The search, when no row is there to take the focus.
+function focusOn(row, options) {
+  (!row || row.hidden ? $("[data-search]") : $("summary", row)).focus(options);
+}
+
+// The page is loaded again, or "Forward": the entry says who was open, and what was in the search.
+function restore() {
+  const { open, search } = history.state;
+  $("[data-search]").value = search;
+  filter(true);
+  const account = open ? placeOf({ customer: open }) : theList();
+  if (!account || (!open && account.hidden)) return closeHim(); // he has no row any more, or somebody has his name now
+  account.hidden = false;
+  payFor(account);
+  account.open = true;
+}
+
+// After a payment with a keyboard, the list is a new page.
+function backToRow() {
+  const row = placeOf({ customer: sessionStorage.row });
+  delete sessionStorage.row;
+  focusOn(row);
+}
+
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.isComposing && $(".rows > [open]")) closeHim();
+});
+
+// What opens stands under the finger, and the list too when it is back. So the second of two quick taps at one place does
+// nothing, but in a field, where it only starts to type. A tap elsewhere, or after something was typed, always counts.
+let toggled; // the tap that has just opened or closed a customer
+addEventListener("click", (event) => {
+  const { clientX: x, clientY: y, timeStamp: at, target } = event;
+  const second = toggled && at - toggled.at < 500 && Math.hypot(x - toggled.x, y - toggled.y) < 48; // half a second, and a finger
+  toggled = (second || target.closest(".rows > details > summary")) && { x, y, at };
+  if (!second || target.matches("[inputmode]")) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (document.activeElement.matches("input")) document.activeElement.blur(); // a currency: it would hide the bottom bar
+}, true);
+for (const type of ["input", "keydown"]) addEventListener(type, () => (toggled = null));
 
 addEventListener("click", (event) => {
   const account = event.target.closest("[data-currency] > summary")?.parentElement;
-  if (account && !account.open) payFor(account);
-  const row = event.target.closest(".customers label");
-  if (!row || event.target.matches("input")) return;
-  event.preventDefault(); // or Safari gives the focus back to the name
-  row.control.checked = true;
-  const { name, amount } = row.control.form.elements;
-  if (row.control.value) name.value = ""; // and everybody is back in the list, for "Other customer"
-  name.dispatchEvent(new Event("input", { bubbles: true }));
-  amount.focus(); // straight to the sum, keyboard open: one tap less
+  if (account?.open) {
+    event.preventDefault(); // "popstate" closes him
+    closeHim();
+  } else if (account) {
+    history.pushState({ open: account.dataset.key ?? "", search: $("[data-search]").value }, "");
+    payFor(account);
+  }
+  const choice = event.target.closest(".sell :is(a.row, .new, .another)");
+  if (!choice) return;
+  event.preventDefault(); // the link stays for a page without the script: here the page stays
+  const form = choice.closest("form"), { name, customer, amount } = form.elements;
+  $("[aria-current]", form)?.removeAttribute("aria-current");
+  if (choice.matches(".another")) { // everybody is back, the sum stays
+    delete form.dataset.chosen;
+    customer.value = "";
+    delete customer.dataset.typed;
+    return choice.matches(":focus-visible") ? name.focus() : document.activeElement.blur(); // a finger: no keyboard over the list
+  }
+  choice.setAttribute("aria-current", "true");
+  form.dataset.chosen = "";
+  customer.value = choice.dataset.key ?? ""; // a new customer has no key: the name is the choice
+  if (customer.value) {
+    customer.dataset.typed = choice.dataset.name;
+    name.value = ""; // and everybody is back in the list, for "Other customer"
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  amount.focus(); // straight to the sum, keyboard open: one tap less. In this handler, or a phone may not open it
 });
+
+// A held Enter repeats: it would choose, then save, what nobody confirmed, or open and close a customer again and again.
+// Space waits for the release, so it is safe.
+addEventListener("keydown", (event) => event.repeat && event.key === "Enter" && event.target.closest(".sell, .rows") && event.preventDefault());
+// A link that acts as a button answers Space too, as a button does: on the release of the key.
+addEventListener("keydown", (event) => event.key === " " && event.target.matches("a[role=button]") && event.preventDefault());
+addEventListener("keyup", (event) => event.key === " " && event.target.matches("a[role=button]") && event.target.click());
 
 // The bottom bar goes away while somebody types (style.css). It comes back when the field is left, but some phones
 // close the keyboard and stay in the field: so leave it for them, and also at a tap on an empty place.
 const height = () => visualViewport.height * visualViewport.scale; // zooming in or out changes nothing
 let least = visualViewport && height();
 visualViewport?.addEventListener("resize", () => {
+  if (height() < least) showField(); // a keyboard that opens
   least = Math.min(least, height());
   if (height() - least < 120) return; // an address bar that folds, not a keyboard that closes
   least = height();
-  document.activeElement.blur();
+  if (document.activeElement.matches("input, select")) document.activeElement.blur(); // and not a row that has just got the focus
+  $(".rows > .tight")?.classList.remove("tight");
 });
 addEventListener("pointerup", ({ target }) => target.closest("a, button, summary, label, input, select") || document.activeElement.blur());
 
@@ -508,8 +647,10 @@ function start() {
     exchange();
   });
 }
+if (theList() && entry()) restore();
+else if (theList() && "row" in sessionStorage) backToRow();
 start(); // at once: on a network that hangs, an iPhone tells "pageshow" only after the end of loading
-addEventListener("pageshow", (event) => event.persisted && (doubt(), start())); // the page comes back as it was left
+addEventListener("pageshow", (event) => event.persisted && ((going = null), doubt(), start())); // the page comes back as it was left
 addEventListener("online", exchange);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
