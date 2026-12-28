@@ -121,7 +121,10 @@ def live_lines(records: Iterable[Entry]) -> list[Line]:
 
 
 def follow_sales(lines: list[Line]) -> list[Line]:
-    """A return follows its sale: to another customer, or out of the notebook."""
+    """A return follows its sale: to another customer, or out of the notebook.
+
+    store.customer_of gives the same customer for one entry without calculating the book: change both together.
+    """
     by_root = {line.root: line for line in lines}
     for line in lines:
         if line.record.sale in by_root:

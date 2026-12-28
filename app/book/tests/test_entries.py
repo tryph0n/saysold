@@ -1345,3 +1345,63 @@ class EntriesTest(TestCase):
         self.assertEqual(
             {row["counts"].value for row in self.export("Entries")}, {"no"}
         )
+
+    def sell_with_a_return(self):
+        self.sell()
+        sale = Entry.objects.get()
+        self.client.post(
+            reverse("write", args=[self.karim.pk, "return"]),
+            {"amount": "60", "currency": "USD", "sale": sale.id},
+        )
+        return sale, Entry.objects.last()
+
+    def test_a_return_moved_with_its_sale_is_named_with_the_new_customer(self):
+        sale, back = self.sell_with_a_return()
+        nadia = Customer.objects.create(name="Nadia", phone="9613999999")
+        self.answer(
+            self.client.get(reverse("correct", args=[sale.id])), customer=nadia.pk
+        )
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(page.context["customer"], nadia)
+        self.assertContains(page, reverse("customer", args=[nadia.pk]))
+        self.assertNotContains(page, reverse("customer", args=[self.karim.pk]))
+
+        said = self.client.get(self.answer(page, amount="50").url)
+        self.assertContains(said, "return of goods for $50, \u2068Nadia\u2069")
+        cancelled = self.client.post(
+            reverse("cancel", args=[Entry.objects.last().id]), follow=True
+        )
+        self.assertContains(cancelled, "return of goods for $50, \u2068Nadia\u2069")
+        restored = self.client.post(
+            reverse("restore", args=[Entry.objects.last().id]), follow=True
+        )
+        self.assertContains(restored, "return of goods for $50, \u2068Nadia\u2069")
+
+    def test_a_return_is_named_with_the_first_customer_again_when_the_move_is_cancelled(
+        self,
+    ):
+        sale, back = self.sell_with_a_return()
+        nadia = Customer.objects.create(name="Nadia", phone="9613999999")
+        self.answer(
+            self.client.get(reverse("correct", args=[sale.id])), customer=nadia.pk
+        )
+        self.client.post(reverse("cancel", args=[Entry.objects.last().id]))
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(page.context["customer"], self.karim)
+
+    def test_a_return_whose_sale_is_cancelled_still_opens_and_names_its_customer(self):
+        sale, back = self.sell_with_a_return()
+        self.client.post(reverse("cancel", args=[sale.id]))
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(page.context["customer"], self.karim)
+
+        said = self.client.get(self.answer(page, amount="50").url)
+        self.assertContains(said, "return of goods for $50, \u2068Karim\u2069")
+        cancelled = self.client.post(
+            reverse("cancel", args=[Entry.objects.last().id]), follow=True
+        )
+        self.assertContains(cancelled, "return of goods for $50, \u2068Karim\u2069")
+        restored = self.client.post(
+            reverse("restore", args=[Entry.objects.last().id]), follow=True
+        )
+        self.assertContains(restored, "return of goods for $50, \u2068Karim\u2069")

@@ -24,7 +24,7 @@ from .ledger import CURRENCIES, live_lines
 from .models import Customer, Entry
 from .names import plain
 from .statement import NO_LINE, send_box, write_links
-from .store import load_book
+from .store import customer_of, load_book
 
 FORMS = {
     "sale": forms.SaleForm,
@@ -278,7 +278,7 @@ def correct(request, last):
         "book/entry.html",
         {
             "form": form,
-            "customer": line.record.customer,
+            "customer": customer_of(line.record),
             "last_rate": last_rate,
             "line": line,
             "kind": line.record.get_kind_display(),
@@ -422,7 +422,7 @@ def done(request, url="/"):
 def in_words(entry):
     """In the messages, isolates keep a name in Arabic and a sum from mixing."""
     return {
-        "name": f"\u2068{entry.customer}\u2069",
+        "name": f"\u2068{customer_of(entry)}\u2069",
         "amount": show_amount(entry.amount, entry.currency),
         "paid": show_amount(entry.paid, entry.paid_currency),
         "worth": show_worth(entry.amount, entry.currency, entry.rate)
