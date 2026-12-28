@@ -15,6 +15,7 @@ RuntimeDirectory=saysold-%i
 RuntimeDirectoryMode=0700
 # At every start, so that new code never runs on an old book, even after a power cut in the middle of an update.
 ExecStartPre=/opt/saysold/live/%i/venv/bin/python manage.py migrate --noinput
+# One worker only: the wrong passwords are counted in its memory, and a second one would double the limits.
 ExecStart=/opt/saysold/live/%i/venv/bin/gunicorn --workers 1 --threads 4 --no-control-socket --bind unix:/run/saysold-%i/web.sock config.wsgi:application
 # Caddy, so the phones, can reach the socket only after /health has said yes: a bad version never receives a sale.
 ExecStartPost=/usr/bin/curl --silent --show-error --fail --max-time 20 --unix-socket /run/saysold-%i/web.sock http://localhost/health

@@ -97,7 +97,8 @@ DATABASES = {
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        # The wrong passwords are counted here. With room for 300 only, tries on other names would push a count out.
+        # The wrong passwords are counted here, up to three counts for a try. With room for 300 only, tries on other names
+        # would push a count out. This memory is that of one process: a second gunicorn worker would double the limits.
         "OPTIONS": {"MAX_ENTRIES": 10_000},
     }
 }

@@ -17,7 +17,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection
 from django.forms.models import model_to_dict
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.datastructures import MultiValueDict
@@ -1342,9 +1342,10 @@ class EntriesTest(TestCase):
             "/login/", {"username": "RANA", "password": "cotton-and-linen"}
         )
         self.assertContains(page, "Too many wrong passwords")
-        for name in range(400):  # tries on other names do not push the count out
+        for n in range(400):  # tries on other names do not push the count out
             SignInForm(
-                None, {"username": f"nobody {name}", "password": "no"}
+                RequestFactory().post("/login/", REMOTE_ADDR=f"2001:db8:0:{n}::1"),
+                {"username": f"nobody {n}", "password": "no"},
             ).is_valid()
         self.assertContains(
             self.client.post("/login/", {"username": "rana", "password": "no"}),

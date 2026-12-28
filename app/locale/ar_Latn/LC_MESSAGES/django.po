@@ -23,11 +23,11 @@ msgstr ""
 msgid "%(dollars)s and %(pounds)s"
 msgstr ""
 
-#: book/sign_in.py:44
+#: book/sign_in.py:111
 msgid "The name or the password is wrong."
 msgstr ""
 
-#: book/sign_in.py:64
+#: book/sign_in.py:134
 msgid "Too many wrong passwords. Try again in 15 minutes."
 msgstr ""
 
