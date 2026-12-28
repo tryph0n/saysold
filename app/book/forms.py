@@ -289,7 +289,8 @@ class EntryForm(SecondLook, forms.ModelForm):
         """More goods than were taken, or more money than the advance: a slip of a digit, or a wrong customer.
 
         `account` is the one of that customer, without this line. The words name the customer and the currency, or the
-        day of the sale that is named: a "yes" holds for these words only.
+        day of the sale that is named: a "yes" holds for these words only. For a sum that this page proposes, an
+        earlier "yes" is forgotten, as in question_the_advance.
         """
         amount, currency = data["amount"], data.get("currency")
         if (
@@ -323,6 +324,8 @@ class EntryForm(SecondLook, forms.ModelForm):
                 )
         if amount > limit:
             words["limit"] = show_amount(max(limit, 0), currency)
+            if self.is_asked_about("amount"):
+                self.forget(question % words)
             self.ask(question % words, "amount")
 
     def question_the_advance(self, data, account):

@@ -2102,6 +2102,22 @@ class EntriesTest(TestCase):
             ],
         )
 
+    def test_goods_that_were_turned_down_are_asked_about_when_their_sum_is_proposed(
+        self,
+    ):
+        self.take()
+        goods = "Goods brought back: LBP\u00a04,475,000 is more than \u2068Karim\u2069 took in LBP (LBP\u00a00). Right?"
+        page = self.give("return", amount="4,475,000", currency="LBP")
+        self.assertEqual(self.asked(page), [goods])
+        page = self.answer(page, currency="USD")  # and the digits are forgotten
+        self.assertEqual(
+            self.asked(page),
+            ["$4,475,000 is a lot of money. Is it LBP\u00a04,475,000?", goods],
+        )
+        self.assertEqual(self.answer(page).status_code, 302)
+        saved = Entry.objects.get(kind="return")
+        self.assertEqual((saved.amount, saved.currency), (4475000, "LBP"))
+
     def test_a_return_or_a_refund_in_an_unknown_currency_is_refused_and_not_compared(
         self,
     ):
