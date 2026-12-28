@@ -24,7 +24,8 @@
     {% if kind == "old" %}{% translate "Still owed" as label %}{% else %}{% translate "Total" as label %}{% endif %}
     {% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
     {% if kind == "old" %}
-    <p class="field"><label for="day">{% translate "Since" %}</label><input id="day" type="date" name="day" value="{{ form.day.value|default_if_none:'' }}" max="{{ today|date:'Y-m-d' }}" required></p>
+    {% translate "Since" as label %}{% include "book/date.html" %}
+    {% else %}{% include "book/day.html" %}
     {% endif %}
     {% include "book/sure.html" %}
     {% if form.questions %}

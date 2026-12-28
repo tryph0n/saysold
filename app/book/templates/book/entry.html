@@ -17,7 +17,8 @@
   {% include "book/sum.html" with name="paid" value=form.paid.value currency_name="paid_currency" currency=form.paid_currency.value %}{% endif %}
   {% if form.sale %}<p class="field"><label for="id_sale">{{ form.sale.label }}</label>{{ form.sale }}</p>{% endif %}
   {% if form.rate %}{% include "book/rate.html" with value=form.rate.value %}{% endif %}
-  {% if line.record.kind == "old" %}<p class="field"><label for="day">{% translate "Since" %}</label><input id="day" type="date" name="day" value="{{ form.day.value|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></p>{% endif %}
+  {% if line.record.kind == "old" %}{% translate "Since" as label %}{% include "book/date.html" %}
+  {% else %}{% include "book/day.html" %}{% endif %}
   {% if form.packs %}{% include "book/goods.html" %}{% endif %}
   {% include "book/sure.html" %}
   {% if form.questions %}<button class="main" data-typed="{{ kind }}">{% translate "Yes, save" %}</button>

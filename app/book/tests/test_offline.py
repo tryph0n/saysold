@@ -450,6 +450,39 @@ class OfflineTest(StaticLiveServerTestCase):
         expect(self.said).to_contain_text("$1,500, on credit")
         self.assertEqual(Entry.objects.get().day, written)
 
+    def test_an_entry_from_a_phone_ahead_of_the_server_is_corrected_in_a_date_field(
+        self,
+    ):
+        today = timezone.localdate()
+        self.page.clock.install(
+            time=datetime.combine(
+                today + timedelta(days=5), datetime.min.time()
+            ).replace(hour=12)
+        )
+        self.cut_the_network()
+        self.sell("150")
+        expect(self.waiting).to_have_count(1)
+        self.page.clock.set_system_time(datetime.now())
+        self.bring_the_network_back()
+        self.page.evaluate("dispatchEvent(new Event('online'))")
+        expect(self.waiting).to_contain_text("Check the date")
+        self.page.get_by_role("button", name="Correct it").tap()
+        expect(self.page.get_by_label("Date", exact=True)).to_have_value(
+            str(today + timedelta(days=5))
+        )
+        date = self.page.get_by_label("Date", exact=True)
+        date.fill("")  # queue.js would put the first day back: the page must not let it
+        self.page.get_by_role("button", name="On credit").tap()
+        expect(date).to_be_visible()
+        self.assertTrue(
+            self.page.evaluate("document.forms[0].day.validity.valueMissing")
+        )
+        self.assertFalse(Entry.objects.exists())
+        date.fill(str(today))
+        self.page.get_by_role("button", name="On credit").tap()
+        expect(self.said).to_contain_text("$150, on credit")
+        self.assertEqual(Entry.objects.get().day, today)
+
     def test_a_question_hours_later_keeps_everything_and_is_answered_for_one_entry_only(
         self,
     ):

@@ -37,6 +37,9 @@ from .store import customer_of
 # $100,000 it was meant in pounds. A question too many costs one tap, a missing one costs a debt.
 LEAST_POUNDS, MOST_CENTS = 100_000, 100_000 * 100
 
+# A phone can stay without network for some days or weeks: a question on such an entry must stay rare.
+LONGEST_WAIT = 30
+
 
 def is_doubtful(amount, currency):
     return 0 < amount < LEAST_POUNDS if currency == "LBP" else amount > MOST_CENTS
@@ -266,6 +269,7 @@ class EntryForm(SecondLook, forms.ModelForm):
                         )
                     self.add_error(name, advice % {"typed": typed})
             data[name] = amount
+        self.question_the_day(data)
         if not data["amount"] and "amount" not in self.errors:
             data["amount"] = self.missing_amount(data)
         if self.instance.kind in (
@@ -280,6 +284,22 @@ class EntryForm(SecondLook, forms.ModelForm):
     def missing_amount(self, data):
         self.add_error("amount", _("The sum is missing."))
         return 0
+
+    def question_the_day(self, data):
+        """A day long past: a phone with a wrong clock, or a slip. The words name the day, so a "yes" covers it only.
+
+        An old debt is dated by hand. A correction that keeps its day is not asked again.
+        """
+        day = data.get("day")  # refused: nothing to ask
+        if (
+            not day
+            or self.instance.kind == Entry.Kind.OLD
+            or (timezone.localdate() - day).days <= LONGEST_WAIT
+            or not self.is_new("day", data)
+        ):
+            return
+        self.ask(_("The date is %(day)s. Is it right?") % {"day": show_day(day)}, "day")
+        data["day"] = day  # a question took it out, and the rest is compared at it
 
     def is_new(self, name, data):
         """Only a correction has something old: what was already in the book is not questioned again."""

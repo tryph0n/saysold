@@ -54,6 +54,11 @@ msgstr ""
 msgid "Check the date: %(day)s."
 msgstr ""
 
+#: book/forms.py:295
+#, python-format
+msgid "The date is %(day)s. Is it right?"
+msgstr ""
+
 #: book/forms.py:146
 #, python-format
 msgid "“%(typed)s” is not clear. Write it like 1500 or 1,500.50."
@@ -511,6 +516,10 @@ msgstr ""
 
 #: book/templates/book/entry.html:19 book/templates/book/sell.html:27
 msgid "Since"
+msgstr ""
+
+#: book/templates/book/day.html:3
+msgid "Date"
 msgstr ""
 
 #: book/templates/book/entry.html:27

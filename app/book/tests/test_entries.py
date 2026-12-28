@@ -171,6 +171,158 @@ class EntriesTest(TestCase):
         self.sell(day=yesterday)
         self.assertEqual(Entry.objects.get().day, yesterday)
 
+    def write_dated(self, kind, day, **more):
+        """The entry of each kind that is written from a phone, as the phone sends it."""
+        typed = {"amount": "30"} | more
+        if kind == "sale":
+            return self.sell(day=day, **typed)
+        if kind == "payment":
+            return self.pay(day=day, **typed)
+        return self.client.post(
+            reverse("write", args=[self.karim.pk, "return"]),
+            {"currency": "USD", "day": day} | typed,
+        )
+
+    def test_a_day_ahead_of_the_server_comes_back_in_a_field_and_is_saved_once_right(
+        self,
+    ):
+        today = timezone.localdate()
+        self.sell("100")
+        for kind in ["sale", "payment", "return"]:
+            with self.subTest(kind):
+                ahead = str(today + timedelta(days=5))
+                before = Entry.objects.count()
+                page = self.write_dated(kind, ahead)
+                self.assertContains(page, "Check the date", status_code=422)
+                self.assertEqual(PageForm(page).fields["day"], ahead)
+                self.assertContains(page, 'type="date" name="day"', status_code=422)
+                self.assertEqual(Entry.objects.count(), before)
+                self.answer(page, day=str(today - timedelta(days=2)))
+                self.assertEqual(
+                    (
+                        Entry.objects.count(),
+                        Entry.objects.last().kind,
+                        Entry.objects.last().day,
+                    ),
+                    (before + 1, kind, today - timedelta(days=2)),
+                )
+
+    def test_the_normal_pages_of_a_sale_and_a_payment_show_no_date_field(self):
+        self.sell("100")
+        for url in [
+            reverse("sell"),
+            reverse("owed"),
+            reverse("customer", args=[self.karim.pk]),
+        ]:
+            self.assertNotContains(self.client.get(url), 'name="day"')
+
+    def test_a_page_that_comes_back_for_another_reason_carries_the_day_in_a_hidden_field(
+        self,
+    ):
+        day = str(timezone.localdate() - timedelta(days=6))
+        for kind in ["sale", "payment"]:
+            with self.subTest(kind):
+                page = self.write_dated(kind, day, amount="x")
+                self.assertContains(page, "is not clear", status_code=422)
+                self.assertNotContains(page, 'type="date" name="day"', status_code=422)
+                self.assertEqual(PageForm(page).fields["day"], day)
+
+    def test_a_sale_of_2001_is_questioned_and_yes_keeps_its_day(self):
+        page = self.sell("100", day="2001-03-04")
+        self.assertContains(
+            page, "The date is 4 Mar 2001. Is it right?", status_code=422
+        )
+        self.assertEqual(PageForm(page).fields["day"], "2001-03-04")
+        self.assertFalse(Entry.objects.exists())
+        self.answer(page)
+        self.assertEqual(str(Entry.objects.get().day), "2001-03-04")
+
+    def test_another_date_typed_instead_of_the_questioned_one_is_saved_without_question(
+        self,
+    ):
+        page = self.sell("100", day="2001-03-04")
+        self.answer(page, day="2030-06-10")
+        self.assertEqual(str(Entry.objects.get().day), "2030-06-10")
+
+    def test_a_yes_for_one_day_does_not_cover_another(self):
+        page = self.sell("100", day="2001-03-04")
+        again = self.answer(page, day="2001-03-05")
+        self.assertContains(
+            again, "The date is 5 Mar 2001. Is it right?", status_code=422
+        )
+        self.assertFalse(Entry.objects.exists())
+
+    def test_a_day_is_questioned_after_30_days_and_not_before(self):
+        today = timezone.localdate()
+        for days, questioned in [(30, False), (31, True)]:
+            with self.subTest(days=days):
+                page = self.sell("100", day=str(today - timedelta(days=days)))
+                self.assertEqual(page.status_code, 422 if questioned else 302)
+
+    def test_an_old_debt_is_not_questioned_for_its_day(self):
+        self.client.post(
+            reverse("old"),
+            {
+                "customer": self.karim.pk,
+                "amount": "100",
+                "currency": "USD",
+                "day": "2001-03-04",
+            },
+        )
+        self.assertEqual(str(Entry.objects.get().day), "2001-03-04")
+
+    def test_a_late_payment_answers_the_day_the_rate_and_the_rate_far_from_the_last_once(
+        self,
+    ):
+        self.sell("100")
+        Entry.objects.create(
+            kind="payment",
+            customer=self.karim,
+            amount=89500,
+            currency="LBP",
+            rate=89500,
+            day=timezone.localdate(),
+        )  # the last rate
+        late = str(timezone.localdate() - timedelta(days=40))
+        page = self.pay(amount="895,000", currency="LBP", day=late)
+        self.assertContains(page, "How many LBP", status_code=422)
+        self.assertContains(page, "<p>The date is", status_code=422)
+        page = self.answer(page, rate="8,950")
+        self.assertContains(page, "The last time it was", status_code=422)
+        self.assertNotContains(
+            page, "<p>The date is", status_code=422
+        )  # the yes to the day came along
+        page = self.answer(page)
+        self.assertEqual(
+            (page.status_code, Entry.objects.last().day, Entry.objects.last().rate),
+            (302, timezone.localdate() - timedelta(days=40), 8950),
+        )
+
+    def test_a_correction_that_keeps_an_old_day_gets_no_question_on_it(self):
+        old = timezone.localdate() - timedelta(days=90)
+        sale = Entry.objects.create(
+            kind="sale", customer=self.karim, amount=10000, day=old
+        )
+        page = self.client.get(reverse("correct", args=[sale.id]))
+        moved = self.answer(page, amount="120", day=str(old - timedelta(days=1)))
+        self.assertContains(moved, "Is it right?", status_code=422)
+        corrected = self.answer(page, amount="120", day=str(old))
+        self.assertEqual(corrected.status_code, 302)
+        self.assertEqual(Entry.objects.last().day, old)
+
+    def test_the_correction_of_an_old_debt_with_a_refused_date_comes_back_with_it_in_the_field(
+        self,
+    ):
+        debt = Entry.objects.create(
+            kind="old", customer=self.karim, amount=10000, day="2029-01-01"
+        )
+        ahead = str(timezone.localdate() + timedelta(days=9))
+        page = self.answer(
+            self.client.get(reverse("correct", args=[debt.id])), day=ahead
+        )
+        self.assertContains(page, "Check the date", status_code=422)
+        self.assertEqual(PageForm(page).fields["day"], ahead)
+
     def test_a_payment_for_a_customer_who_is_not_in_the_book_is_not_done(self):
         """After an older copy of the book is put back, for example. No number could point to somebody else."""
         page = self.pay(id=uuid4(), customer=uuid4(), name="Nadia", amount="50")
@@ -790,7 +942,7 @@ class EntriesTest(TestCase):
             (fields["amount"], fields["currency"], fields["rate"]),
             ("895,000", "LBP", "89,500"),
         )
-        self.answer(page, day=yesterday)  # queue.js gives the day again
+        self.answer(page)
         written = Entry.objects.last()
         self.assertEqual(
             (written.amount, written.currency, written.rate, str(written.day)),
@@ -1095,7 +1247,12 @@ class EntriesTest(TestCase):
     ):
         for sell, text in [(False, "Nothing left to pay."), (True, "6/1/2025: $510\n")]:
             if sell:
-                self.sell("510", day="2025-01-06")
+                Entry.objects.create(
+                    kind="sale",
+                    customer=self.karim,
+                    amount=51000,
+                    day="2025-01-06",
+                )  # years old: a sale typed on that day is questioned
             page = self.client.get(reverse("statement", args=[self.karim.pk]))
             self.assertEqual(
                 [link["button"] for link in page.context["links"]],
@@ -1222,8 +1379,17 @@ class EntriesTest(TestCase):
 
     def test_the_export_holds_real_numbers_and_real_dates(self):
         """A text that looks like a number is left out of a total, and nothing says so."""
-        self.sell("1,500.50", day="2026-01-05")
-        self.sell("8,950,000", currency="LBP", day="2026-01-06")
+        for amount, currency, day in [
+            (150050, "USD", "2026-01-05"),
+            (8950000, "LBP", "2026-01-06"),
+        ]:  # years old: a sale typed on such a day is questioned
+            Entry.objects.create(
+                kind="sale",
+                customer=self.karim,
+                amount=amount,
+                currency=currency,
+                day=day,
+            )
         [karim] = self.export("Customers")
         self.assertEqual(
             (karim["owes USD"].value, karim["owes LBP"].value), (1500.5, 8950000)
