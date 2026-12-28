@@ -9,6 +9,7 @@ from urllib.parse import quote, unquote
 from django.contrib.auth.models import User
 from django.contrib.sessions.models import Session
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.core.signals import request_finished, request_started
 from django.test import override_settings, tag
 from django.utils import timezone
 
@@ -52,6 +53,11 @@ class Phone(StaticLiveServerTestCase):
             "true"  # Playwright runs an event loop, and Django is prudent
         )
         super().setUpClass()
+        cls.under_way = []  # one item for each answer that the server is making
+        request_started.connect(cls.answer_begins)
+        cls.addClassCleanup(request_started.disconnect, cls.answer_begins)
+        request_finished.connect(cls.answer_ends)
+        cls.addClassCleanup(request_finished.disconnect, cls.answer_ends)
         playwright = sync_playwright().start()
         cls.addClassCleanup(playwright.stop)
         try:
@@ -73,6 +79,7 @@ class Phone(StaticLiveServerTestCase):
         self.phone = self.browser.new_context(
             viewport={"width": 375, "height": 667}, has_touch=True
         )
+        self.addCleanup(self.let_the_server_finish)
         self.addCleanup(self.phone.close)
         self.page = self.phone.new_page()
         self.accept = lambda dialog: dialog.accept()
@@ -93,6 +100,21 @@ class Phone(StaticLiveServerTestCase):
         )
         self.waiting = self.page.locator("#waiting li")
         self.said = self.page.locator("#said .said")
+
+    @classmethod
+    def answer_begins(cls, **_):
+        cls.under_way.append(None)
+
+    @classmethod
+    def answer_ends(cls, **_):
+        cls.under_way.pop()
+
+    def let_the_server_finish(self):
+        """The database is emptied after each test: a page still being made would find entries without their customer."""
+        give_up = time.monotonic() + 30
+        while self.under_way:
+            self.assertLess(time.monotonic(), give_up, "The server still answers")
+            time.sleep(0.01)
 
     def wait_for(self, done, what):
         """Wait until done() is true, and fail after 30 seconds instead of hanging."""
