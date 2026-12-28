@@ -13,7 +13,7 @@ from django.utils.translation import gettext, override, pgettext
 
 from book import statement
 from book.amounts import read_amount, without_marks
-from book.ledger import make_book
+from book.ledger import NO_LINE, make_book
 from book.models import Customer, Entry
 
 TODAY = date(2026, 12, 26)
@@ -48,7 +48,7 @@ class StatementTest(SimpleTestCase):
         return entry
 
     def account(self):
-        return make_book(self.entries).get(self.customer.pk) or statement.NO_LINE
+        return make_book(self.entries).get(self.customer.pk) or NO_LINE
 
     def texts(self):
         """The three texts as they leave, by language."""

@@ -1195,9 +1195,7 @@ class EntriesTest(TestCase):
             currency="LBP",
             day=timezone.localdate(),
         )
-        self.assertIn(
-            "In your favour: LBP\u00a0895,000", self.reminder()
-        )  # no rate was ever typed
+        self.assertIn("In your favour: LBP\u00a0895,000", self.reminder())
 
     # The statement, offered in the yellow line. Its text is in test_statement.py.
 

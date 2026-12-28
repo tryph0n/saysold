@@ -16,7 +16,7 @@ from .amounts import (
     show_day,
     without_marks,
 )
-from .ledger import CURRENCIES, line_of, most_to_bring_back, without_line
+from .ledger import CURRENCIES, NO_LINE, line_of, most_to_bring_back, without_line
 from .models import Customer, Entry
 from .names import plain
 from .store import customer_of
@@ -292,10 +292,9 @@ class EntryForm(SecondLook, forms.ModelForm):
             )
         else:
             sale = data.get("sale") or self.instance.sale
-            most = most_to_bring_back(account, currency, sale)
-            if not most:
+            limit = most_to_bring_back(account, currency, sale)
+            if limit is None:
                 return
-            limit = most[0]  # in `currency`: a sale in the other one is refused
             question = _(
                 "Goods brought back: %(typed)s is more than %(name)s took in %(currency)s (%(limit)s). Right?"
             )
@@ -621,10 +620,9 @@ class CorrectionForm(DetailsForm):
         return line_of(account, self.instance.sale) if account else None
 
     def account_for(self, data):
-        """The one of that customer, without this line: it does not count against itself. It is long to calculate."""
-        return without_line(
-            self.accounts, self.customer_for(data).pk, self.instance.replaces
-        )
+        """The one of that customer, without this line: it does not count against itself."""
+        account = self.accounts.get(self.customer_for(data).pk, NO_LINE)
+        return without_line(account, self.instance.replaces)
 
     def clean(self):
         data = super().clean()

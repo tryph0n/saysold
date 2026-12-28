@@ -20,11 +20,11 @@ from django.utils.translation import gettext_lazy, ngettext
 from . import forms
 from .amounts import show_amount
 from .export import write_xlsx
-from .ledger import CURRENCIES, live_lines
+from .ledger import CURRENCIES, NO_LINE, live_lines
 from .models import Customer, Entry
 from .names import plain
 from .sign_in import SignInForm
-from .statement import NO_LINE, send_box, write_links
+from .statement import send_box, write_links
 from .store import customer_of, load_book, usual_currency
 
 FORMS = {

@@ -13,7 +13,7 @@ from django.utils import timezone, translation
 from django.utils.translation import pgettext
 
 from .amounts import show_amount
-from .ledger import CURRENCIES, Account
+from .ledger import CURRENCIES, NO_LINE, Account
 from .models import Customer
 from .store import load_book
 
@@ -24,10 +24,6 @@ WRITINGS = [
     ("ar-latn", "3arabi", "\u200e"),
     ("en", "English", "\u200e"),
 ]
-
-NO_LINE = Account(
-    [], dict.fromkeys(CURRENCIES, 0)
-)  # a customer with a number, who has nothing in the book
 
 
 def apart(text: str) -> str:

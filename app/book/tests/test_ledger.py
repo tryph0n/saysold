@@ -7,17 +7,16 @@ from uuid import UUID
 from django.test import SimpleTestCase
 
 from book.ledger import (
+    CURRENCIES,
     DEBTS,
-    Account,
+    NO_LINE,
     make_book,
     most_to_bring_back,
-    return_needs_rate,
     without_line,
 )
 from book.models import Entry
 
 KARIM, OTHER_KARIM = UUID(int=1), UUID(int=2)
-RATE = 89500
 
 
 class Notebook:
@@ -55,16 +54,14 @@ class LedgerTest(SimpleTestCase):
             self.book.cancel,
         )
 
+    def account(self, customer=KARIM):
+        return make_book(self.book.entries).get(customer, NO_LINE)
+
     def assertAccount(self, usd=0, lbp=0, advance_usd=0, advance_lbp=0, customer=KARIM):
-        account = make_book(self.book.entries).get(customer)
+        account = self.account(customer)
+        self.assertEqual(account.owes, {"USD": usd, "LBP": lbp}, "what he owes")
         self.assertEqual(
-            account.owes if account else {"USD": 0, "LBP": 0},
-            {"USD": usd, "LBP": lbp},
-            "what he owes",
-        )
-        advance = account.advance if account else {"USD": 0, "LBP": 0}
-        self.assertEqual(
-            advance, {"USD": advance_usd, "LBP": advance_lbp}, "his advance"
+            account.advance, {"USD": advance_usd, "LBP": advance_lbp}, "his advance"
         )
 
     def test_a_sale_on_credit_is_owed(self):
@@ -73,23 +70,10 @@ class LedgerTest(SimpleTestCase):
 
     def test_part_payments_in_dollars_then_in_pounds(self):
         self.write("sale", 18000)
+        self.write("sale", 8950000, "LBP")
         self.write("payment", 5000)
-        self.write("payment", 4475000, "LBP", rate=RATE)
-        self.assertAccount(usd=8000)
-
-    def test_a_payment_in_pounds_is_rounded_to_the_nearest_cent(self):
-        self.write("sale", 10000)
-        self.write("payment", 500000, "LBP", rate=RATE)  # $5.5866
-        self.assertAccount(usd=9441)
-
-    def test_a_payment_counts_at_its_own_rate_not_at_the_one_of_the_debt(self):
-        self.write("sale", 10000, rate=RATE)
-        self.write("payment", 1000000, "LBP", rate=100000)
-        self.assertAccount(usd=9000)
-
-    def test_a_sum_paid_at_once_keeps_its_own_currency(self):
-        self.write("sale", 10000, paid=895000, paid_currency="LBP", rate=RATE)
-        self.assertAccount(usd=9000)
+        self.write("payment", 4475000, "LBP")
+        self.assertAccount(usd=13000, lbp=4475000)
 
     def test_a_pack_brought_back_lowers_the_debt_of_its_sale(self):
         sale = self.write("sale", 18000, day=2)
@@ -121,8 +105,8 @@ class LedgerTest(SimpleTestCase):
     def test_a_sale_written_in_dollars_that_was_in_pounds(self):
         sale = self.write("sale", 18000)
         self.write("payment", 5000)
-        self.correct(sale, amount=16110000, currency="LBP", rate=RATE)
-        self.assertAccount(lbp=11635000)
+        self.correct(sale, amount=16110000, currency="LBP")
+        self.assertAccount(lbp=16110000, advance_usd=5000)
 
     def test_a_paid_sale_corrected_to_less_leaves_an_advance(self):
         sale = self.write("sale", 18000, paid=18000)
@@ -143,9 +127,11 @@ class LedgerTest(SimpleTestCase):
         for refund, sale in [(1, 2), (2, 1)]:  # whichever id comes first
             self.book.entries.clear()
             self.write("payment", 2000, day=1)
-            self.write("sale", 1790000, "LBP", day=2, rate=RATE, id=UUID(int=sale))
+            self.write("sale", 3000, day=2, id=UUID(int=sale))
             self.write("refund", 2000, day=2, id=UUID(int=refund))
-            self.assertAccount(lbp=1790000)
+            # The sum is $30 in the wrong order too: what tells is the line that is open.
+            unpaid = [(line.record.kind, line.left) for line in self.account().unpaid]
+            self.assertEqual(unpaid, [("sale", 3000)])
 
     def test_an_advance_pays_the_next_sale(self):
         self.write("payment", 10000, day=1)
@@ -153,21 +139,20 @@ class LedgerTest(SimpleTestCase):
         self.assertAccount(usd=5000)
 
     def test_settling_the_rest_after_a_payment_in_pounds(self):
-        self.write("sale", 10000)
-        payment = self.write("payment", 8900000, "LBP", rate=RATE)
-        self.assertAccount(usd=56)
-        self.write("discount", 56)
+        self.write("sale", 8950000, "LBP")
+        payment = self.write("payment", 8900000, "LBP")
+        self.assertAccount(lbp=50000)
+        self.write("discount", 50000, "LBP")
         self.assertAccount()
-        self.correct(
-            payment, amount=10000
-        )  # he had paid everything: a discount never becomes an advance
+        # he had paid everything: a discount never becomes an advance
+        self.correct(payment, amount=8950000, currency="LBP")
         self.assertAccount()
 
     def test_settling_one_currency_leaves_the_older_debt_in_the_other_one_alone(self):
-        self.write("sale", 10000, day=1, rate=RATE)
-        self.write("sale", 20000, "LBP", day=2)
-        self.write("discount", 20000, "LBP", day=3)
-        self.assertAccount(usd=10000)
+        self.write("sale", 4475000, "LBP", day=1)
+        self.write("sale", 2000, day=2)
+        self.write("discount", 5000, day=3)  # more than the debt: the rest is dropped
+        self.assertAccount(lbp=4475000)
 
     def test_a_sale_moved_to_another_customer_takes_its_money_and_its_returns_along(
         self,
@@ -175,9 +160,24 @@ class LedgerTest(SimpleTestCase):
         sale = self.write("sale", 30000, paid=10000, day=1)
         self.write("return", 5000, sale=sale.id, day=2)
         self.write("payment", 2000, day=3)
-        self.correct(sale, amount=30000, paid=10000, customer=OTHER_KARIM)
+        self.assertAccount(usd=13000)
+        moved = self.correct(sale, amount=30000, paid=10000, customer=OTHER_KARIM)
         self.assertAccount(usd=15000, customer=OTHER_KARIM)
         self.assertAccount(advance_usd=2000)  # a later payment does not move by itself
+        self.cancel(moved)
+        self.assertAccount(customer=OTHER_KARIM)
+        self.assertAccount(usd=13000)
+
+    def test_a_payment_moved_to_another_customer_counts_there_until_it_is_undone(self):
+        self.write("sale", 10000)
+        self.write("sale", 7000, customer=OTHER_KARIM)
+        payment = self.write("payment", 4000)
+        moved = self.correct(payment, amount=4000, customer=OTHER_KARIM)
+        self.assertAccount(usd=10000)
+        self.assertAccount(usd=3000, customer=OTHER_KARIM)
+        self.cancel(moved)
+        self.assertAccount(usd=6000)
+        self.assertAccount(usd=7000, customer=OTHER_KARIM)
 
     def test_a_return_leaves_with_its_cancelled_sale(self):
         sale = self.write("sale", 18000)
@@ -193,115 +193,136 @@ class LedgerTest(SimpleTestCase):
         self.assertEqual(account.since, date(2026, 1, 2))
         self.assertEqual(account.owes["USD"], 35000)
 
-    def test_money_covers_the_oldest_debt_whatever_its_currency(self):
-        self.write("sale", 10000, day=2)
-        self.write("sale", 895000, "LBP", day=1)
-        self.write("payment", 3000, rate=RATE, day=3)
-        self.assertAccount(usd=8000)
+    def test_a_sum_never_changes_what_is_owed_in_the_other_currency(self):
+        pounds = ("old", 4475000, "LBP")  # the older debt, when there is one
+        for name, lines, expected in [
+            (
+                "a payment beside an older debt",
+                [pounds, ("old", 10000), ("payment", 10000)],
+                {"lbp": 4475000},
+            ),
+            (
+                "a payment larger than the debt",
+                [pounds, ("old", 5000), ("payment", 10000)],
+                {"lbp": 4475000, "advance_usd": 5000},
+            ),
+            (
+                "a payment after the pounds are paid",
+                [pounds, ("payment", 4475000, "LBP"), ("payment", 5000)],
+                {"advance_usd": 5000},
+            ),
+            (
+                "a payment with no debt in its currency",
+                [("old", 10000), ("payment", 4475000, "LBP")],
+                {"usd": 10000, "advance_lbp": 4475000},
+            ),
+            (
+                "a sale after an advance",
+                [("payment", 5000), ("sale", 4475000, "LBP")],
+                {"lbp": 4475000, "advance_usd": 5000},
+            ),
+        ]:
+            with self.subTest(name):
+                self.book.entries.clear()
+                for day, line in enumerate(lines, start=1):
+                    self.write(*line, day=day)
+                self.assertAccount(**expected)
 
-    def test_without_any_rate_the_two_currencies_stay_apart(self):
-        self.write("sale", 10000)
-        self.write("payment", 8950000, "LBP")
-        self.assertAccount(usd=10000, advance_lbp=8950000)
+    def test_goods_of_a_paid_sale_do_not_lower_a_debt_in_the_other_currency(self):
+        self.write("old", 4475000, "LBP", day=1)
+        sale = self.write("sale", 10000, paid=10000, day=2)
+        self.write("return", 3000, sale=sale.id, day=3)
+        self.assertAccount(lbp=4475000, advance_usd=3000)
 
-    def test_a_payment_without_a_rate_takes_the_last_one_typed_before_it_even_for_somebody_else(
+    def test_a_return_stays_in_its_currency_when_its_sale_is_corrected_to_the_other_one(
         self,
     ):
-        self.write("payment", RATE, "LBP", customer=OTHER_KARIM, day=1, rate=RATE)
-        self.write("sale", 895000, "LBP", day=2)
-        self.write("payment", 400, day=3)
-        self.assertAccount(lbp=537000)
+        sale = self.write("sale", 18000, day=1)
+        self.write("return", 3000, sale=sale.id, day=2)
+        self.correct(sale, amount=16110000, currency="LBP", day=1)
+        self.assertAccount(lbp=16110000, advance_usd=3000)
 
-    def test_random_books_lose_no_money_and_the_order_of_arrival_changes_nothing(self):
+    def test_a_part_paid_in_the_other_currency_by_an_older_version_counts_in_that_one(
+        self,
+    ):
+        """No page writes such a sale now, but a notebook may hold one, with its rate."""
+        self.write("old", 500000, "LBP", day=1)
+        self.write("sale", 18000, paid=895000, paid_currency="LBP", rate=89500, day=2)
+        self.assertAccount(usd=18000, advance_lbp=395000)
+        self.assertEqual(self.account().lines[0].beyond, 895000)
+
+    def random_book(self, draw, kinds):
+        """The entries of one customer, in any order, then what cancels some of them."""
+        book, sales = Notebook(), []
+        for _ in range(draw.randint(1, 14)):
+            kind, currency = draw.choice(kinds), draw.choice(CURRENCIES)
+            amount = draw.randint(1, 50000)
+            entry = book.write(
+                kind,
+                amount,
+                currency,
+                day=draw.randint(1, 9),
+                paid=draw.randint(0, amount) if kind == "sale" else 0,
+                paid_currency=currency,
+                sale=draw.choice([None, *sales]) if kind == "return" else None,
+                id=UUID(int=draw.getrandbits(128)),
+            )
+            if kind == "sale":
+                sales.append(entry.id)
+        cancelled = {sale for sale in sales if draw.random() < 0.3}
+        return book.entries, cancelled
+
+    def book_of(self, entries, cancelled):
+        """A cancellation comes after its entry, whatever the order of the others."""
+        cancels = [
+            Entry(kind="cancel", customer_id=KARIM, replaces=sale) for sale in cancelled
+        ]
+        return make_book([*entries, *cancels]).get(KARIM, NO_LINE)
+
+    def test_random_books_lose_no_money_in_either_currency(self):
+        kinds = ["sale", "old", "payment", "payment", "return", "refund"]
         for seed in range(300):
-            draw, book, expected = random.Random(seed), Notebook(), 0
-            for _ in range(draw.randint(1, 14)):
-                kind = draw.choice(
-                    ["sale", "old", "payment", "payment", "return", "refund"]
-                )
-                currency, unit = draw.choice([("USD", 1), ("USD", 1), ("LBP", 895)])
-                amount = draw.randint(1, 50000) * unit
-                paid = draw.randint(0, amount) if kind == "sale" else 0
-                book.write(
-                    kind,
-                    amount,
-                    currency,
-                    day=draw.randint(1, 9),
-                    paid=paid,
-                    paid_currency=currency,
-                    rate=RATE,
-                    id=UUID(int=draw.getrandbits(128)),
-                )
-                expected += (amount - paid if kind in DEBTS else -amount) / unit
+            entries, cancelled = self.random_book(random.Random(seed), kinds)
+            expected = dict.fromkeys(CURRENCIES, 0)
+            for entry in entries:
+                if entry.id not in cancelled and entry.sale not in cancelled:
+                    raised = entry.kind in DEBTS
+                    expected[entry.currency] += (
+                        entry.amount - entry.paid if raised else -entry.amount
+                    )
             with self.subTest(seed=seed):
-                account = make_book(book.entries)[KARIM]
-                in_cents = [
-                    side["USD"] + side["LBP"] / 895
-                    for side in (account.owes, account.advance)
-                ]
-                self.assertAlmostEqual(
-                    in_cents[0] - in_cents[1], expected, delta=len(book.entries)
-                )  # one cent of rounding each
-                draw.shuffle(book.entries)
-                again = make_book(book.entries)[KARIM]
+                account = self.book_of(entries, cancelled)
                 self.assertEqual(
-                    (again.owes, again.advance), (account.owes, account.advance)
+                    {c: account.owes[c] - account.advance[c] for c in CURRENCIES},
+                    expected,
                 )
 
-    def account(self):
-        nothing = Account([], {"USD": 0, "LBP": 0})
-        return make_book(self.book.entries).get(KARIM, nothing)
-
-    def assertRate(self, needed, amount, currency="USD", sale=None, day=5):
-        """Without writing the return: is a rate needed for it?"""
-        back = Notebook().write("return", amount, currency, sale=sale, day=day)
-        with self.subTest(amount=amount, currency=currency, sale=sale, day=day):
-            self.assertIs(return_needs_rate(self.account(), back), needed)
-
-    def test_a_return_needs_a_rate_for_a_sale_or_a_debt_in_the_other_currency(self):
-        paid = self.write("sale", 20000, paid=20000, day=1)
-        cancelled = self.write("sale", 20000, day=1)
-        self.cancel(cancelled)
-        self.write("old", 8950000, "LBP", day=1)  # the only open debt
-        self.assertRate(True, 5000)
-        self.assertRate(False, 4475000, "LBP")  # the sale in dollars is paid
-        self.assertRate(True, 4475000, "LBP", sale=paid.id)
-        self.assertRate(True, 5000, sale=paid.id)  # it lowers the debt in pounds
-        self.assertRate(False, 5000, sale=cancelled.id)  # it does not count
-
-    def test_the_rest_of_a_return_needs_a_rate_when_the_oldest_debt_is_in_the_other_currency(
-        self,
-    ):
-        sale = self.write("sale", 20000, paid=15000, day=2).id
-        self.write("old", 8950000, "LBP", day=3)
-        self.assertRate(False, 5000, sale=sale)  # all that is left on the sale
-        self.assertRate(True, 5001, sale=sale)
-        self.write("old", 1000, day=4)  # not the oldest: the rest does not go there
-        self.assertRate(True, 5001, sale=sale)
-        self.write("old", 1000, day=1)
-        self.assertRate(False, 6000, sale=sale)
-        self.assertRate(True, 6001, sale=sale)
-
-    def test_a_return_needs_a_rate_for_a_debt_that_was_paid_after_it(self):
-        self.write("sale", 5000, day=1)
-        self.write("payment", 5000, day=3)
-        self.assertRate(True, 895000, "LBP", day=2)
-        self.assertRate(False, 895000, "LBP", day=4)
+    def test_the_order_of_arrival_changes_nothing_in_random_books(self):
+        kinds = ["sale", "old", "payment", "payment", "return", "refund", "discount"]
+        for seed in range(300):
+            draw = random.Random(seed)
+            entries, cancelled = self.random_book(draw, kinds)
+            accounts = [self.book_of(entries, cancelled)]
+            draw.shuffle(entries)
+            accounts.append(self.book_of(entries, cancelled))
+            first, again = (
+                (
+                    account.advance,
+                    {line.root: (line.left, line.beyond) for line in account.lines},
+                )
+                for account in accounts
+            )
+            with self.subTest(seed=seed):
+                self.assertEqual(first, again)
 
     def test_returns_are_limited_by_the_sale_they_name_less_the_other_returns(self):
-        sale = self.write(
-            "sale", 50000, paid=50000, day=1
-        )  # paid: goods may still come back
+        # paid: goods may still come back
+        sale = self.write("sale", 50000, paid=50000, day=1)
         self.write("return", 10000, sale=sale.id, day=2)
         self.write("return", 7000, day=2)  # names no sale: not counted here
-        self.write("return", 8950000, "LBP", rate=RATE, sale=sale.id, day=3)
+        # written before the sale was corrected to dollars: it is not in the currency of the sale
         self.write("return", 8950000, "LBP", sale=sale.id, day=3)
-        # 8,950,000 at 89,500 is $100, whatever the currency and the rate of the return that is typed now
-        limit = (50000 - 10000 - 10000, "USD")
-        self.assertEqual(most_to_bring_back(self.account(), "USD", sale.id), limit)
-        self.assertEqual(
-            most_to_bring_back(self.account(), "LBP", sale.id, 2 * RATE), limit
-        )
+        self.assertEqual(most_to_bring_back(self.account(), "USD", sale.id), 40000)
 
     def test_a_return_whose_sale_is_cancelled_is_not_compared(self):
         sale = self.write("sale", 50000, day=1)
@@ -311,64 +332,29 @@ class LedgerTest(SimpleTestCase):
     def test_a_return_with_no_sale_is_limited_by_all_that_the_customer_took_less_all_his_returns(
         self,
     ):
+        """In its own currency only."""
         sale = self.write("sale", 30000, paid=30000, day=1)
         self.write("old", 20000, day=1)
         self.write("sale", 8950000, "LBP", paid=8950000, paid_currency="LBP", day=1)
-        self.write(
-            "return", 10000, sale=sale.id, day=2
-        )  # a return that names a sale counts too
-        self.write("return", 8950000, "LBP", rate=RATE, day=3)  # $100
-        self.write("return", 8950000, "LBP", day=3)  # no rate: left out
-        dollars = 30000 + 20000 - 10000 - 10000
-        self.assertEqual(most_to_bring_back(self.account(), "USD"), (dollars, "USD"))
-
-    def test_with_no_sale_the_other_currency_counts_at_the_rate_of_the_return_that_is_typed(
-        self,
-    ):
-        self.write("sale", 20000, day=1)
-        self.write("return", 15000, day=2)  # no rate: it closed dollars with dollars
-        self.assertEqual(
-            most_to_bring_back(self.account(), "LBP", rate=RATE), (4475000, "LBP")
-        )
-        self.write("return", 1000, day=3, rate=2 * RATE)  # keeps its own: 1,790,000
-        self.assertEqual(
-            most_to_bring_back(self.account(), "LBP", rate=RATE), (2685000, "LBP")
-        )
-
-    def without(self, entry, customer=KARIM):
-        """What is owed and the advance, as if this entry was never written."""
-        account = without_line(make_book(self.book.entries), customer, entry.id)
-        return account.owes, account.advance
+        # a return that names a sale counts too
+        self.write("return", 10000, sale=sale.id, day=2)
+        self.write("return", 5000, day=3)
+        self.write("return", 4475000, "LBP", day=3)
+        self.assertEqual(most_to_bring_back(self.account(), "USD"), 35000)
+        self.assertEqual(most_to_bring_back(self.account(), "LBP"), 4475000)
 
     def test_without_a_refund_the_advance_that_it_took_is_there_again(self):
-        self.write("payment", 8950000, "LBP", day=3, rate=RATE)
-        refund = self.write("refund", 10000, day=4)  # in dollars, from the pounds
-        book = make_book(self.book.entries)
-        self.assertEqual(book[KARIM].advance, {"USD": 0, "LBP": 0})
-        self.assertEqual(
-            without_line(book, KARIM, refund.id).advance, {"USD": 0, "LBP": 8950000}
-        )
-        self.assertEqual(book[KARIM].advance, {"USD": 0, "LBP": 0})  # as it was
-
-    def test_without_a_line_the_lines_after_it_lose_the_rate_that_it_gave_them(self):
-        """The accounts of all customers change: a rate serves the later lines of everybody."""
-        self.write("payment", 8950000, "LBP", day=1)
-        back = self.write("return", 4475000, "LBP", day=2, rate=RATE)
-        self.write("sale", 10000, day=3)
-        self.write("payment", 8950000, "LBP", customer=OTHER_KARIM, day=1)
-        self.write("sale", 10000, customer=OTHER_KARIM, day=3)
-        apart = ({"USD": 10000, "LBP": 0}, {"USD": 0, "LBP": 8950000})
-        self.assertEqual(self.without(back), apart)
-        self.assertEqual(self.without(back, OTHER_KARIM), apart)
-        # with an earlier rate in the book, this one takes over: 8,950,000 is worth $50
-        self.write("payment", 100, customer=UUID(int=3), day=1, rate=2 * RATE)
-        self.assertEqual(
-            self.without(back), ({"USD": 5000, "LBP": 0}, {"USD": 0, "LBP": 0})
-        )
+        self.write("payment", 10000, day=3)
+        refund = self.write("refund", 10000, day=4)
+        account = self.account()
+        without = without_line(account, refund.id)
+        self.assertEqual(without.advance, {"USD": 10000, "LBP": 0})
+        self.assertEqual(account.advance, {"USD": 0, "LBP": 0})  # as it was
 
     def test_without_a_sale_its_returns_do_not_count(self):
         sale = self.write("sale", 18000)
         self.write("return", 6000, sale=sale.id)
+        without = without_line(self.account(), sale.id)
         self.assertEqual(
-            self.without(sale), ({"USD": 0, "LBP": 0}, {"USD": 0, "LBP": 0})
+            (without.owes, without.advance), (NO_LINE.owes, NO_LINE.advance)
         )
