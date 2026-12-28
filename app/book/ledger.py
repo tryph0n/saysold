@@ -4,6 +4,7 @@ Pure functions: no query, no clock. They read entries that are already loaded an
 Money is a whole number in the smallest unit: cents for USD, pounds for LBP.
 A rate is the number of LBP for 1 USD.
 """
+
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -21,15 +22,18 @@ DEBTS = ("sale", "old", "refund")
 @dataclass
 class Line:
     """One line of the notebook, as it stands now."""
-    record: Entry          # the version that counts
-    root: UUID              # id of the first version
-    last: UUID              # id of the last thing written about it: a correction must come after exactly that
+
+    record: Entry  # the version that counts
+    root: UUID  # id of the first version
+    last: UUID  # id of the last thing written about it: a correction must come after exactly that
     corrected: bool
     customer: UUID
     rate: int | None = None
-    left: int = 0           # still to pay, when it is a debt
-    rate_used: int | None = None  # the rate at which this money has paid a debt in the other currency
-    beyond: int = 0         # paid with a sale, more than this sale: it goes to the other debts, like a payment
+    left: int = 0  # still to pay, when it is a debt
+    rate_used: int | None = (
+        None  # the rate at which this money has paid a debt in the other currency
+    )
+    beyond: int = 0  # paid with a sale, more than this sale: it goes to the other debts, like a payment
 
     @property
     def is_debt(self) -> bool:
@@ -39,6 +43,7 @@ class Line:
 @dataclass
 class Sum:
     """Money still to be paid, or still to be used."""
+
     left: int
     currency: str
     rate: int | None
@@ -48,6 +53,7 @@ class Sum:
 @dataclass
 class Account:
     """One customer: his lines, the newest first, and the money he paid in advance."""
+
     lines: list[Line]
     advance: dict[str, int]
 
@@ -58,7 +64,10 @@ class Account:
 
     @cached_property
     def owes(self) -> dict[str, int]:
-        return {c: sum(line.left for line in self.unpaid if line.record.currency == c) for c in CURRENCIES}
+        return {
+            c: sum(line.left for line in self.unpaid if line.record.currency == c)
+            for c in CURRENCIES
+        }
 
     @property
     def since(self) -> date | None:
@@ -67,7 +76,11 @@ class Account:
     @property
     def stamp(self) -> str:
         """The sums in one word. The phone compares it: is this statement the one of the sums on its screen?"""
-        return "/".join(str(sums[currency]) for sums in (self.owes, self.advance) for currency in CURRENCIES)
+        return "/".join(
+            str(sums[currency])
+            for sums in (self.owes, self.advance)
+            for currency in CURRENCIES
+        )
 
 
 def convert(amount: int, source: str, target: str, rate: int) -> int:
@@ -95,8 +108,15 @@ def live_lines(records: Iterable[Entry]) -> list[Line]:
         elif stack:
             stack.pop()
     return [
-        Line(stack[-1], root, last[root], corrected=len(stack) > 1, customer=stack[-1].customer_id)
-        for root, stack in versions.items() if stack
+        Line(
+            stack[-1],
+            root,
+            last[root],
+            corrected=len(stack) > 1,
+            customer=stack[-1].customer_id,
+        )
+        for root, stack in versions.items()
+        if stack
     ]
 
 
@@ -106,7 +126,9 @@ def follow_sales(lines: list[Line]) -> list[Line]:
     for line in lines:
         if line.record.sale in by_root:
             line.customer = by_root[line.record.sale].customer
-    return [line for line in lines if not line.record.sale or line.record.sale in by_root]
+    return [
+        line for line in lines if not line.record.sale or line.record.sale in by_root
+    ]
 
 
 def turn(line: Line) -> tuple:
@@ -120,7 +142,11 @@ def turn(line: Line) -> tuple:
 def cover(debt: Sum, money: Sum) -> None:
     """Use money on a debt, as far as it goes."""
     rate = money.rate or debt.rate
-    if not debt.left or not money.left or (debt.currency != money.currency and not rate):
+    if (
+        not debt.left
+        or not money.left
+        or (debt.currency != money.currency and not rate)
+    ):
         return
     if debt.currency != money.currency:
         money.rate_used = rate
@@ -129,7 +155,9 @@ def cover(debt: Sum, money: Sum) -> None:
         debt.left -= worth
         money.left = 0
     else:
-        money.left -= min(money.left, convert(debt.left, debt.currency, money.currency, rate))
+        money.left -= min(
+            money.left, convert(debt.left, debt.currency, money.currency, rate)
+        )
         debt.left = 0
 
 
@@ -149,37 +177,61 @@ def settle(lines: list[Line]) -> dict[str, int]:
         record = line.record
         if line.is_debt:
             debts[line.root] = Sum(record.amount, record.currency, line.rate)
-            money = received[line.root] = Sum(record.paid, record.paid_currency, line.rate)
+            money = received[line.root] = Sum(
+                record.paid, record.paid_currency, line.rate
+            )
             cover(debts[line.root], money)
-            line.beyond, money.rate_used = money.left, None  # from here on, only what it does for the other debts
-            for earlier in same_currency_first(purse, record.currency) if record.kind == "refund" else purse:
+            line.beyond, money.rate_used = (
+                money.left,
+                None,
+            )  # from here on, only what it does for the other debts
+            for earlier in (
+                same_currency_first(purse, record.currency)
+                if record.kind == "refund"
+                else purse
+            ):
                 cover(debts[line.root], earlier)
         else:
             money = received[line.root] = Sum(record.amount, record.currency, line.rate)
             if record.sale in debts:
                 cover(debts[record.sale], money)
-        for debt in same_currency_first(debts.values(), record.currency) if record.kind == "discount" else debts.values():
+        for debt in (
+            same_currency_first(debts.values(), record.currency)
+            if record.kind == "discount"
+            else debts.values()
+        ):
             cover(debt, money)
         if record.kind != "discount":
             purse.append(money)
     for line in lines:
         line.left = debts[line.root].left if line.root in debts else 0
-        line.rate_used = received[line.root].rate_used if line.root in received else None
-    return {c: sum(money.left for money in purse if money.currency == c) for c in CURRENCIES}
+        line.rate_used = (
+            received[line.root].rate_used if line.root in received else None
+        )
+    return {
+        c: sum(money.left for money in purse if money.currency == c) for c in CURRENCIES
+    }
 
 
 def make_book(records: list[Entry]) -> tuple[dict[UUID, Account], int | None]:
     """The account of each customer, the most recently used first, and the last rate typed."""
     lines = follow_sales(sorted(live_lines(records), key=lambda line: line.record.day))
     rate = None
-    for line in sorted(lines, key=turn):  # without a rate of its own, a line takes the last one typed before it
+    for line in sorted(
+        lines, key=turn
+    ):  # without a rate of its own, a line takes the last one typed before it
         rate = line.rate = line.record.rate or rate
-    last_rate = next((line.record.rate for line in reversed(lines) if line.record.rate), None)
+    last_rate = next(
+        (line.record.rate for line in reversed(lines) if line.record.rate), None
+    )
 
     by_customer = {}
     for line in lines:
         by_customer.setdefault(line.customer, []).append(line)
-    accounts = {customer: Account(own[::-1], settle(own)) for customer, own in by_customer.items()}
+    accounts = {
+        customer: Account(own[::-1], settle(own))
+        for customer, own in by_customer.items()
+    }
     used = {record.customer_id: position for position, record in enumerate(records)}
     recent = sorted(accounts, key=lambda customer: used.get(customer, -1), reverse=True)
     return {customer: accounts[customer] for customer in recent}, last_rate

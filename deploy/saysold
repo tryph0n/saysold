@@ -9,6 +9,7 @@ Where things are:
     /var/lib/saysold/shop1      its book
     /var/backups/saysold        the copies
 """
+
 import argparse
 import os
 import re
@@ -35,14 +36,23 @@ KEEP_DAYS = 30
 
 def add(name, host, title):
     """Create a business. Safe to run again if it stopped half way."""
-    if not re.fullmatch(r"[a-z][a-z0-9-]{0,22}", name):  # with "saysold-" before it, the 32 characters of a Linux user
-        sys.exit("The short name takes small letters, digits and hyphens, 23 at most, and starts with a letter.")
+    if not re.fullmatch(
+        r"[a-z][a-z0-9-]{0,22}", name
+    ):  # with "saysold-" before it, the 32 characters of a Linux user
+        sys.exit(
+            "The short name takes small letters, digits and hyphens, 23 at most, and starts with a letter."
+        )
     if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", host):
         sys.exit(f"{host} is not a host name.")
     if re.search(r'["\\$`\n]', title):
         sys.exit('The shown name cannot contain " \\ $ or `.')
-    for other in businesses():  # two businesses with one address would stop Caddy, so everyone
-        if other != name and read_settings(SETTINGS / f"{other}.env").get("SAYSOLD_HOST") == host:
+    for (
+        other
+    ) in businesses():  # two businesses with one address would stop Caddy, so everyone
+        if (
+            other != name
+            and read_settings(SETTINGS / f"{other}.env").get("SAYSOLD_HOST") == host
+        ):
             sys.exit(f"{host} is already the address of {other}.")
 
     env = SETTINGS / f"{name}.env"
@@ -57,14 +67,25 @@ def add(name, host, title):
     elif read_settings(env).get("SAYSOLD_HOST") != host:
         sys.exit(f"{name} exists with another address: see {env}")
 
-    run("adduser", "--system", "--group", "--no-create-home", "--quiet", f"saysold-{name}")
+    run(
+        "adduser",
+        "--system",
+        "--group",
+        "--no-create-home",
+        "--quiet",
+        f"saysold-{name}",
+    )
     if not (LIVE / name).exists():
         point(name, build("HEAD"))
     run("systemctl", "enable", "--quiet", f"saysold@{name}")
-    run("systemctl", "restart", f"saysold@{name}")  # fails if the migration or /health fails: see the unit
+    run(
+        "systemctl", "restart", f"saysold@{name}"
+    )  # fails if the migration or /health fails: see the unit
     (SITES / f"{name}.caddy").write_text(f"{host} {{\n\timport business {name}\n}}\n")
     run("systemctl", "reload-or-restart", "caddy")
-    print(f"{name} answers. Next: saysold manage {name} add_person <name>, then open https://{host}")
+    print(
+        f"{name} answers. Next: saysold manage {name} add_person <name>, then open https://{host}"
+    )
 
 
 def manage(name, *arguments):
@@ -72,19 +93,47 @@ def manage(name, *arguments):
     live, user = LIVE / name, f"saysold-{name}"
     subprocess.run(
         [live / "venv/bin/python", live / "app/manage.py", *arguments],
-        env={"PATH": os.environ["PATH"], "LANG": "C.UTF-8", **read_settings(SETTINGS / f"{name}.env")},
-        cwd=BOOKS / name, user=user, group=user, extra_groups=[], umask=0o077, check=True,
+        env={
+            "PATH": os.environ["PATH"],
+            "LANG": "C.UTF-8",
+            **read_settings(SETTINGS / f"{name}.env"),
+        },
+        cwd=BOOKS / name,
+        user=user,
+        group=user,
+        extra_groups=[],
+        umask=0o077,
+        check=True,
     )
 
 
 def update(version):
     """New code for everyone, in a systemd unit: a lost SSH connection does not stop it, and two cannot run at once."""
-    print("Working, about a minute. If the connection drops it goes on: sudo journalctl -u saysold-update", flush=True)
+    print(
+        "Working, about a minute. If the connection drops it goes on: sudo journalctl -u saysold-update",
+        flush=True,
+    )
     began = int(time.time())
-    result = subprocess.run(["systemd-run", "--unit=saysold-update", "--wait", "--collect", "--quiet",
-                             "/usr/local/bin/saysold", "update-now", version])
+    result = subprocess.run(
+        [
+            "systemd-run",
+            "--unit=saysold-update",
+            "--wait",
+            "--collect",
+            "--quiet",
+            "/usr/local/bin/saysold",
+            "update-now",
+            version,
+        ]
+    )
     run("journalctl", "--sync")
-    run("journalctl", "--unit=saysold-update", f"--since=@{began}", "--output=cat", "--no-pager")
+    run(
+        "journalctl",
+        "--unit=saysold-update",
+        f"--since=@{began}",
+        "--output=cat",
+        "--no-pager",
+    )
     sys.exit(result.returncode)
 
 
@@ -94,16 +143,26 @@ def update_now(version):
     try:
         release = build(version)
     except subprocess.CalledProcessError as error:
-        sys.exit(f"STOPPED before touching any business. Failed: {' '.join(map(str, error.cmd))}")
-    known = {("book", file.stem) for file in (release / "app/book/migrations").glob("*.py")}
+        sys.exit(
+            f"STOPPED before touching any business. Failed: {' '.join(map(str, error.cmd))}"
+        )
+    known = {
+        ("book", file.stem) for file in (release / "app/book/migrations").glob("*.py")
+    }
     for name in businesses():
-        unknown = {row for row in check_book(BOOKS / name / "book.sqlite3") if row[0] == "book"} - known
+        unknown = {
+            row for row in check_book(BOOKS / name / "book.sqlite3") if row[0] == "book"
+        } - known
         if unknown:
-            sys.exit(f"STOPPED before touching any business. {release.name} is too old for the book of {name}: {unknown}")
+            sys.exit(
+                f"STOPPED before touching any business. {release.name} is too old for the book of {name}: {unknown}"
+            )
 
     for name in businesses():
         previous = (LIVE / name).resolve()
-        run("systemctl", "stop", f"saysold@{name}")  # the phones keep what is typed meanwhile
+        run(
+            "systemctl", "stop", f"saysold@{name}"
+        )  # the phones keep what is typed meanwhile
         copy = None
         try:
             copy = copy_book(name)
@@ -116,9 +175,11 @@ def update_now(version):
             if copy:  # nothing was recorded since: the phones only reach a version that has answered
                 put_book(name, copy)
             run("systemctl", "restart", f"saysold@{name}")
-            sys.exit(f"STOPPED. {name} is back on {previous.name}, with its book as it was. Those before it run "
-                     f"{release.name}, the next ones were not touched.\n"
-                     f"Why: sudo journalctl -u saysold@{name} -n 50. Correct the code, push, update again.")
+            sys.exit(
+                f"STOPPED. {name} is back on {previous.name}, with its book as it was. Those before it run "
+                f"{release.name}, the next ones were not touched.\n"
+                f"Why: sudo journalctl -u saysold@{name} -n 50. Correct the code, push, update again."
+            )
         print(f"{name}: now on {release.name}. Copy made just before: {copy}")
     run("git", "-C", CODE, "checkout", "--quiet", "--detach", release.name)
 
@@ -135,10 +196,19 @@ def backup():
         try:
             copy = copy_book(name)
             if settings.get("BACKUP_KEY"):
-                run("age", "--recipient", settings["BACKUP_KEY"], "--output", f"{copy}.part", copy)
+                run(
+                    "age",
+                    "--recipient",
+                    settings["BACKUP_KEY"],
+                    "--output",
+                    f"{copy}.part",
+                    copy,
+                )
                 Path(f"{copy}.part").rename(f"{copy}.age")
         except (sqlite3.Error, subprocess.CalledProcessError, OSError) as error:
-            failed.append(f"{name}: {error}")  # one bad book must not leave the others without a copy
+            failed.append(
+                f"{name}: {error}"
+            )  # one bad book must not leave the others without a copy
 
     if not failed:  # a damaged book keeps its last good copies
         for old in COPIES.iterdir():
@@ -147,13 +217,32 @@ def backup():
 
     if settings.get("BACKUP_KEY") and settings.get("BACKUP_TO"):
         # Sends every locked copy that is not there yet: a night without network is made up for.
-        run("rclone", "--config", SETTINGS / "rclone.conf", "copy", COPIES, settings["BACKUP_TO"], "--include", "*.age")
+        run(
+            "rclone",
+            "--config",
+            SETTINGS / "rclone.conf",
+            "copy",
+            COPIES,
+            settings["BACKUP_TO"],
+            "--include",
+            "*.age",
+        )
     else:
         failed.append(f"nothing was sent elsewhere: fill {SETTINGS}/backup.conf")
     if failed:
         sys.exit("BACKUP NOT COMPLETE\n" + "\n".join(failed))
     if settings.get("BACKUP_PING"):
-        run("curl", "--silent", "--show-error", "--fail", "--max-time", "20", "--output", "/dev/null", settings["BACKUP_PING"])
+        run(
+            "curl",
+            "--silent",
+            "--show-error",
+            "--fail",
+            "--max-time",
+            "20",
+            "--output",
+            "/dev/null",
+            settings["BACKUP_PING"],
+        )
     print("Backup complete.")
 
 
@@ -162,7 +251,9 @@ def restore(name, copy):
     copy = Path(copy).resolve(strict=True)
     # A copy put in the wrong business would show its customers to a competitor.
     if not re.fullmatch(rf"{name}-\d{{8}}-\d{{6}}\.sqlite3", copy.name):
-        sys.exit(f"{copy.name} is not a copy of {name}. Expected: {name}-<day>-<time>.sqlite3")
+        sys.exit(
+            f"{copy.name} is not a copy of {name}. Expected: {name}-<day>-<time>.sqlite3"
+        )
     check_book(copy)
     run("systemctl", "stop", f"saysold@{name}")
     try:
@@ -184,7 +275,11 @@ def businesses():
 
 
 def read_settings(path):
-    pairs = [line.split("=", 1) for line in path.read_text().splitlines() if "=" in line and not line.startswith("#")]
+    pairs = [
+        line.split("=", 1)
+        for line in path.read_text().splitlines()
+        if "=" in line and not line.startswith("#")
+    ]
     return {key.strip(): value.strip().strip('"') for key, value in pairs}
 
 
@@ -198,22 +293,61 @@ def point(name, release):
 
 def build(version):
     """Prepare a version in its own folder and test it. Nobody runs it yet."""
-    commit = subprocess.check_output(["git", "-C", CODE, "rev-parse", "--short", f"{version}^{{commit}}"], text=True).strip()
+    commit = subprocess.check_output(
+        ["git", "-C", CODE, "rev-parse", "--short", f"{version}^{{commit}}"], text=True
+    ).strip()
     release = RELEASES / commit
     if (release / "tested").exists():
         return release
     print(f"Preparing version {commit}")
     shutil.rmtree(release, ignore_errors=True)
-    run("git", "-C", CODE, "worktree", "add", "--quiet", "--force", "--detach", release, commit)
+    run(
+        "git",
+        "-C",
+        CODE,
+        "worktree",
+        "add",
+        "--quiet",
+        "--force",
+        "--detach",
+        release,
+        commit,
+    )
     run("python3", "-m", "venv", release / "venv")
     python, app = release / "venv/bin/python", release / "app"
-    run(python, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "-r", app / "requirements.txt")
+    run(
+        python,
+        "-m",
+        "pip",
+        "install",
+        "--quiet",
+        "--disable-pip-version-check",
+        "-r",
+        app / "requirements.txt",
+    )
     # Django wants settings even to collect files and to test: these belong to nobody.
-    nobody = {"PATH": os.environ["PATH"], "LANG": "C.UTF-8", "SAYSOLD_HOST": "localhost",
-              "SAYSOLD_SECRET_KEY": os.urandom(32).hex(), "SAYSOLD_DATA_DIR": "/tmp"}
-    subprocess.run([python, "manage.py", "collectstatic", "--noinput"], cwd=app, env=nobody, check=True)
-    subprocess.run([python, "manage.py", "test", "--noinput"], cwd=app, env=nobody, check=True,
-                   user="nobody", group="nogroup", extra_groups=[])
+    nobody = {
+        "PATH": os.environ["PATH"],
+        "LANG": "C.UTF-8",
+        "SAYSOLD_HOST": "localhost",
+        "SAYSOLD_SECRET_KEY": os.urandom(32).hex(),
+        "SAYSOLD_DATA_DIR": "/tmp",
+    }
+    subprocess.run(
+        [python, "manage.py", "collectstatic", "--noinput"],
+        cwd=app,
+        env=nobody,
+        check=True,
+    )
+    subprocess.run(
+        [python, "manage.py", "test", "--noinput"],
+        cwd=app,
+        env=nobody,
+        check=True,
+        user="nobody",
+        group="nogroup",
+        extra_groups=[],
+    )
     (release / "tested").touch()
     return release
 
@@ -238,7 +372,10 @@ def copy_book(name):
     copy = COPIES / f"{name}-{time.strftime('%Y%m%d-%H%M%S')}.sqlite3"
     part = copy.with_suffix(".part")
     try:
-        with open_book(BOOKS / name / "book.sqlite3") as book, closing(sqlite3.connect(part)) as target:
+        with (
+            open_book(BOOKS / name / "book.sqlite3") as book,
+            closing(sqlite3.connect(part)) as target,
+        ):
             book.backup(target)
         check_book(part)
         part.rename(copy)
@@ -251,8 +388,13 @@ def copy_book(name):
 def put_book(name, copy):
     """Replace the book of a stopped business. Returns where the old one went. Disk full: it has not moved."""
     folder = BOOKS / name
-    new, aside = folder / "new.sqlite3", folder / f"replaced-{time.strftime('%Y%m%d-%H%M%S')}"
-    new.unlink(missing_ok=True)  # the folder belongs to the business: root must not write through a link left there
+    new, aside = (
+        folder / "new.sqlite3",
+        folder / f"replaced-{time.strftime('%Y%m%d-%H%M%S')}",
+    )
+    new.unlink(
+        missing_ok=True
+    )  # the folder belongs to the business: root must not write through a link left there
     try:
         shutil.copyfile(copy, new)
         new.chmod(0o600)
@@ -267,21 +409,31 @@ def put_book(name, copy):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
     command = commands.add_parser("add", help='shop1 shop1.example.com "Shop One"')
     command.add_argument("name")
     command.add_argument("host")
     command.add_argument("title")
-    command = commands.add_parser("manage", help="shop1 add_person karim, or any other manage.py command")
+    command = commands.add_parser(
+        "manage", help="shop1 add_person karim, or any other manage.py command"
+    )
     command.add_argument("name")
     command.add_argument("arguments", nargs=argparse.REMAINDER)
-    command = commands.add_parser("update", help="last version of the code for everyone, or the one you name")
+    command = commands.add_parser(
+        "update", help="last version of the code for everyone, or the one you name"
+    )
     command.add_argument("version", nargs="?", default="origin/main")
-    command = commands.add_parser("update-now", help="what update runs in its systemd unit: do not type it")
+    command = commands.add_parser(
+        "update-now", help="what update runs in its systemd unit: do not type it"
+    )
     command.add_argument("version")
-    commands.add_parser("backup", help="copy, lock and send every book (done every night)")
+    commands.add_parser(
+        "backup", help="copy, lock and send every book (done every night)"
+    )
     command = commands.add_parser("restore", help="shop1 shop1-20270115-013000.sqlite3")
     command.add_argument("name")
     command.add_argument("copy")
@@ -290,15 +442,25 @@ def main():
     if os.geteuid() != 0:
         sys.exit("Run it with sudo.")
     os.umask(0o022)
-    sys.stdout.reconfigure(line_buffering=True)  # keeps our lines in order with those of the commands we run
+    sys.stdout.reconfigure(
+        line_buffering=True
+    )  # keeps our lines in order with those of the commands we run
     command = given.pop("command")
     if command in ("manage", "restore") and given["name"] not in businesses():
-        sys.exit(f"No business called {given['name']}. There are: {', '.join(businesses()) or 'none'}")
+        sys.exit(
+            f"No business called {given['name']}. There are: {', '.join(businesses()) or 'none'}"
+        )
     try:
         if command == "manage":
             manage(given["name"], *given["arguments"])
         else:
-            {"add": add, "update": update, "update-now": update_now, "backup": backup, "restore": restore}[command](**given)
+            {
+                "add": add,
+                "update": update,
+                "update-now": update_now,
+                "backup": backup,
+                "restore": restore,
+            }[command](**given)
     except (subprocess.CalledProcessError, sqlite3.Error, OSError) as error:
         sys.exit(f"FAILED: {error}")
 

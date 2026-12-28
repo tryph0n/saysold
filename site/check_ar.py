@@ -8,6 +8,7 @@
 LanguageTool is noisy in Arabic: it also flags correct sentences. Read each line, never apply a suggestion blindly.
 It sends the interface texts to languagetool.org: never run it on customer data.
 """
+
 import json
 import subprocess
 import sys
@@ -41,7 +42,9 @@ def language_tool(text):
 
 
 def main(path):
-    result = subprocess.run(["msgfmt", "--check", "-o", "/dev/null", path], capture_output=True, text=True)
+    result = subprocess.run(
+        ["msgfmt", "--check", "-o", "/dev/null", path], capture_output=True, text=True
+    )
     print("msgfmt:", "ok" if result.returncode == 0 else result.stderr.strip())
 
     po = polib.pofile(path)
@@ -62,8 +65,12 @@ def main(path):
                 if start < position + len(entry.msgstr):
                     break
                 position += len(entry.msgstr) + 2
-            suggestions = ", ".join(r["value"] for r in match["replacements"][:3]) or "none"
-            print(f"LOOK: {entry.msgid}\n  {entry.msgstr}\n  word: {text[start:end]} | suggested: {suggestions} | rule: {match['rule']['id']}")
+            suggestions = (
+                ", ".join(r["value"] for r in match["replacements"][:3]) or "none"
+            )
+            print(
+                f"LOOK: {entry.msgid}\n  {entry.msgstr}\n  word: {text[start:end]} | suggested: {suggestions} | rule: {match['rule']['id']}"
+            )
             flagged += 1
     print(f"{len(po.translated_entries())} strings read, {flagged} to look at")
 

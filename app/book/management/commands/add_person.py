@@ -21,6 +21,8 @@ class Command(BaseCommand):
         try:
             validate_password(password)
         except ValidationError as error:
-            raise CommandError(" ".join(error.messages) + " Nothing was created.") from error
+            raise CommandError(
+                " ".join(error.messages) + " Nothing was created."
+            ) from error
         User.objects.create_user(name, password=password)
         self.stdout.write(f"{name} can sign in.")

@@ -10,6 +10,7 @@
 
 A string to fix ends the script with an error code, except for a language marked as a draft.
 """
+
 import re
 import sys
 from io import BytesIO
@@ -53,12 +54,23 @@ def save(path, catalog, **options):
 
 def collect():
     """Read the English strings of the templates and write the .pot model."""
-    pot = Catalog(**HEADERS, charset="utf-8", fuzzy=False,
-                  header_comment="# Model of the translations of the saysold page. Written by build.py: do not edit.")
+    pot = Catalog(
+        **HEADERS,
+        charset="utf-8",
+        fuzzy=False,
+        header_comment="# Model of the translations of the saysold page. Written by build.py: do not edit.",
+    )
     for name in TEMPLATES:
-        found = extract_from_file("jinja2.ext:babel_extract", SRC / name, comment_tags=["Translators:"])
+        found = extract_from_file(
+            "jinja2.ext:babel_extract", SRC / name, comment_tags=["Translators:"]
+        )
         for line, message, comments, context in found:
-            pot.add(message, locations=[(name, line)], auto_comments=comments, context=context)
+            pot.add(
+                message,
+                locations=[(name, line)],
+                auto_comments=comments,
+                context=context,
+            )
     save(LOCALE / "page.pot", pot)
     return pot
 
@@ -84,13 +96,16 @@ def translations(language, pot):
             problems.append(("MISSING", message))
         elif message.fuzzy:
             problems.append(("FUZZY", message))
-        elif sorted(PLACEHOLDER.findall(message.id)) != sorted(PLACEHOLDER.findall(message.string)):
+        elif sorted(PLACEHOLDER.findall(message.id)) != sorted(
+            PLACEHOLDER.findall(message.string)
+        ):
             problems.append(("PLACEHOLDER LOST", message))
     return catalog, problems
 
 
 def reader(catalog):
     """Gettext and pgettext for one catalog. No text, or a fuzzy one: the English source."""
+
     def pgettext(context, text):
         if not catalog:
             return text
@@ -115,16 +130,32 @@ def main():
     pot = collect()
     to_fix = 0
     for language, page in PAGES.items():
-        catalog, problems = (None, []) if language == "en" else translations(language, pot)
-        env = Environment(loader=FileSystemLoader(SRC), autoescape=True, undefined=StrictUndefined,
-                          extensions=["jinja2.ext.i18n"], trim_blocks=True, lstrip_blocks=True)
+        catalog, problems = (
+            (None, []) if language == "en" else translations(language, pot)
+        )
+        env = Environment(
+            loader=FileSystemLoader(SRC),
+            autoescape=True,
+            undefined=StrictUndefined,
+            extensions=["jinja2.ext.i18n"],
+            trim_blocks=True,
+            lstrip_blocks=True,
+        )
         env.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "sort_keys": False}
         gettext, pgettext = reader(catalog)
-        env.install_gettext_callables(gettext, lambda one, many, n: gettext(one if n == 1 else many),  # noqa: B023 - renders in this turn
-                                      newstyle=True, pgettext=pgettext)
+        env.install_gettext_callables(
+            gettext,
+            lambda one, many, n: gettext(one if n == 1 else many),  # noqa: B023 - renders in this turn
+            newstyle=True,
+            pgettext=pgettext,
+        )
         env.filters.update(usd=usd, ltr=ltr)
         html = env.get_template("page.html").render(
-            language=language, page=page, pages=PAGES, up="../" * page["file"].count("/"))
+            language=language,
+            page=page,
+            pages=PAGES,
+            up="../" * page["file"].count("/"),
+        )
         target = DOCS / page["file"]
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html.lstrip() + "\n", encoding="utf-8")
@@ -133,7 +164,9 @@ def main():
         if problems:
             count = sum(1 for message in catalog if message.id)
             state = "draft, allowed" if page["draft"] else "TO FIX"
-            print(f"\n{'!' * 72}\n!!  {language}: {len(problems)} strings of {count} show in English ({state})\n{'!' * 72}")
+            print(
+                f"\n{'!' * 72}\n!!  {language}: {len(problems)} strings of {count} show in English ({state})\n{'!' * 72}"
+            )
             for kind, message in problems:
                 print(f"{language}  {kind}: {message.id}")
             if not page["draft"]:

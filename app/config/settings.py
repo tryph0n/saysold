@@ -1,4 +1,5 @@
 """One site per business, always the same code: what changes comes from the environment (SAYSOLD_...)."""
+
 import os
 import sys
 from pathlib import Path
@@ -10,7 +11,9 @@ DEBUG = os.environ.get("SAYSOLD_DEBUG", "0") == "1"
 def required(name, in_debug):
     value = os.environ.get(name) or (in_debug if DEBUG else None)
     if not value:
-        sys.exit(f"saysold cannot start: {name} is missing. On your own computer, set SAYSOLD_DEBUG=1 instead.")
+        sys.exit(
+            f"saysold cannot start: {name} is missing. On your own computer, set SAYSOLD_DEBUG=1 instead."
+        )
     return value
 
 
@@ -48,31 +51,43 @@ MIDDLEWARE = [
 ]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
-TEMPLATES = [{
-    "BACKEND": "django.template.backends.django.DjangoTemplates",
-    "APP_DIRS": True,
-    "OPTIONS": {"context_processors": [
-        "django.template.context_processors.request",
-        "django.template.context_processors.i18n",
-        "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
-        "book.middleware.business",
-    ]},
-}]
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "book.middleware.business",
+            ]
+        },
+    }
+]
 
-DATABASES = {"default": {
-    "ENGINE": "django.db.backends.sqlite3",
-    "NAME": DATA_DIR / "book.sqlite3",
-    # Two phones may write at the same moment: the second one waits for its turn instead of failing.
-    "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20, "init_command": "PRAGMA journal_mode=WAL"},
-    # A file, because the browser of test_offline.py is served from another thread.
-    "TEST": {"NAME": DATA_DIR / "test.sqlite3"},
-}}
-CACHES = {"default": {
-    "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-    # The wrong passwords are counted here. With room for 300 only, tries on other names would push a count out.
-    "OPTIONS": {"MAX_ENTRIES": 10_000},
-}}
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": DATA_DIR / "book.sqlite3",
+        # Two phones may write at the same moment: the second one waits for its turn instead of failing.
+        "OPTIONS": {
+            "transaction_mode": "IMMEDIATE",
+            "timeout": 20,
+            "init_command": "PRAGMA journal_mode=WAL",
+        },
+        # A file, because the browser of test_offline.py is served from another thread.
+        "TEST": {"NAME": DATA_DIR / "test.sqlite3"},
+    }
+}
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        # The wrong passwords are counted here. With room for 300 only, tries on other names would push a count out.
+        "OPTIONS": {"MAX_ENTRIES": 10_000},
+    }
+}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -87,11 +102,15 @@ TIME_ZONE = os.environ.get("SAYSOLD_TIME_ZONE", "Asia/Beirut")
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-if not DEBUG:  # file names that change with their content, so that a phone can keep them for ever
+if (
+    not DEBUG
+):  # file names that change with their content, so that a phone can keep them for ever
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
     STORAGES = {
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        },
     }
 
 LOGGING = {  # without this, Django keeps quiet about errors when DEBUG is off
