@@ -109,6 +109,10 @@ class SecondLook:
 
 
 class CustomerForm(SecondLook, forms.ModelForm):
+    phone = forms.CharField(
+        required=False
+    )  # no length here: what is typed is longer than the number
+
     class Meta:
         model = Customer
         fields = ["name", "phone"]
@@ -122,10 +126,14 @@ class CustomerForm(SecondLook, forms.ModelForm):
         return name
 
     def clean_phone(self):
-        phone = read_phone(self.cleaned_data["phone"], settings.SAYSOLD_COUNTRY_CODE)
-        if phone and not 8 <= len(phone) <= 15:
-            raise forms.ValidationError(_("This is not a complete number."))
-        return phone
+        typed = without_marks(self.cleaned_data["phone"]).strip()
+        old = self.instance.phone
+        if old and typed in (old, f"+{old}"):
+            return old  # the form shows it with a +: this is not a change, and the new rules may read it otherwise
+        try:
+            return read_phone(typed, settings.SAYSOLD_COUNTRY_CODE)
+        except ValueError:
+            raise forms.ValidationError(_("This is not a complete number.")) from None
 
     def clean(self):
         """One wrong digit, and the account of somebody goes to somebody else. But two people may share a phone."""

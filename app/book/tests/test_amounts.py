@@ -72,6 +72,8 @@ class ReadAmountTest(SimpleTestCase):
             "+961 3 123 456",
             "00961-3-123456",
             "٠٣١٢٣٤٥٦",
+            "+961 (0)3 123 456",
+            "961 03 123 456",
         ]:
             with self.subTest(typed):
                 self.assertEqual(read_phone(typed, "961"), "9613123456")
@@ -81,3 +83,25 @@ class ReadAmountTest(SimpleTestCase):
         ]:  # the second one copied from the contacts
             self.assertEqual(read_phone(typed, "961"), "905321234567")
         self.assertEqual(read_phone("", "961"), "")
+
+    def test_the_zero_in_front_goes_or_stays_as_the_country_says(self):
+        for typed, number in {
+            "+33 (0)6 12 34 56 78": "33612345678",
+            "(+33) 6 12 34 56 78": "33612345678",
+            "tel:+33612345678": "33612345678",
+            "+39 06 1234 5678": "390612345678",  # Italy keeps its zero
+            "0039 06 1234 5678": "390612345678",
+        }.items():
+            with self.subTest(typed):
+                self.assertEqual(read_phone(typed, "961"), number)
+
+    def test_a_number_that_is_not_complete_is_refused(self):
+        for typed in [
+            "03 123 456 / 03 111 222",  # nothing is raised by the library, but it is not possible
+            "03 123 456, 03 111 222",  # the library raises
+            "03 12",
+            "+963 1234567",  # a length that works only inside one area
+            "hello",
+        ]:
+            with self.subTest(typed), self.assertRaises(ValueError):
+                read_phone(typed, "961")

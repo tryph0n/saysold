@@ -389,6 +389,48 @@ class EntriesTest(TestCase):
         page = self.sell(amount="1.5", currency="LBP")
         self.assertContains(page, "In LBP, write it like 1,500,000.", status_code=422)
 
+    def test_a_number_that_is_not_complete_is_refused_but_an_empty_one_is_not(self):
+        page = self.client.get(reverse("edit", args=[self.karim.pk]))
+        self.assertContains(
+            self.answer(page, phone="03 12"),
+            "This is not a complete number.",
+            status_code=422,
+        )
+        self.assertEqual(Customer.objects.get().phone, "9613123456")
+        self.assertEqual(self.answer(page, phone="").status_code, 302)
+
+    def test_an_old_number_that_the_rules_refuse_stays_when_the_name_changes(self):
+        """The form shows it with a +, and the new rules would read it as another number."""
+        for old in ["96103123456", "9613"]:
+            with self.subTest(old):
+                Customer.objects.update(phone=old, name="Karim")
+                page = self.client.get(reverse("edit", args=[self.karim.pk]))
+                self.assertContains(page, f'value="+{old}"')
+                self.assertEqual(
+                    self.answer(page, name="Karim Haddad").status_code, 302
+                )
+                self.assertEqual(
+                    Customer.objects.get().phone, old
+                )  # as it was, not 9613123456
+
+    def test_the_app_does_not_start_with_a_calling_code_that_no_country_uses(self):
+        for code in ["999", "800", "+961"]:
+            with self.subTest(code):
+                start = subprocess.run(
+                    [sys.executable, "-c", "from config import settings"],
+                    cwd=settings.BASE_DIR,
+                    env=os.environ
+                    | {
+                        "SAYSOLD_DEBUG": "1",
+                        "PYTHONDONTWRITEBYTECODE": "1",
+                        "SAYSOLD_COUNTRY_CODE": code,
+                    },
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(start.returncode, 0)
+                self.assertIn("SAYSOLD_COUNTRY_CODE", start.stderr)
+
     def test_a_new_number_shows_at_once(self):
         """At an address of which the phone has no copy: its copy would still ask for the number."""
         page = self.client.get(reverse("edit", args=[self.karim.pk]))
