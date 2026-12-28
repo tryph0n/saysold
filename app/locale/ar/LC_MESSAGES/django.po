@@ -803,6 +803,11 @@ msgstr ""
 msgid "Payment written: %(name)s, %(amount)s, worth %(worth)s"
 msgstr ""
 
+#: book/views.py:446
+#, python-format
+msgid "Goods brought back: %(name)s, %(amount)s, worth %(worth)s"
+msgstr ""
+
 #: book/views.py:312
 #, python-format
 msgid "Old debt written: %(name)s, %(amount)s"

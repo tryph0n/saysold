@@ -442,6 +442,8 @@ def written(entry):
         text = _("Sale written: %(name)s, %(amount)s, %(paid)s paid now")
     elif entry.kind == "payment" and entry.rate:
         text = _("Payment written: %(name)s, %(amount)s, worth %(worth)s")
+    elif entry.kind == "return" and entry.rate:
+        text = _("Goods brought back: %(name)s, %(amount)s, worth %(worth)s")
     else:
         text = {
             "old": _("Old debt written: %(name)s, %(amount)s"),

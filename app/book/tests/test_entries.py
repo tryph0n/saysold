@@ -1637,6 +1637,14 @@ class EntriesTest(TestCase):
         self.assertEqual(self.account().owes, {"USD": 15000, "LBP": 0})
         self.assertEqual(self.account().advance, {"USD": 0, "LBP": 0})
 
+    def test_the_message_after_a_return_with_a_rate_says_its_worth(self):
+        self.somebody_else_brings_a_rate(89500)
+        saved = self.bring_pounds(rate="89,500", sale=self.take(20000).id)
+        self.assertContains(
+            self.client.get(saved.url),
+            "Goods brought back: \u2068Karim\u2069, LBP\u00a04,475,000, worth $50",
+        )
+
     def test_a_return_in_the_other_currency_is_compared_with_its_sale_at_its_rate(self):
         """The first rate of a notebook has its own question: one page asks both."""
         sale = self.take(20000)
