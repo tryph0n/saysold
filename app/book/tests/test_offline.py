@@ -78,13 +78,18 @@ class Phone(StaticLiveServerTestCase):
         self.accept = lambda dialog: dialog.accept()
         self.page.on("dialog", self.accept)
         self.page.goto(self.live_server_url)
+        # Sign in only now: when the service worker becomes active while a page is on its way, clients.claim() passes over
+        # this page, and it stays without a controller. For a person this changes nothing: the next page has one.
+        self.until(
+            "async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'"
+        )
         self.page.get_by_label("Your name").fill("Rana")
         self.page.get_by_label("Password").fill("cotton-and-linen")
         self.page.get_by_role("button", name="Sign in").click()
         expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
-        # Until the phone holds its two pages, and the service worker that shows them.
+        self.until("Boolean(navigator.serviceWorker.controller)")
         self.until(
-            "async () => navigator.serviceWorker.controller && (await (await caches.open('pages')).keys()).length === 2"
+            "async () => (await (await caches.open('pages')).keys()).length === 2"
         )
         self.waiting = self.page.locator("#waiting li")
         self.said = self.page.locator("#said .said")
