@@ -1,0 +1,133 @@
+# The look of the app
+
+These rules hold for each page of the app. The colours, the sizes and the pieces are in `app/book/static/book/style.css`; the icons are in `app/book/templates/book/icons.html`. The public page (`site/`) has its own look.
+
+The app is read in full sun and used with one thumb, by people who are in the middle of a sale. The first thing to read is who owes what, and since when. The calendar leaf stands for "since when": it is the sign of the app, on its icon too.
+
+The aim is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA. The numbers in brackets below are its success criteria.
+
+## A page has the new look, or the look before
+
+A page takes the look of this file when its `<main>` has the class `app`. To convert a page:
+
+1. Put the class: `{% block copy %}class="app"{% endblock %}`, beside what the block already holds.
+2. Write the page with the pieces below.
+3. Remove from the end of `style.css`, "the look before", what no page uses any more.
+
+Convert every piece of the page together with it, also those that it includes from another template. A piece of the look before takes the new colours in such a page, but the old rules of `h1`, `h2`, `small`, `nav`, a form that stands directly in `<main>`, `.back`, `.bar`, `.row`, `.field`, `.note` and `.problem` stop there, and its layout breaks.
+
+## Colours
+
+Each colour has one job. Write its name in the CSS, never its value.
+
+| Name | Job | Day | Night |
+| --- | --- | --- | --- |
+| `--ground` | behind everything | `#8fd0ff` | `#0a1730` |
+| `--card` | what is written lies on a card | `#ffffff` | `#172a4b` |
+| `--inset` | a quiet part inside a card | `#e3f3ff` | `#233c66` |
+| `--ink` | text, and the edge of the field in use | `#0a1a33` | `#eef6ff` |
+| `--soft` | second text, and the edge of a field | `#3f4f6b` | `#b5c9e4` |
+| `--line` | between two rows of a card | `#d3e6f5` | `#2c4570` |
+| `--action`, `--on-action` | the main button and its words | `#0a1a33`, `#ffffff` | `#8fd0ff`, `#0a1a33` |
+| `--mark` | the top of a calendar leaf | `#c8370c` | `#e2501f` |
+| `--wait`, `--on-wait` | "not sent yet", and nothing else | `#ffe38a`, `#33270a` | `#4a3c10`, `#ffe9a8` |
+| `--alert` | words that say a real problem | `#b3260a` | `#ff9d85` |
+
+- Day or night is the choice of the phone. The app has no setting for it.
+- A debt, a question and a lost network are never red: none of them is a mistake.
+- No colour says that somebody pays late or well. The month and the sum say it already.
+- A colour never says something alone: words say it too (1.4.1).
+
+### Measured contrasts
+
+Text needs 4.5 (1.4.3). The edge of a field or of a button needs 3 (1.4.11). The values are rounded down.
+
+| Text | on | Day | Night |
+| --- | --- | --- | --- |
+| `--ink` | `--ground` | 10.45 | 16.34 |
+| `--ink` | `--card` | 17.37 | 13.11 |
+| `--ink` | `--inset` | 15.33 | 10.08 |
+| `--soft` | `--ground` | 4.97 | 10.55 |
+| `--soft` | `--card` | 8.26 | 8.46 |
+| `--soft` | `--inset` | 7.28 | 6.51 |
+| `--alert` | `--card` | 6.56 | 7.08 |
+| `--alert` | `--inset` | 5.79 | 5.45 |
+| `--on-action` | `--action` | 17.37 | 10.45 |
+| `--on-wait` | `--wait` | 11.56 | 8.98 |
+
+| Edge | against | Day | Night |
+| --- | --- | --- | --- |
+| `--soft`, a field | `--ground` | 4.97 | 10.55 |
+| `--soft`, a field | `--card` | 8.26 | 8.46 |
+| `--ink`, the field in use | `--card` | 17.37 | 13.11 |
+| `--ink`, what has the focus | `--ground` | 10.45 | 16.34 |
+| `--action`, the main button | `--ground` | 10.45 | 10.72 |
+
+Two pairs are too low, and this gives two rules:
+
+- **Red words stand on a card or an inset, never on the ground.** There they have 3.95 by day.
+- **Each field has an edge**, 2 px in `--soft`, and 3 px in `--ink` while it is in use. A field without an edge has 1.66 against the ground by day and 1.24 by night.
+
+Who changes a colour measures its pairs again, by day and by night, and changes these tables. The bar of the browser (`base.html`, `views.py`) and the two icon files repeat the ground. `icon-512.png` is `icon.svg` drawn at 512 px: draw it again when the icon changes, with the leaf inside the circle that [maskable icons](https://www.w3.org/TR/appmanifest/#icon-masks) keep visible.
+
+## Text
+
+One font, Readex Pro, for Latin and Arabic. The app hosts it, and its licence stays beside it (`fonts/OFL.txt`). A letter that it lacks comes from the phone: the letters of Persian and Urdu, and a few Latin ones, such as `ş` and `ğ`.
+
+Seven sizes:
+
+| Name | At the usual text size | For |
+| --- | --- | --- |
+| `--size-hero` | 52 px | the one sum of a page |
+| `--size-total` | 38 px | the totals |
+| `--size-sum-1` | 31 px | the sums that come first |
+| `--size-title` | 26 px | the title of a page |
+| `--size-sum` | 22 px | every other sum |
+| `--size-text` | 18 px | names, buttons, fields |
+| `--size-small` | 15 px | dates and second text |
+
+Two pieces have sizes of their own, and nothing else has:
+
+- The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month, 14 px for a month in two words. They do not grow with the text, because the leaf does not.
+- The parts of a sum follow the size of the sum: "LBP" is smaller than its figures, but never under 15 px, and a sum from a billion is a little smaller than the others.
+
+- No text is smaller than 15 px, except on the calendar leaf, which goes down to 14 px. The leaf is hidden from screen readers, and the same date is always in words beside it.
+- Text can be made twice as large, and two fingers can always zoom (1.4.4).
+- The figures of the font do not all have the same width. Never line up sums in a column.
+
+## How a sum is written
+
+- Dollars first, then pounds: `$420`, `LBP 8,400,000`. The two are never added, and no exchange rate is shown.
+- A sum is never cut, never shortened ("8.4M") and never on two lines: a part of a sum reads as another sum. This is why the width of the screen limits its size, and why it grows less than other text when somebody asks for large text. WCAG warns about sizes tied to the screen ([failure F94](https://www.w3.org/WAI/WCAG22/Techniques/failures/F94)). Here a wrong sum is worse than a smaller one, and two fingers can still zoom.
+- From a billion, a sum has the class `long`, a little smaller.
+- It is `<bdi class="sum" dir="ltr">`: from left to right in Arabic too.
+
+## How a row is written
+
+- In this order: the name, the sums on their own line, then a note or a tag. The whole row is one link.
+- A name is written as it was typed, in `<bdi>`, on two lines when it is long. One exception: one cut line while a sum is typed and there is no room.
+- A line divides two rows of a card. The ground divides two cards.
+
+## How a sale is written
+
+- One card for each debt. The day is on a leaf and in words. Then what was sold ("14 packs", or "Sale"), and its amount.
+- Then one step for each sum that paid it: "Paid 20 Oct: −$200". When the money also paid something else: "Paid 20 Oct, part of $500: −$300".
+- At the end: "Left to pay $240", "Nothing paid yet" or "All paid". The amount, the steps and what is left always add up.
+- First the debts with something left, the oldest at the top. Then the paid ones, the newest at the top.
+
+## Buttons, fields and messages
+
+- One main button on a page, at the bottom, at the end side. A second one stands beside it, at the start side. With large text, one is above the other.
+- A button says what it does: "Save payment", never "OK".
+- What is touched is at least 44 px high.
+- An icon always has words, except the arrow of a row, and the erase key, which has a name for screen readers.
+- A question stands on the card of its field, in the usual colours and without a warning sign.
+- Nothing moves under a finger. A line that comes by itself comes at the bottom, above the main button.
+- A customer is never "he" or "she": "Still owed", not "He still owes you".
+
+## What is never done
+
+- A table, a second font, an emoji, a shadow under a card.
+- A size or a colour for one page only.
+- `left` and `right` in the CSS: `inline-start` and `inline-end` serve Arabic too. Sums and the keys to type them stay from left to right.
+- A page that needs the network, the script or a finger to be read: it also works without network, without JavaScript and with a keyboard only.

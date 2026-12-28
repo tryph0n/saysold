@@ -8,6 +8,7 @@ A free notebook on the phone for clothing wholesalers: who owes you, since when,
 app/      the tool, in Django: sales, payments, who owes what, and a statement for the customer, in Arabic
           or English, that you send yourself on WhatsApp. The tool keeps what is typed without
           network, and sends it later
+design/   the look of the app: its colours, its sizes, how a sum is written, and why
 deploy/   the server: one install script, one "saysold" command in Python, systemd units, Caddyfile
 docs/     the public page (GitHub Pages serves this folder). Written by the build: never edit it
 site/     the source of the public page, and what is left to do in Arabic (TODO-arabic.md)
