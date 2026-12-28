@@ -30,6 +30,8 @@ BOOKS = Path("/var/lib/saysold")
 COPIES = Path("/var/backups/saysold")
 SITES = Path("/etc/caddy/saysold")
 KEEP_DAYS = 30
+# The apps of Django that have migrations; each other app named by a book is the project's.
+DJANGO_APPS = ("admin", "auth", "contenttypes", "sessions")
 
 
 # The commands
@@ -138,6 +140,23 @@ def update(version):
     sys.exit(result.returncode)
 
 
+def missing_migrations(release, applied):
+    """The migrations of a book that the version does not have.
+
+    The apps of the project are the ones that the book names, not the folders of the version: an
+    older version has no folder for an app that it does not know, and would look like Django's.
+    """
+    wanted = {row for row in applied if row[0] not in DJANGO_APPS}
+    # A name from a book is not trusted as a path.
+    apps = {app for app, _ in wanted if app.isidentifier()}
+    known = {
+        (app, file.stem)
+        for app in apps
+        for file in (release / "app" / app / "migrations").glob("*.py")
+    }
+    return wanted - known
+
+
 def update_now(version):
     """What the unit runs: one business after the other. Stops at the first error."""
     run("git", "-C", CODE, "fetch", "--quiet")
@@ -149,13 +168,8 @@ def update_now(version):
         )
     except OSError as error:  # a program that "nobody" cannot open, for example
         sys.exit(f"STOPPED before touching any business. {error}")
-    known = {
-        ("book", file.stem) for file in (release / "app/book/migrations").glob("*.py")
-    }
     for name in businesses():
-        unknown = {
-            row for row in check_book(BOOKS / name / "book.sqlite3") if row[0] == "book"
-        } - known
+        unknown = missing_migrations(release, check_book(BOOKS / name / "book.sqlite3"))
         if unknown:
             sys.exit(
                 f"STOPPED before touching any business. {release.name} is too old for the book of {name}: {unknown}"
