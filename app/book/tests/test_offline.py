@@ -35,7 +35,9 @@ ON_CI = bool(os.environ.get("CI"))
 @override_settings(
     SAYSOLD_NAME="saysold", SAYSOLD_COUNTRY_CODE="961", TIME_ZONE="Asia/Beirut"
 )  # whatever this computer is set for
-class OfflineTest(StaticLiveServerTestCase):
+class Phone(StaticLiveServerTestCase):
+    """A phone with a browser, where Rana has signed in."""
+
     @classmethod
     def setUpClass(cls):
         if not sync_playwright:
@@ -189,6 +191,8 @@ class OfflineTest(StaticLiveServerTestCase):
             "[...document.querySelectorAll('[data-name]')].filter((row) => !row.hidden).map((row) => row.dataset.name)"
         )
 
+
+class OfflineTest(Phone):
     def test_a_sale_without_network_arrives_once_when_the_network_is_back(self):
         self.cut_the_network()
         self.sell("180")

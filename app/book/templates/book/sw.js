@@ -5,7 +5,7 @@ const FILES = ["{% static 'book/style.css' %}", "{% static 'book/queue.js' %}", 
   OFFLINE, OFFLINE + "?sent", OFFLINE + "?undo", OFFLINE + "?out", OFFLINE + "?in"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open("files").then((files) => files.addAll(FILES)));
+  event.waitUntil(install());
   self.skipWaiting();
 });
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -37,13 +37,40 @@ function lost({ method, url }) {
   return /\/(cancel|restore)\/$/.test(url) ? "?undo" : "?sent";
 }
 
-// The copy at once, and a new one behind it for the next time.
+// The server says "immutable" of a file whose name holds a hash of its content, and of no other: its copy is right for ever.
+const lasts = (copy) => copy?.headers.get("Cache-Control")?.includes("immutable");
+
+// The new files, and the pages of offline.html. Everything has come before anything is written: when the network stops
+// on the way, the version already there goes on, with its own pages.
+async function install() {
+  const files = await caches.open("files"), missing = [];
+  for (const url of FILES) if (!lasts(await files.match(url))) missing.push(url);
+  const answers = await Promise.all(missing.map(ask));
+  if (!answers.every(({ ok }) => ok)) throw new Error("not all the files");
+  for (const [n, url] of missing.entries()) await keep(files, url, answers[n]);
+}
+
+// The copy at once. When it does not last, a new one behind it for the next time.
 async function file(event) {
-  const files = await caches.open("files"), copy = await files.match(event.request);
-  const fresh = fetch(event.request).then(async (response) => {
-    if (response.ok) await files.put(event.request, response.clone());
-    return response;
+  const { url } = event.request, files = await caches.open("files"), copy = await files.match(url);
+  if (lasts(copy)) return copy;
+  const fresh = ask(url).then(async (answer) => {
+    if (answer.ok) await keep(files, url, answer.clone()).catch(() => {}); // no room left: the page still has its style
+    return answer;
   });
   if (copy) event.waitUntil(fresh.catch(() => {}));
   return copy ?? fresh;
 }
+
+// The whole answer, or an error when it is cut short. "no-cache": the browser's own cache may hold an old one.
+// A server for development says nothing about it. The next page would then take the old style from memory, and not ask here.
+async function ask(url) {
+  const answer = await fetch(url, { cache: "no-cache" }), whole = new Response(await answer.blob(), answer);
+  if (!whole.headers.has("Cache-Control")) whole.headers.set("Cache-Control", "no-cache");
+  return whole;
+}
+
+// Two pages may ask for the same file together, and queue.js writes too, under the same lock: the first one is enough.
+const keep = (files, url, answer) => navigator.locks.request("files", async () => {
+  if (!lasts(await files.match(url))) await files.put(url, answer);
+});

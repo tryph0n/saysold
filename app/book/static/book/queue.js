@@ -247,10 +247,14 @@ async function renew(url) {
   dropTokens(page);
   say(page);
   // Its style and its script first: without them, a copy is of no use. Only when they are missing, because
-  // Safari breaks a file that is written again while it is read.
+  // Safari breaks a file that is written again while it is read. sw.js writes them as they come, once it is at work.
   const files = await caches.open("files");
   for (const { href, src } of page.querySelectorAll("[rel=stylesheet], script")) {
-    if (!(await files.match(href ?? src))) await files.add(href ?? src);
+    const file = href ?? src;
+    if (await files.match(file)) continue;
+    const answer = await fetch(file), whole = new Response(await answer.blob(), answer);
+    if (!answer.ok) throw new Error("not one of our files");
+    await navigator.locks.request("files", async () => (await files.match(file)) || files.put(file, whole));
   }
   // A copy says by itself how old it is. sw.js shows the one of a customer only when the network fails.
   showAge(url.startsWith("/customer/") ? "#offline" : "#age", page);
