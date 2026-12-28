@@ -1,7 +1,7 @@
 # Arabic page: what is left before it is no longer a draft
 
-1. Translate the texts that still show in English: 65 of 167 at the last build. `python site/build.py` gives the count and the list.
-   39 have a machine proposal, marked `fuzzy` in `page.po`: read it, correct it, remove the mark. 26 are empty.
+1. Translate the texts that still show in English: 66 of 167 at the last build. `python site/build.py` gives the count and the list.
+   39 have a machine proposal, marked `fuzzy` in `page.po`: read it, correct it, remove the mark. 27 are empty.
 2. Get an answer from a trader on five trade words, then use the same word everywhere:
    pack (رزمة or سيري), on credit (بالدين or على الحساب), free at the port until (المهلة المجانية or بلا أرضية),
    which model is not selling (لا يُباع or ما عم ينباع), you still owe (بقي عليك or باقي على حسابك).
