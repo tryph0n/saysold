@@ -162,6 +162,8 @@ footer { position: sticky; inset-block-end: 0; z-index: 1; transition: visibilit
 /* While somebody types, it would lie on the "Save" button. It comes back .3 s after, or it would slip under the
    finger that leaves the field to tap another customer. */
 body:has(main form :is(input, select):focus:not([type="search"])) footer { visibility: hidden; transition: none; }
+/* With a keyboard there is no finger to protect, and a quick Tab would jump over it. */
+body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 footer > .main { inline-size: auto; margin: 0 16px; }
 footer:has(> .main) { padding-block: 10px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 12px); }
 /* Whatever there is to say, a third of the screen at most: the list stays in sight above, "New sale" below. */

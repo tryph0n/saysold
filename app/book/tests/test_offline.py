@@ -1975,6 +1975,7 @@ class OfflineTest(Phone):
             form.evaluate("(it) => it.scrollTo(0, 999)")
             expect(field).not_to_be_in_viewport()
             expect(name).to_be_in_viewport()  # it stays above what scrolls
+            self.page.go_back()  # closed, or the same address would show him open again
 
     def test_the_bottom_bar_leaves_room_for_the_list_in_large_text_too(self):
         """No network, a refused entry, two that wait, and the yellow line: all at once, on the smallest phone."""
