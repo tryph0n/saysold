@@ -4,6 +4,7 @@
 // copies (Cache, "pages") are the last version of the main pages, which sw.js shows. A copy holds no key
 // that could be old: the id is drawn at each save, the CSRF token is read in the cookie at each sending.
 
+document.documentElement.classList.add("script"); // style.css: what a page without the script has to show
 const $ = (selector, inside = document) => inside.querySelector(selector);
 const token = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
 const dropTokens = (page) => page.querySelectorAll("[name=csrfmiddlewaretoken]").forEach((field) => field.remove());
@@ -60,7 +61,7 @@ addEventListener("submit", async (event) => {
   event.preventDefault();
   if (form.method === "get" || saving) return; // the search is already done while typing
   if (!form.dataset.queue) return "leave" in form.dataset ? leave(form, button) : sendNow(form, button);
-  if ($(".customers", form) && !$(".customers label :checked", form)) { // the Enter key, after a name: new when nobody matches
+  if ($(".customers", form) && !("chosen" in form.dataset)) { // the Enter key, after a name: new when nobody matches
     if (form.elements.name.value.trim() && !$("[data-name]:not([hidden])", form)) $(".new", form).click();
     return;
   }
@@ -437,7 +438,7 @@ function filter(typing = false) {
     known ||= folded(row) === words.join("");
   }
   $("bdi", fresh).textContent = name;
-  fresh.hidden = known && !(fresh.open || $(":checked", fresh));
+  fresh.hidden = known && !(fresh.open || fresh.matches("[aria-current]"));
 }
 
 addEventListener("input", (event) => {
@@ -475,15 +476,33 @@ function payFor(account) {
 addEventListener("click", (event) => {
   const account = event.target.closest("[data-currency] > summary")?.parentElement;
   if (account && !account.open) payFor(account);
-  const row = event.target.closest(".customers label");
-  if (!row || event.target.matches("input")) return;
-  event.preventDefault(); // or Safari gives the focus back to the name
-  row.control.checked = true;
-  const { name, amount } = row.control.form.elements;
-  if (row.control.value) name.value = ""; // and everybody is back in the list, for "Other customer"
-  name.dispatchEvent(new Event("input", { bubbles: true }));
-  amount.focus(); // straight to the sum, keyboard open: one tap less
+  const choice = event.target.closest(".sell :is(a.row, .new, .another)");
+  if (!choice) return;
+  event.preventDefault(); // the link stays for a page without the script: here the page stays
+  const form = choice.closest("form"), { name, customer, amount } = form.elements;
+  $("[aria-current]", form)?.removeAttribute("aria-current");
+  if (choice.matches(".another")) { // everybody is back, the sum stays
+    delete form.dataset.chosen;
+    customer.value = "";
+    delete customer.dataset.typed;
+    return choice.matches(":focus-visible") ? name.focus() : document.activeElement.blur(); // a finger: no keyboard over the list
+  }
+  choice.setAttribute("aria-current", "true");
+  form.dataset.chosen = "";
+  customer.value = choice.dataset.key ?? ""; // a new customer has no key: the name is the choice
+  if (customer.value) {
+    customer.dataset.typed = choice.dataset.name;
+    name.value = ""; // and everybody is back in the list, for "Other customer"
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  amount.focus(); // straight to the sum, keyboard open: one tap less. In this handler, or a phone may not open it
 });
+
+// A held Enter repeats: it would choose, then save, what nobody confirmed. Space waits for the release, so it is safe.
+addEventListener("keydown", (event) => event.repeat && event.key === "Enter" && event.target.closest(".sell") && event.preventDefault());
+// A link that acts as a button answers Space too, as a button does: on the release of the key.
+addEventListener("keydown", (event) => event.key === " " && event.target.matches("a[role=button]") && event.preventDefault());
+addEventListener("keyup", (event) => event.key === " " && event.target.matches("a[role=button]") && event.target.click());
 
 // The bottom bar goes away while somebody types (style.css). It comes back when the field is left, but some phones
 // close the keyboard and stay in the field: so leave it for them, and also at a tap on an empty place.

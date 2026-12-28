@@ -121,19 +121,20 @@ main > h2 { padding-block: 16px 6px; }
 .paid b { display: none; position: absolute; inset-block: 0; inset-inline-end: 12px; align-items: center; }
 .sell:has([name="currency"][value="USD"]:checked) .paid .usd, .sell:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
 
-/* ---------- a sale: first the customer, then the sum. Without :has(), everything simply shows. */
+/* ---------- a sale: first the customer, then the sum. The customers are links with the role of a button, so to move the
+   focus chooses nobody. queue.js turns a tap into a choice, and the form says that there is one (data-chosen). */
 .customers { display: block; padding-block-start: 4px; }
-.customers input[type="radio"] { position: absolute; opacity: 0; min-block-size: 0; pointer-events: none; }
-.customers .row:has(:focus-visible) { outline: 3px solid var(--focus); }
+button.row { inline-size: 100%; padding-inline: 0; text-align: start; }
 /* Somebody matches: "new customer" is one more line of the list. Nobody does: it is the button. */
 .new { overflow-wrap: anywhere; }
-.rows:not(:has([data-name]:not([hidden]))) :is(label.new, .new > summary) { justify-content: center; min-block-size: 56px; margin-block: 14px; padding-inline: 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; }
+.rows:not(:has([data-name]:not([hidden]))) :is(.sell .new, .new > summary) { justify-content: center; min-block-size: 56px; margin-block: 14px; padding-inline: 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; }
 .customers input[type="search"]:placeholder-shown ~ .new, main:has([data-search]:placeholder-shown) .new { display: none; }
 .customers .new[hidden] + .known { display: block; }
-@supports selector(:has(a)) {
-  .customers:not(:has(label :checked)) + .rest, form:not(:has(.customers label :checked)) .another { display: none; }
-  .customers:has(label :checked) :is(input[type="search"], .known, .row:not(:has(:checked))) { display: none; }
-}
+.sell:not([data-chosen]) :is(.rest, .another) { display: none; }
+.sell[data-chosen] :is(input[type="search"], .known, .row:not([aria-current])) { display: none; }
+/* Without the script nothing can be chosen but by a link, and a new name has none: the sum shows as soon as it is typed. */
+html:not(.script) .sell:has([data-search]:not(:placeholder-shown)) .rest { display: grid; }
+html:not(.script) .new:not([aria-current]) { display: none; }
 .another { display: grid; align-items: center; min-block-size: 48px; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 .rest { padding-block: 14px; }
 .rest details p { margin-block-end: 8px; }

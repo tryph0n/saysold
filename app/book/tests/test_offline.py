@@ -131,10 +131,10 @@ class Phone(StaticLiveServerTestCase):
 
     def sell(self, amount, before_saving=lambda: None):
         self.page.get_by_role("link", name="New sale").tap()
-        self.page.locator("label", has_text="Karim").tap()
+        self.page.get_by_role("button", name="Karim").tap()
         self.page.get_by_label("Total").fill(amount)
         before_saving()
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
 
     def cut_the_network(self):
         # Chrome's own switch lets a request through now and then: what the page sends is stopped as well.
@@ -477,7 +477,7 @@ class OfflineTest(Phone):
         expect(self.waiting).to_contain_text("is not clear")
         self.page.get_by_role("button", name="Correct it").tap()
         self.page.get_by_label("Total").fill("1,500")
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(self.said).to_contain_text("$1,500, on credit")
         self.assertEqual(Entry.objects.get().day, written)
 
@@ -503,14 +503,14 @@ class OfflineTest(Phone):
         )
         date = self.page.get_by_label("Date", exact=True)
         date.fill("")  # queue.js would put the first day back: the page must not let it
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(date).to_be_visible()
         self.assertTrue(
             self.page.evaluate("document.forms[0].day.validity.valueMissing")
         )
         self.assertFalse(Entry.objects.exists())
         date.fill(str(today))
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(self.said).to_contain_text("$150, on credit")
         self.assertEqual(Entry.objects.get().day, today)
 
@@ -567,7 +567,7 @@ class OfflineTest(Phone):
             day="2026-01-01",
         )
         self.page.get_by_role("link", name="New sale").tap()
-        self.page.locator("label", has_text="Karim").tap()
+        self.page.get_by_role("button", name="Karim").tap()
         self.page.get_by_text("A part is paid now").tap()
         for currency, other in [("LBP", "$"), ("$", "LBP")]:
             self.page.locator(".sum fieldset label", has_text=currency).tap()
@@ -575,7 +575,7 @@ class OfflineTest(Phone):
             expect(self.page.locator(".paid b", has_text=other)).to_be_hidden()
         self.page.get_by_label("Total").fill("180")
         self.page.get_by_label("Paid now").fill("500,000")
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(self.waiting).to_contain_text("Is it LBP\u00a0500,000?")
         self.page.get_by_role("button", name="Correct it").tap()
         expect(self.page.locator("[name=paid_currency][value=LBP]")).to_be_checked()
@@ -627,7 +627,7 @@ class OfflineTest(Phone):
         self.page.get_by_role("button", name="Correct it").tap()
         expect(self.page.get_by_label("Total")).to_have_value("1.5000")
         self.page.get_by_label("Total").fill("1,500")
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(self.said).to_contain_text("$1,500, on credit")
         expect(self.waiting).to_have_count(0)
         self.assertEqual(self.owes(), 150000)
@@ -635,7 +635,7 @@ class OfflineTest(Phone):
     def test_each_old_debt_of_a_series_is_visibly_written_or_visibly_refused(self):
         self.page.goto(f"{self.live_server_url}/old/")
         for typed, seen in [("300", self.said), ("1.5000", self.waiting)]:
-            self.page.locator("label", has_text="Karim").tap()
+            self.page.get_by_role("button", name="Karim").tap()
             self.page.get_by_label("Still owed").fill(typed)
             self.page.get_by_label("Since").fill("2026-01-05")
             self.page.get_by_role("button", name="Save old debt").tap()
@@ -664,7 +664,7 @@ class OfflineTest(Phone):
                 "Enter"
             )  # nobody matches: the same as the button
             self.page.get_by_label("Total").fill(amount)
-            self.page.get_by_role("button", name="On credit").tap()
+            self.page.get_by_role("button", name="On credit", exact=True).tap()
             expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
         self.find("Nadia")
         self.page.get_by_text("Payment from a new customer: Nadia").tap()
@@ -1659,7 +1659,7 @@ class OfflineTest(Phone):
         self.open_a_new_copy()
         with self.page.expect_response("**/sell/"):
             self.look_again()
-        for url, new in [("/", "details.new > summary"), ("/sell/", "label.new")]:
+        for url, new in [("/", "details.new > summary"), ("/sell/", "button.new")]:
             self.page.goto(self.live_server_url + url)
             for typed, frame in [("sam", "0px"), ("samuel", "2px")]:
                 self.find(typed)
@@ -1785,7 +1785,7 @@ class OfflineTest(Phone):
         self.find("فاطمة")
         self.page.get_by_text("New customer: فاطمة").tap()
         self.page.get_by_label("Total").fill("200")
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         self.find("فاطمه")
         self.page.get_by_text("Payment from a new customer: فاطمه").tap()
         self.pay("80")
@@ -1802,7 +1802,7 @@ class OfflineTest(Phone):
 
     def test_another_customer_is_chosen_and_the_sum_stays(self):
         self.page.get_by_role("link", name="New sale").tap()
-        self.page.locator("label", has_text="Karim").tap()
+        self.page.get_by_role("button", name="Karim").tap()
         self.page.get_by_label("Total").fill("180")
         self.page.get_by_text("Other customer").tap()
         self.find("Nadia")
@@ -1924,12 +1924,12 @@ class OfflineTest(Phone):
         self.assertEqual(self.owes(), 18000)
         self.bring_the_network_back()
         self.lose_the_answers("**/sell/")
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(
             self.page.get_by_text("We do not know if this was done.")
         ).to_be_visible()
         self.page.unroute("**/sell/")
-        self.page.get_by_role("button", name="On credit").tap()
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(self.said).to_contain_text("$20, on credit")
         self.assertEqual(
             self.owes(), 20000
