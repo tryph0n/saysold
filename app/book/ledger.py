@@ -142,6 +142,16 @@ def turn(line: Line) -> tuple:
     return record.day, rank, line.root
 
 
+def places_in_day(account: Account, day: date) -> list[UUID]:
+    """An id for each place that a new line can have among those of its day: before them all, and just after each one.
+
+    The id of a line is drawn when it is saved, so the page before that cannot know its place: see turn.
+    """
+    after = (line.root.int + 1 for line in account.lines if line.record.day == day)
+    # Nothing comes after the largest id: that place is then the first one again.
+    return [UUID(int=0), *(UUID(int=number % 2**128) for number in after)]
+
+
 def cover(debt: Sum, money: Sum) -> None:
     """Use money on a debt, as far as it goes."""
     rate = money.rate or debt.rate

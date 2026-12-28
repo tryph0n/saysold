@@ -1929,6 +1929,39 @@ class EntriesTest(TestCase):
         page = self.client.get(reverse("correct", args=[UUID(int=4)]))
         self.assertEqual(page.context["form"].same, [])
 
+    def test_a_late_return_shows_the_rate_that_only_one_place_in_its_day_needs(self):
+        """Its id, drawn at the save, gives its place among the payments of its day: the page tries each one."""
+        old, day, later = "2025-12-01", "2025-12-20", "2025-12-22"
+        for place, lines in {
+            "after the payment": [
+                ("old", 1000, "USD", old, None),
+                ("payment", 895000, "LBP", day, 89500),
+                ("refund", 90000, "LBP", "2025-12-21", None),
+                ("payment", 90000, "LBP", later, None),
+            ],
+            "between the two payments": [
+                ("old", 895000, "LBP", old, None),
+                ("payment", 500, "USD", day, 89500),
+                ("payment", 895000, "LBP", day, 89500),
+                ("refund", 500, "USD", later, None),
+            ],
+        }.items():
+            customer = Customer.objects.create(name=place)
+            first = Entry.objects.count() + 1
+            for number, (kind, amount, currency, on, rate) in enumerate(lines, first):
+                Entry.objects.create(
+                    id=UUID(int=10 * number),
+                    kind=kind,
+                    customer=customer,
+                    amount=amount,
+                    currency=currency,
+                    day=on,
+                    rate=rate,
+                )
+            with self.subTest(place=place):
+                page = self.give("return", customer, amount="", day=day)
+                self.assertEqual(page.context["form"].same, [])
+
     def test_a_return_with_no_sale_is_compared_with_all_that_was_taken_at_its_rate(
         self,
     ):

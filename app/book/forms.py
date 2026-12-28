@@ -22,6 +22,7 @@ from .ledger import (
     line_of,
     most_to_bring_back,
     needs_rate,
+    places_in_day,
     return_needs_rate,
     without_line,
 )
@@ -58,25 +59,23 @@ def goods_back(root, data, sale):
     )
 
 
-FIRST = UUID(int=0)  # the entries of one day are in the order of their ids
-
-
-def same_for_goods(account, sale=None, day=None, root=FIRST):
+def same_for_goods(account, day, roots, sale=None):
     """The currencies in which no return of that day needs a rate: style.css then hides the field.
 
-    The page cannot know the sum, so take the largest return: it meets the most debts. Nor does it know the place in
-    the day of a new return, so take the first one. A corrected return has its own place, that of its `root`: at another
-    one it could take a debt that a payment of that day covered, and miss what a later line gives back.
-
-    Limit: the same can happen to a new return that comes after a payment of its day and has lines of later days after
-    it. The field can then be hidden, and the return takes the rate that it holds.
+    The page cannot know the sum, so take the largest return: it meets the most debts. The place in the day counts too:
+    at one place a return takes a debt, at another one a payment of that day has covered it, and the return is still
+    there for what a later line gives back. `roots` are the ids to try: the one of a corrected return, or one for each
+    place that a new return can have (see places_in_day).
     """
     return [
         c
         for c in CURRENCIES
-        if not return_needs_rate(
-            account,
-            goods_back(root, {"amount": LARGEST, "currency": c, "day": day}, sale),
+        if not any(
+            return_needs_rate(
+                account,
+                goods_back(root, {"amount": LARGEST, "currency": c, "day": day}, sale),
+            )
+            for root in roots
         )
     ]
 
@@ -626,11 +625,12 @@ class ReturnForm(RateMixin, EntryForm):
             line.root: line.record.currency for line in sales
         }
 
-    @property
+    @cached_property
     def same(self):
         """The currencies in which this return needs no rate. A sale in the other one shows the field by itself."""
         data = self.cleaned_data if self.is_bound else {}
-        return same_for_goods(self.account, day=data.get("day"))
+        day = data.get("day") or timezone.localdate()
+        return same_for_goods(self.account, day, places_in_day(self.account, day))
 
     def clean(self):
         data = super().clean()
@@ -721,7 +721,7 @@ class CorrectionForm(DetailsForm):
         if self.instance.kind != "return":
             return [self.was["currency"]]
         account = self.account_for(self.cleaned_data if self.is_bound else {})
-        return same_for_goods(account, self.instance.sale, self.was["day"], self.root)
+        return same_for_goods(account, self.was["day"], [self.root], self.instance.sale)
 
     def clean(self):
         data, was = super().clean(), self.was
