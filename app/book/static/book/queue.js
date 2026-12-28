@@ -286,9 +286,9 @@ function refresh(page) {
       if (part.href) part.href = news[n].href;
     });
     if (!("name" in piece.dataset)) continue;
-    const { name, sums, currency, same } = piece.dataset;
+    const { name, sums, currency, owes } = piece.dataset;
     if (name !== old.dataset.name) old.plain = null;
-    Object.assign(old.dataset, { name, ...(currency && { sums, currency, same }) });
+    Object.assign(old.dataset, { name, ...(currency && { sums, currency, owes }) });
     if ("settled" in old.dataset && !("settled" in piece.dataset)) { // owed nothing, owes now
       delete old.dataset.settled;
       if (old.hidden) list.insertBefore(old, end);
@@ -299,6 +299,7 @@ function refresh(page) {
     if ("name" in piece.dataset) { // no line left: owes nothing
       piece.querySelectorAll(".owes, .who small").forEach((part) => part.replaceChildren());
       delete piece.dataset.sums;
+      delete piece.dataset.owes;
     } else piece.classList.add("gone");
   }
   Object.assign($("main").dataset, $("main", page).dataset);
@@ -455,7 +456,7 @@ addEventListener("input", (event) => {
 // on that row. He opens over the list (style.css). The statement is asked now: the page does not hold those of a
 // thousand customers.
 function payFor(account) {
-  const form = $(".payment"), box = $("main .send"), { key = "", currency, same, name = $("[data-search]").value.trim() } = account.dataset;
+  const form = $(".payment"), box = $("main .send"), { key = "", currency, owes = "", name = $("[data-search]").value.trim() } = account.dataset;
   const { amount, customer, name: whose } = form.elements;
   // Closed with a sum that was typed, and opened again: the sum is still there. One typed for somebody else must not stay.
   if (!amount.value || customer.value !== key || (!key && whose.value !== name)) {
@@ -464,7 +465,7 @@ function payFor(account) {
   }
   customer.value = key;
   whose.value = form.dataset.typed = name;
-  form.className = `payment ${same}`;
+  form.dataset.owes = owes;
   $("summary", account).after(form);
   account.classList.remove("tight");
   header.disconnect();

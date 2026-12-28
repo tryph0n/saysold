@@ -1,10 +1,9 @@
 {% load i18n %}{# The payment. On the page of a customer, and once on the first screen: queue.js puts it under the customer who is tapped. #}
-{# Its class says what the customer does not owe. same-USD: no pounds. same-LBP: no dollars. #}
-<form method="post" action="{% url 'pay' %}" data-queue="{% url 'owed' %}" data-typed="{{ customer.name }}"
-  class="payment {% if not account.owes.LBP %}same-USD{% endif %} {% if not account.owes.USD %}same-LBP{% endif %}">
+<form method="post" action="{% url 'pay' %}" data-queue="{% url 'owed' %}" data-typed="{{ customer.name }}" data-owes="{{ account.owes_only }}" class="payment">
   {% csrf_token %}
   <input type="hidden" name="customer" value="{{ customer.pk }}"><input type="hidden" name="name" value="{{ customer.name }}">
   {% translate "Payment" as label %}
   {% include "book/sum.html" with name="amount" currency_name="currency" currency=account.unpaid.0.record.currency|default:currency %}
+  {% include "book/other_notes.html" %}
   <button class="main" data-typed="{% translate "Payment" %}">{% translate "Save payment" %}</button>
 </form>

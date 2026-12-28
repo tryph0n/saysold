@@ -229,6 +229,19 @@ class LedgerTest(SimpleTestCase):
                     self.write(*line, day=day)
                 self.assertAccount(**expected)
 
+    def test_a_currency_is_the_only_one_owed_when_nothing_is_owed_in_the_other(self):
+        for debts, expected in [
+            ([], ""),
+            ([(10000, "USD")], "USD"),
+            ([(4475000, "LBP")], "LBP"),
+            ([(10000, "USD"), (4475000, "LBP")], ""),
+        ]:
+            with self.subTest(debts):
+                self.book.entries.clear()
+                for amount, currency in debts:
+                    self.write("old", amount, currency)
+                self.assertEqual(self.account().owes_only, expected)
+
     def test_goods_of_a_paid_sale_do_not_lower_a_debt_in_the_other_currency(self):
         self.write("old", 4475000, "LBP", day=1)
         sale = self.write("sale", 10000, paid=10000, day=2)

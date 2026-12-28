@@ -57,6 +57,12 @@ class Account:
         }
 
     @property
+    def owes_only(self) -> str:
+        """The currency in which something is owed, when it is the only one. Else empty."""
+        owed = [currency for currency, left in self.owes.items() if left]
+        return owed[0] if len(owed) == 1 else ""
+
+    @property
     def since(self) -> date | None:
         return self.unpaid[0].record.day if self.unpaid else None
 

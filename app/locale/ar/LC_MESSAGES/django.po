@@ -605,6 +605,12 @@ msgstr ""
 msgid "Back to the first screen"
 msgstr ""
 
+#: book/templates/book/other_notes.html:2
+msgid ""
+"Paid with other notes? Write the sum that it pays, in the currency of "
+"the debt."
+msgstr ""
+
 #: book/templates/book/owed.html:7 book/templates/book/owed.html:19
 msgid "Copy an old debt from the notebook"
 msgstr ""

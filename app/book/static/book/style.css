@@ -112,7 +112,7 @@ main > h2 { padding-block: 16px 6px; }
 .sum > label { grid-column: 1 / -1; font-weight: 600; }
 .sum { position: relative; }
 .age { position: absolute; font-size: min(.9375rem, 4.2vw); inset-block-start: 0; inset-inline-end: 0; max-inline-size: calc(100% - 5.5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px 72px; } /* the name stays in sight above, the button below */
+.sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px var(--button, 72px); } /* the name stays in sight above, the button below */
 .rows .payment input { scroll-margin-block: 5px 0; } /* its focus ring. queue.js knows how high the name is, and where the button is */
 .sum fieldset { display: flex; border: 1px solid var(--ink); }
 .sum fieldset label { position: relative; display: grid; }
@@ -125,6 +125,9 @@ main > h2 { padding-block: 16px 6px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .two .other { min-block-size: 56px; font-size: 1.1875rem; }
 .note { font-size: .9375rem; color: var(--soft); }
+/* A payment in the currency in which nothing is owed: a sentence comes between the sum and the button. */
+.other-notes { display: var(--other-notes, none); }
+form:is([data-owes="USD"]:has([value="LBP"]:checked), [data-owes="LBP"]:has([value="USD"]:checked)) { --other-notes: block; --button: 170px; }
 .problem { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
 .problem:not(.question) { border-inline-start: 5px solid var(--alert); }
 

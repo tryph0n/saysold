@@ -848,6 +848,51 @@ class OfflineTest(Phone):
             ).to_be_checked()
             self.close_customer()
 
+    def tick(self, currency):
+        self.page.locator(".sum label:visible", has_text=currency).tap()
+
+    def test_the_sentence_on_other_notes_follows_the_ticked_currency_and_the_customer(
+        self,
+    ):
+        self.debt("Karim", 4475000, "LBP")
+        self.debt("Samir", 10000)
+        sentence = self.page.get_by_text("Paid with other notes?")
+
+        def follows_the_tick_on_his_page():
+            self.page.goto(self.live_server_url + self.karim.get_absolute_url())
+            expect(sentence).to_be_hidden()
+            self.tick("$")
+            expect(sentence).to_be_visible()
+            self.tick("LBP")
+            expect(sentence).to_be_hidden()
+
+        self.open_a_new_copy()
+        follows_the_tick_on_his_page()
+        self.cut_the_network()
+        follows_the_tick_on_his_page()
+        self.page.goto(self.live_server_url)
+        for name, owed, other in [
+            ("Karim", "LBP", "$"),
+            ("Samir", "$", "LBP"),
+            ("Karim", "LBP", "$"),
+        ]:
+            self.open(name)
+            expect(sentence).to_be_hidden()
+            self.tick(other)
+            expect(sentence).to_be_visible()
+            self.tick(owed)
+            expect(sentence).to_be_hidden()
+            self.tick(other)
+            self.close_customer()
+
+        self.debt("Karim", 5000)  # now he owes in both
+        self.bring_the_network_back()
+        self.page.evaluate("dispatchEvent(new Event('online'))")
+        expect(self.summary("Karim")).to_contain_text("$50")
+        self.open("Karim")
+        self.tick("$")
+        expect(sentence).to_be_hidden()
+
     def test_a_return_takes_the_currency_of_its_sale_and_is_refused_in_another_one(
         self,
     ):
@@ -2034,6 +2079,29 @@ class OfflineTest(Phone):
             expect(field).not_to_be_in_viewport()
             expect(name).to_be_in_viewport()  # it stays above what scrolls
             self.page.go_back()  # closed, or the same address would show him open again
+
+    def test_save_payment_stays_above_the_keyboard_under_the_sentence_on_other_notes(
+        self,
+    ):
+        """On both screens that take a payment."""
+        self.debt("Karim", 10000)
+        self.open_a_new_copy()
+        for url in ["/", self.karim.get_absolute_url()]:
+            with self.subTest(url):
+                self.page.set_viewport_size({"width": 320, "height": 568})
+                self.page.goto(self.live_server_url + url)
+                if url == "/":
+                    self.open("Karim")
+                self.tick("LBP")
+                self.page.set_viewport_size({"width": 320, "height": 330})
+                field = self.page.get_by_label("Payment")
+                field.tap()
+                for it in [
+                    field,
+                    self.page.get_by_text("Paid with other notes?"),
+                    self.page.get_by_role("button", name="Save payment"),
+                ]:
+                    expect(it).to_be_in_viewport(ratio=0.99)
 
     def test_the_bottom_bar_leaves_room_for_the_list_in_large_text_too(self):
         """No network, a refused entry, two that wait, and the yellow line: all at once, on the smallest phone."""
