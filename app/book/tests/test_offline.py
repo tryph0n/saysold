@@ -82,6 +82,11 @@ class Phone(StaticLiveServerTestCase):
         self.phone = self.browser.new_context(
             viewport={"width": 375, "height": 667}, has_touch=True
         )
+        # Our security policy forbids a style written in the HTML, and what comes from outside: a page that has one is
+        # drawn without it, and only this tells.
+        self.refused = []
+        self.phone.on("console", self.note_what_is_refused)
+        self.addCleanup(lambda: self.assertEqual(self.refused, []))
         self.addCleanup(self.let_the_server_finish)
         self.addCleanup(self.phone.close)
         self.page = self.phone.new_page()
@@ -103,6 +108,10 @@ class Phone(StaticLiveServerTestCase):
         )
         self.waiting = self.page.locator("#waiting li")
         self.said = self.page.locator("#said .said")
+
+    def note_what_is_refused(self, message):
+        if "Content Security Policy" in message.text:
+            self.refused.append(message.text)
 
     @classmethod
     def answer_begins(cls, **_):
@@ -2106,6 +2115,27 @@ class OfflineTest(Phone):
                 ]:
                     expect(it).to_be_in_viewport(ratio=0.99)
 
+    def test_the_bar_of_the_phone_has_the_colour_of_the_ground(self):
+        self.page.goto(self.live_server_url)
+        manifest = self.page.evaluate(
+            "async () => (await fetch(document.querySelector('[rel=manifest]').href)).json()"
+        )
+        grounds = {}
+        for scheme in ["dark", "light"]:
+            with self.subTest(scheme):
+                self.page.emulate_media(color_scheme=scheme)
+                bar, grounds[scheme] = self.page.evaluate(
+                    """() => [
+                        [...document.querySelectorAll('[name="theme-color"]')].find((meta) => matchMedia(meta.media).matches).content,
+                        getComputedStyle(document.documentElement).getPropertyValue("--ground").trim(),
+                    ]"""
+                )
+                self.assertEqual(bar, grounds[scheme])
+        self.assertNotEqual(grounds["dark"], grounds["light"])
+        # A manifest has one colour only: that of the day.
+        self.assertEqual(manifest["theme_color"], grounds["light"])
+        self.assertEqual(manifest["background_color"], grounds["light"])
+
     def test_the_bottom_bar_leaves_room_for_the_list_in_large_text_too(self):
         """No network, a refused entry, two that wait, and the yellow line: all at once, on the smallest phone."""
         self.debt("Karim", 5000)
@@ -2147,7 +2177,9 @@ class OfflineTest(Phone):
             "(it) => it.scrollTo(0, 999)"
         )
         for close in [
-            lambda: self.page.touchscreen.tap(188, 320),  # a tap on an empty place
+            lambda: self.page.get_by_text(
+                "WhatsApp to"
+            ).tap(),  # words, where a tap does nothing
             lambda: self.page.set_viewport_size(
                 {"width": 375, "height": 667}
             ),  # the arrow of the phone: the field keeps the focus

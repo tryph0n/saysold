@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#d3e5c9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2b1325" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#8fd0ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1730" media="(prefers-color-scheme: dark)">
 <title>{% block title %}{{ business }}{% endblock %}</title>
 <link rel="manifest" href="{% url 'manifest' %}">
 <link rel="icon" href="{% static 'book/icon.svg' %}">
 <link rel="apple-touch-icon" href="{% static 'book/icon-512.png' %}">
 <meta name="apple-mobile-web-app-title" content="{{ business }}">
+<link rel="preload" as="font" type="font/woff2" href="{% static 'book/fonts/readex-pro-latin.woff2' %}" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="{% static 'book/fonts/readex-pro-arabic.woff2' %}" crossorigin>
 <link rel="stylesheet" href="{% static 'book/style.css' %}">
 <script src="{% static 'book/queue.js' %}" defer></script>
 </head>
 {# queue.js reads these: who is signed in, when the server wrote this page, and which entry it has dealt with. #}
 <body {% if user.is_authenticated %}data-signed-in{% endif %} data-written="{{ now|date:'c' }}" {% if done %}data-done="{{ done }}"{% endif %}>
+{% include "book/icons.html" %}
 <main {% block copy %}{% endblock %}>{% block main %}{% endblock %}</main>
 <footer data-unsent="{% blocktranslate with entry="{entry}" %}Not sent yet: {{ entry }}{% endblocktranslate %}" data-short="{% translate "Not sent yet" %}"
   data-failed="{% translate "No network. This was not saved: the book has not changed." %}"

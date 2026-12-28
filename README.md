@@ -8,6 +8,7 @@ A free notebook on the phone for clothing wholesalers: who owes you, since when,
 app/      the tool, in Django: sales, payments, who owes what, and a statement for the customer, in Arabic
           or English, that you send yourself on WhatsApp. The tool keeps what is typed without
           network, and sends it later
+design/   the look of the app: its colours, its sizes, how a sum is written, and why
 deploy/   the server: one install script, one "saysold" command in Python, systemd units, Caddyfile
 docs/     the public page (GitHub Pages serves this folder). Written by the build: never edit it
 site/     the source of the public page, and what is left to do in Arabic (TODO-arabic.md)
@@ -46,7 +47,7 @@ uv run playwright install chromium               # once
 FONTCONFIG_FILE=$PWD/../.github/fonts.conf uv run python manage.py test --tag=browser
 ```
 
-The CI (`.github/workflows/ci.yml`) runs the same checks, the fast tests a second time with `SAYSOLD_DEBUG` off as a server runs them, and the build of the public page, which must change nothing in git. With the variable `CI` set, a missing Playwright or browser fails the browser tests instead of skipping them. They run with one font (`.github/fonts.conf`, which maps `system-ui` to Liberation Sans): with the font of another machine, a sum can be cut over two lines at 320 pixels and 200% text.
+The CI (`.github/workflows/ci.yml`) runs the same checks, the fast tests a second time with `SAYSOLD_DEBUG` off as a server runs them, and the build of the public page, which must change nothing in git. With the variable `CI` set, a missing Playwright or browser fails the browser tests instead of skipping them. The app brings its own font; for the letters that it lacks, the tests run with one font everywhere (`.github/fonts.conf` maps `system-ui` to Liberation Sans), because a width decides where a line is cut.
 
 ## Rebuild the public page
 
@@ -60,4 +61,4 @@ The build lists every text without a translation: it then shows in English. Engl
 
 ## Licence
 
-MIT, see `LICENSE`.
+MIT, see `LICENSE`. The font of the app, Readex Pro, has its own licence, the SIL Open Font License 1.1: see `app/book/static/book/fonts/OFL.txt`.

@@ -3,6 +3,7 @@
 const OFFLINE = "{% url 'offline' %}"; // and one more for each case, see offline.html
 const FILES = ["{% static 'book/style.css' %}", "{% static 'book/queue.js' %}", "{% static 'book/icon.svg' %}",
   OFFLINE, OFFLINE + "?sent", OFFLINE + "?undo", OFFLINE + "?out", OFFLINE + "?in"];
+const FONTS = ["{% static 'book/fonts/readex-pro-latin.woff2' %}", "{% static 'book/fonts/readex-pro-arabic.woff2' %}"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(install());
@@ -41,10 +42,16 @@ function lost({ method, url }) {
 const lasts = (copy) => copy?.headers.get("Cache-Control")?.includes("immutable");
 
 // The new files, and the pages of offline.html. Everything has come before anything is written: when the network stops
-// on the way, the version already there goes on, with its own pages.
+// on the way, the version already there goes on, with its own pages. The fonts come after, and nothing waits for them: on
+// a weak network an answer may never come, and the app works without them. The next page asks for the one that is missing.
 async function install() {
-  const files = await caches.open("files"), missing = [];
-  for (const url of FILES) if (!lasts(await files.match(url))) missing.push(url);
+  const files = await caches.open("files");
+  await bring(files, FILES);
+  for (const font of FONTS) bring(files, [font]).catch(() => {});
+}
+async function bring(files, urls) {
+  const missing = [];
+  for (const url of urls) if (!lasts(await files.match(url))) missing.push(url);
   const answers = await Promise.all(missing.map(ask));
   if (!answers.every(({ ok }) => ok)) throw new Error("not all the files");
   for (const [n, url] of missing.entries()) await keep(files, url, answers[n]);

@@ -2,6 +2,7 @@
 
 import os
 import runpy
+import threading
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -21,6 +22,7 @@ with mock.patch.dict(
     ON_A_SERVER = runpy.run_path(config.settings.__file__)
 
 STYLE, SCRIPT = "book/style.css", "book/queue.js"
+FONTS = ["book/fonts/readex-pro-latin.woff2", "book/fonts/readex-pro-arabic.woff2"]
 
 
 class PhoneWithFiles(Phone):
@@ -100,6 +102,7 @@ class HashedNamesTest(PhoneWithFiles):
             path = environ["PATH_INFO"] + "?" + environ["QUERY_STRING"]
             cls.asked.append(path)
             if path in cls.broken:
+                cls.answering.wait()
                 start_response("503 Service Unavailable", [])
                 return []
             return cls.app(environ, start_response)
@@ -113,6 +116,9 @@ class HashedNamesTest(PhoneWithFiles):
         settings.enable()
         self.addCleanup(settings.disable)
         type(self).asked, type(self).broken = [], set()
+        type(self).answering = threading.Event()  # when unset, a broken file hangs
+        self.answering.set()
+        self.addCleanup(self.answering.set)
         self.release()
         super().setUp()
 
@@ -126,6 +132,24 @@ class HashedNamesTest(PhoneWithFiles):
             verbosity=0,
         )
         type(self).app = WSGIHandler()
+
+    def start_again(self, broken=()):
+        """A phone that never saw the app, but for the session, opens a page that queue.js does not keep."""
+        self.page.evaluate(
+            """async () => {
+              await (await navigator.serviceWorker.getRegistration()).unregister();
+              for (const name of await caches.keys()) await caches.delete(name);
+            }"""
+        )
+        self.broken.update(static(name) + "?" for name in broken)
+        self.open("/offline/")
+
+    def open(self, address):
+        """Without its fonts: a page that waits for them is not loaded yet, but it is there."""
+        self.page.goto(self.live_server_url + address, wait_until="domcontentloaded")
+
+    def kept(self, names):
+        return [name for name in names if self.in_the_phone(static(name), "")]
 
     def mark_the_files(self):
         """A mark on each copy: a file that is written again loses it."""
@@ -220,3 +244,55 @@ class HashedNamesTest(PhoneWithFiles):
         self.assertEqual(
             worker.evaluate("self.written"), [self.live_server_url + static(STYLE)]
         )
+
+    def test_the_service_worker_brings_the_fonts(self):
+        self.start_again()
+        self.wait_for(lambda: self.kept(FONTS) == FONTS, "sw.js keeps the fonts")
+
+    def test_one_page_without_the_service_worker_is_enough_to_have_the_fonts_offline(
+        self,
+    ):
+        self.page.evaluate(
+            "async (names) => { for (const name of names) await (await caches.open('files')).delete(name) }",
+            [static(name) for name in FONTS],
+        )
+        # Like the page of a first visit, a page that is loaded again in full has no service worker. The next one has.
+        with self.page.expect_navigation():
+            self.phone.new_cdp_session(self.page).send(
+                "Page.reload", {"ignoreCache": True}
+            )
+        self.assertFalse(
+            self.page.evaluate("Boolean(navigator.serviceWorker.controller)")
+        )
+        self.wait_for(lambda: self.kept(FONTS) == FONTS, "queue.js keeps the fonts")
+        self.cut_the_network()
+        self.page.goto(self.live_server_url)
+        self.assertTrue(
+            self.page.evaluate("document.fonts.check('1rem \"Readex Pro\"')")
+        )
+
+    def test_the_app_opens_offline_when_its_fonts_did_not_come(self):
+        for case, prepare in [
+            ("refused", self.answering.set),
+            ("hangs", self.answering.clear),
+        ]:
+            with self.subTest(case):
+                prepare()
+                self.start_again(broken=FONTS)
+                self.until("Boolean(navigator.serviceWorker.controller)")
+                self.open("/")
+                self.wait_for(
+                    lambda: self.in_the_phone("/", "Karim"), "the copy of the page"
+                )
+                self.cut_the_network()
+                self.open("/")
+                expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
+                self.expect_style("none")
+                self.assertEqual(self.kept([STYLE, SCRIPT, *FONTS]), [STYLE, SCRIPT])
+                self.bring_the_network_back()
+
+    def test_a_page_is_not_kept_without_its_style(self):
+        self.start_again(broken=[STYLE])
+        self.page.goto(self.live_server_url)
+        expect(self.page.locator("#offline")).to_be_visible()
+        self.assertFalse(self.in_the_phone("/", ""))
