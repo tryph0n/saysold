@@ -13,8 +13,9 @@ from django.utils import timezone, translation
 from django.utils.translation import pgettext
 
 from .amounts import show_amount, show_worth
-from .ledger import CURRENCIES, Account, make_book
-from .models import Customer, Entry
+from .ledger import CURRENCIES, Account
+from .models import Customer
+from .store import load_book
 
 # The language, its button, and the invisible mark that starts a line without any word, like "3/12: $90": such a line
 # goes to the side that the phone of the customer prefers, and in the middle of an Arabic text that is the wrong one.
@@ -141,7 +142,7 @@ def write_links(customer: Customer, account: Account) -> list[dict]:
 def send_box(customer_id) -> dict:
     """What book/send.html needs, with the sums of this moment."""
     customer = get_object_or_404(Customer, pk=customer_id)
-    accounts, _rate = make_book(list(Entry.objects.all()))
+    accounts, _rate = load_book()
     account = accounts.get(customer.pk) or NO_LINE
     return {
         "customer": customer,

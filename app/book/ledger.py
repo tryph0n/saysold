@@ -6,7 +6,7 @@ A rate is the number of LBP for 1 USD.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import cached_property
 from uuid import UUID
@@ -121,7 +121,10 @@ def live_lines(records: Iterable[Entry]) -> list[Line]:
 
 
 def follow_sales(lines: list[Line]) -> list[Line]:
-    """A return follows its sale: to another customer, or out of the notebook."""
+    """A return follows its sale: to another customer, or out of the notebook.
+
+    store.customer_of gives the same customer for one entry without calculating the book: change both together.
+    """
     by_root = {line.root: line for line in lines}
     for line in lines:
         if line.record.sale in by_root:
@@ -137,6 +140,16 @@ def turn(line: Line) -> tuple:
     # Money given back comes first: an advance goes back to the customer before it pays a sale of the same day.
     rank = {"refund": 0, "discount": 3}.get(record.kind, 1 if line.is_debt else 2)
     return record.day, rank, line.root
+
+
+def places_in_day(account: Account, day: date) -> list[UUID]:
+    """An id for each place that a new line can have among those of its day: before them all, and just after each one.
+
+    The id of a line is drawn when it is saved, so the page before that cannot know its place: see turn.
+    """
+    after = (line.root.int + 1 for line in account.lines if line.record.day == day)
+    # Nothing comes after the largest id: that place is then the first one again.
+    return [UUID(int=0), *(UUID(int=number % 2**128) for number in after)]
 
 
 def cover(debt: Sum, money: Sum) -> None:
@@ -163,6 +176,13 @@ def cover(debt: Sum, money: Sum) -> None:
 
 def same_currency_first(sums: Iterable[Sum], currency: str) -> list[Sum]:
     return sorted(sums, key=lambda one: one.currency != currency)
+
+
+def take_rates(lines: list[Line]) -> None:
+    """Write its rate on each line: its own, or else the last one typed before it, whoever it was typed for."""
+    rate = None
+    for line in sorted(lines, key=turn):
+        rate = line.rate = line.record.rate or rate
 
 
 def settle(lines: list[Line]) -> dict[str, int]:
@@ -213,14 +233,121 @@ def settle(lines: list[Line]) -> dict[str, int]:
     }
 
 
+def needs_rate(account: Account, currency: str) -> bool:
+    """Is a debt in the other currency still open? Only a rate can say what money in `currency` is worth there."""
+    return any(left and other != currency for other, left in account.owes.items())
+
+
+def return_needs_rate(account: Account, back: Entry) -> bool:
+    """Does only a rate say what a return is worth? `back` is not in the account: see without_line.
+
+    The rate has two uses:
+    - To compare the return with what was taken: the sale that it names, also when it is paid, or else the open debts.
+    - To settle. Goods are worth more than what is left on their sale, for example, and the rest goes to an older
+      debt in the other currency. `settle` says so itself, because it alone knows the order: a debt that is closed
+      today may be open on the day of the return. Without a rate of its own, the return would take the last one typed
+      before it, and its worth would change with what is typed for somebody else.
+
+    A return whose sale is cancelled needs none: it does not count.
+    """
+    if back.sale:
+        sale = line_of(account, back.sale)
+        if not sale:
+            return False
+        if sale.record.currency != back.currency:
+            return True
+    elif needs_rate(account, back.currency):
+        return True
+    # Any rate does: the question is if it is used, not what it gives.
+    line = Line(back, back.id, back.id, False, back.customer_id, rate=1)
+    settle([*(replace(other) for other in account.lines), line])
+    return line.rate_used is not None
+
+
+def worth_of_return(line: Line, currency: str, rate: int | None = None) -> int:
+    """What a return is worth in `currency`, at its own rate, or at `rate` when it has none.
+
+    Nothing when both are missing: nobody knows what it is worth.
+    """
+    record = line.record
+    if record.currency == currency:
+        return record.amount
+    rate = record.rate or rate
+    return convert(record.amount, record.currency, currency, rate) if rate else 0
+
+
+def most_to_bring_back(
+    account: Account, currency: str, sale: UUID | None = None, rate: int | None = None
+) -> tuple[int, str] | None:
+    """The most that a return in `currency` at `rate` can be worth, and the currency of this limit.
+
+    With a sale named: the value of that sale less its other returns, in the currency of the sale. Two returns at
+    two rates then add up to the sale, and the last one gets no false question. Each return in the other currency
+    counts at its own rate, and not at all without one: `rate` says nothing about the day it came back.
+
+    With no sale named: all the sales and old debts of the customer less all the returns, in `currency`. Those in
+    the other currency count at `rate`, and not at all without it. A return that has its own rate keeps it.
+
+    What is left to pay does not matter, because goods that were already paid may come back.
+
+    A return that is corrected must not be in the account: see without_line. One that needs a rate must have it: see
+    return_needs_rate.
+
+    Returns:
+        None when there is nothing to compare with: its sale is cancelled.
+    """
+    if sale:
+        line = line_of(account, sale)
+        if not line:
+            return None
+        took, currency = line.record.amount, line.record.currency
+    else:
+        took = sum(
+            convert(line.record.amount, line.record.currency, currency, rate)
+            for line in account.lines
+            if line.record.kind in (Entry.Kind.SALE, Entry.Kind.OLD)
+            and (rate or line.record.currency == currency)
+        )
+    back = sum(
+        worth_of_return(line, currency, None if sale else rate)
+        for line in account.lines
+        if line.record.kind == Entry.Kind.RETURN
+        and (not sale or line.record.sale == sale)
+    )
+    return took - back, currency
+
+
+def line_of(account: Account, root: UUID) -> Line | None:
+    """The line of an account that has this first version, or None when it does not count there."""
+    return next((line for line in account.lines if line.root == root), None)
+
+
+def without_line(
+    accounts: dict[UUID, Account], customer: UUID, last: UUID | None
+) -> Account:
+    """The account of a customer as the book gives it when one line was never written: the one that is corrected.
+
+    `last` is the last thing written about that line. It may be in the account of somebody else, and it still
+    counts: a later line of any customer may have taken its rate from it. So the rates are read again in the whole
+    book, and only this account is settled again. All of it is done on copies, because the book must stay as it is.
+    """
+    lines = follow_sales(
+        [
+            replace(line)
+            for account in accounts.values()
+            for line in account.lines
+            if line.last != last
+        ]
+    )
+    take_rates(lines)
+    own = [line for line in lines if line.customer == customer]
+    return Account(own, settle(own))
+
+
 def make_book(records: list[Entry]) -> tuple[dict[UUID, Account], int | None]:
     """The account of each customer, the most recently used first, and the last rate typed."""
     lines = follow_sales(sorted(live_lines(records), key=lambda line: line.record.day))
-    rate = None
-    for line in sorted(
-        lines, key=turn
-    ):  # without a rate of its own, a line takes the last one typed before it
-        rate = line.rate = line.record.rate or rate
+    take_rates(lines)
     last_rate = next(
         (line.record.rate for line in reversed(lines) if line.record.rate), None
     )

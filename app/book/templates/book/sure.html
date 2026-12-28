@@ -1,2 +1,2 @@
-{# "Yes, save" says yes to the questions of this page, by their words. With another sum or rate, others may come. #}
-{% for question in form.questions %}<input type="hidden" name="sure" value="{{ question }}">{% endfor %}
+{# "Yes, save" says yes to these questions, by their words, and to the ones that were answered before. With another sum or rate, others may come. #}
+{% for answer in form.answers %}<input type="hidden" name="sure" value="{{ answer }}">{% endfor %}

@@ -20,17 +20,19 @@ from django.utils.translation import gettext_lazy, ngettext
 from . import forms
 from .amounts import show_amount, show_worth
 from .export import write_xlsx
-from .ledger import CURRENCIES, live_lines, make_book
+from .ledger import CURRENCIES, live_lines
 from .models import Customer, Entry
 from .names import plain
+from .sign_in import SignInForm
 from .statement import NO_LINE, send_box, write_links
+from .store import customer_of, load_book, usual_currency
 
 FORMS = {
     "sale": forms.SaleForm,
     "old": forms.OldDebtForm,
     "return": forms.ReturnForm,
     "discount": forms.EntryForm,
-    "refund": forms.EntryForm,
+    "refund": forms.RefundForm,
 }
 CANCEL = {
     "sale": gettext_lazy("Cancel this sale"),
@@ -44,7 +46,7 @@ CANCEL = {
 
 class SignIn(LoginView):
     template_name = "book/login.html"
-    form_class = forms.SignInForm
+    form_class = SignInForm
 
 
 # What people see
@@ -53,7 +55,7 @@ class SignIn(LoginView):
 @login_required
 def owed(request):
     """The first screen. It holds every customer and one payment form: that works without network."""
-    accounts, last_rate = make_book(list(Entry.objects.all()))
+    accounts, last_rate = load_book()
     everyone = customers_with(accounts)
     wanted = request.GET.get(
         "q", ""
@@ -97,7 +99,7 @@ def customers_with(accounts):
 @login_required
 def customer(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
-    accounts, last_rate = make_book(list(Entry.objects.select_related("author")))
+    accounts, last_rate = load_book()
     account = accounts.get(pk) or NO_LINE
     return render(
         request,
@@ -152,12 +154,6 @@ def write_once(request, form):
     return sent_before(request) or (form.save() if form.is_valid() else None)
 
 
-def usual_currency(user):
-    """The one of the last sale of this person: somebody else may sell in the other one."""
-    last_sale = Entry.objects.filter(kind="sale", author=user).last()
-    return last_sale.currency if last_sale else "USD"
-
-
 @login_required
 def write_first(request, kind):
     """A sale or an old debt: the customer is chosen on the page, or is new."""
@@ -165,13 +161,13 @@ def write_first(request, kind):
         id=sent_id(request) or uuid4(),
         author=request.user,
         kind=kind,
-        currency=usual_currency(request.user),
+        currency=Entry.Currency.USD if request.POST else usual_currency(request.user),
     )
     last_rate = None
     if request.POST.get(
         "paid"
     ):  # long: before write_once(), and only for the few sales that need it
-        last_rate = make_book(list(Entry.objects.all()))[1]
+        last_rate = load_book()[1]
     form = FORMS[kind](
         request.POST or None,
         instance=entry,
@@ -180,7 +176,7 @@ def write_first(request, kind):
     )
     if form.is_bound and (entry := write_once(request, form)):
         return say(request, entry)
-    accounts, _rate = make_book(list(Entry.objects.all()))
+    accounts, _rate = load_book()
     context = {"form": form, "kind": kind, "customers": customers_with(accounts)}
     return render(
         request, "book/sell.html", context, status=422 if form.errors else 200
@@ -192,7 +188,7 @@ def pay(request):
     """A payment, from the first screen or from the page of a customer."""
     if request.method != "POST":  # the session had ended, and signing in leads here
         return redirect("owed")
-    accounts, last_rate = make_book(list(Entry.objects.all()))
+    accounts, last_rate = load_book()
     entry = Entry(id=sent_id(request) or uuid4(), author=request.user, kind="payment")
     form = forms.PaymentForm(
         request.POST, instance=entry, accounts=accounts, last_rate=last_rate
@@ -222,8 +218,8 @@ def write(request, pk, kind):
     customer = get_object_or_404(Customer, pk=pk)
     if kind not in ("return", "discount", "refund"):
         raise Http404
-    accounts, last_rate = make_book(list(Entry.objects.all()))
-    account = accounts.get(pk)
+    accounts, last_rate = load_book()
+    account = accounts.get(pk) or NO_LINE
     entry = Entry(
         id=sent_id(request) or uuid4(),
         author=request.user,
@@ -258,12 +254,16 @@ def correct(request, last):
     if not lines or was_changed(request, last):
         return done(request)
     line = lines[0]
-    _accounts, last_rate = make_book(list(Entry.objects.all()))
+    accounts, last_rate = load_book()
     entry = line.record.next_version(
         request.user, replaces=last, id=sent_id(request) or uuid4()
     )
     form = forms.CorrectionForm(
-        request.POST or None, instance=entry, last_rate=last_rate
+        request.POST or None,
+        instance=entry,
+        accounts=accounts,
+        root=line.root,
+        last_rate=last_rate,
     )
     if form.is_valid():
         with (
@@ -277,7 +277,7 @@ def correct(request, last):
         "book/entry.html",
         {
             "form": form,
-            "customer": line.record.customer,
+            "customer": customer_of(line.record),
             "last_rate": last_rate,
             "line": line,
             "kind": line.record.get_kind_display(),
@@ -421,7 +421,7 @@ def done(request, url="/"):
 def in_words(entry):
     """In the messages, isolates keep a name in Arabic and a sum from mixing."""
     return {
-        "name": f"\u2068{entry.customer}\u2069",
+        "name": f"\u2068{customer_of(entry)}\u2069",
         "amount": show_amount(entry.amount, entry.currency),
         "paid": show_amount(entry.paid, entry.paid_currency),
         "worth": show_worth(entry.amount, entry.currency, entry.rate)
@@ -443,6 +443,8 @@ def written(entry):
         text = _("Sale written: %(name)s, %(amount)s, %(paid)s paid now")
     elif entry.kind == "payment" and entry.rate:
         text = _("Payment written: %(name)s, %(amount)s, worth %(worth)s")
+    elif entry.kind == "return" and entry.rate:
+        text = _("Goods brought back: %(name)s, %(amount)s, worth %(worth)s")
     else:
         text = {
             "old": _("Old debt written: %(name)s, %(amount)s"),
@@ -516,11 +518,15 @@ def health(request):
 
 
 def offline(request):
-    """Kept in the phone by the service worker, one for each case. Without a user: no sum on it, and nothing to renew."""
+    """Kept in the phone by the service worker, one for each case, also after somebody has signed out.
+
+    Without a user: no sum on it, and nothing to renew. Without messages: they name a customer and a sum, and wait for
+    the next page that is shown.
+    """
     return render(
         request,
         "book/offline.html",
-        {"case": next(iter(request.GET), ""), "user": None},
+        {"case": next(iter(request.GET), ""), "user": None, "messages": []},
     )
 
 

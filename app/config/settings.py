@@ -4,6 +4,8 @@ import os
 import sys
 from pathlib import Path
 
+import phonenumbers
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("SAYSOLD_DEBUG", "0") == "1"
 
@@ -22,6 +24,17 @@ HOST = required("SAYSOLD_HOST", in_debug="localhost")
 DATA_DIR = Path(os.environ.get("SAYSOLD_DATA_DIR", BASE_DIR))
 SAYSOLD_NAME = os.environ.get("SAYSOLD_NAME", "saysold")
 SAYSOLD_COUNTRY_CODE = os.environ.get("SAYSOLD_COUNTRY_CODE", "961")
+# A local number is read in the country of this calling code. Without a country, each one would be refused.
+if not (
+    SAYSOLD_COUNTRY_CODE.isascii()
+    and SAYSOLD_COUNTRY_CODE.isdecimal()
+    and phonenumbers.region_code_for_country_code(int(SAYSOLD_COUNTRY_CODE))
+    not in (phonenumbers.UNKNOWN_REGION, "001")  # "001": a code of no country, like 800
+):
+    sys.exit(
+        f"saysold cannot start: SAYSOLD_COUNTRY_CODE is {SAYSOLD_COUNTRY_CODE!r}. "
+        "It must be the calling code of a country, digits only, for example 961."
+    )
 
 ALLOWED_HOSTS = [HOST, "localhost", "127.0.0.1"]
 CSRF_TRUSTED_ORIGINS = [f"https://{HOST}"]
@@ -42,12 +55,13 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Before the others: some of them answer by themselves (a missing slash, a wrong host).
+    "book.middleware.strict_headers",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-    "book.middleware.strict_headers",
 ]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -84,7 +98,8 @@ DATABASES = {
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        # The wrong passwords are counted here. With room for 300 only, tries on other names would push a count out.
+        # The wrong passwords are counted here, up to three counts for a try. With room for 300 only, tries on other names
+        # would push a count out. This memory is that of one process: a second gunicorn worker would double the limits.
         "OPTIONS": {"MAX_ENTRIES": 10_000},
     }
 }

@@ -8,7 +8,8 @@
   <p class="field tall"><label for="id_name">{% translate "Name" %}</label><input id="id_name" name="name" value="{{ form.name.value }}" maxlength="80" required autocomplete="off"></p>
   <p class="field tall"><label for="id_phone">{% translate "WhatsApp number" %}</label><input id="id_phone" type="tel" name="phone" value="{% if form.phone.value %}{% if not form.errors %}+{% endif %}{{ form.phone.value }}{% endif %}" autocomplete="off"></p>
   <p class="note">{% translate "For another country, start with + and its code." %}</p>
-  {% if form.questions %}{% include "book/sure.html" %}<button class="main">{% translate "Yes, save" %}</button>
+  {% include "book/sure.html" %}
+  {% if form.questions %}<button class="main">{% translate "Yes, save" %}</button>
   {% else %}<button class="main">{% translate "Save" %}</button>{% endif %}
 </form>
 {% endblock %}

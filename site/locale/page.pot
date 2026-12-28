@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: saysold public page 1\n"
 "Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
-"POT-Creation-Date: 2026-12-26 20:20+0000\n"
+"POT-Creation-Date: 2026-12-28 10:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Machine translation, no fluent reader yet\n"
 "Language-Team: none\n"
@@ -470,7 +470,7 @@ msgstr ""
 #: page.html:272
 msgid ""
 "Arabic, sales on credit, sizes and colours, import costs shared over the products, and a link to "
-"Claude. You pay after a trial. Take it if you want a full business program."
+"an AI assistant. You pay after a trial. Take it if you want a full business program."
 msgstr ""
 
 #: page.html:276
@@ -533,7 +533,7 @@ msgstr ""
 #: page.html:294
 msgid ""
 "Maybe, much later: you say the sale, and you still record it with one tap. What you say would "
-"then go through Claude, made by Anthropic."
+"then go through an outside AI service."
 msgstr ""
 
 #: page.html:300

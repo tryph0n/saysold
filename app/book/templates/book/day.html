@@ -1,0 +1,5 @@
+{% load i18n %}{# The day that the phone sent, on a page that comes back. Shown, to be changed, when it is refused or asked about. #}
+{% if form.is_bound %}
+{% if form.day.errors %}{% translate "Date" as label %}{% include "book/date.html" %}
+{% else %}<input type="hidden" name="day" value="{{ form.day.value|default_if_none:''|stringformat:'s' }}">{% endif %}
+{% endif %}

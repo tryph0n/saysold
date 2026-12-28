@@ -3,12 +3,13 @@
 import os
 import time
 from datetime import datetime, timedelta
-from unittest import SkipTest
+from unittest import SkipTest, mock
 from urllib.parse import quote, unquote
 
 from django.contrib.auth.models import User
 from django.contrib.sessions.models import Session
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.core.signals import request_finished, request_started
 from django.test import override_settings, tag
 from django.utils import timezone
 
@@ -35,7 +36,9 @@ ON_CI = bool(os.environ.get("CI"))
 @override_settings(
     SAYSOLD_NAME="saysold", SAYSOLD_COUNTRY_CODE="961", TIME_ZONE="Asia/Beirut"
 )  # whatever this computer is set for
-class OfflineTest(StaticLiveServerTestCase):
+class Phone(StaticLiveServerTestCase):
+    """A phone with a browser, where Rana has signed in."""
+
     @classmethod
     def setUpClass(cls):
         if not sync_playwright:
@@ -50,6 +53,11 @@ class OfflineTest(StaticLiveServerTestCase):
             "true"  # Playwright runs an event loop, and Django is prudent
         )
         super().setUpClass()
+        cls.under_way = []  # one item for each answer that the server is making
+        request_started.connect(cls.answer_begins)
+        cls.addClassCleanup(request_started.disconnect, cls.answer_begins)
+        request_finished.connect(cls.answer_ends)
+        cls.addClassCleanup(request_finished.disconnect, cls.answer_ends)
         playwright = sync_playwright().start()
         cls.addClassCleanup(playwright.stop)
         try:
@@ -61,7 +69,9 @@ class OfflineTest(StaticLiveServerTestCase):
                 "The browser is not installed: uv run playwright install chromium"
             ) from error
         cls.addClassCleanup(cls.browser.close)
-        expect.set_options(timeout=15_000)  # a busy machine is slow, not wrong
+        # The queue gives a request up after 20 seconds, and the next entries wait behind it. Now and then the browser
+        # leaves a request with no answer when the network comes back while it is sent.
+        expect.set_options(timeout=30_000)
 
     def setUp(self):
         User.objects.create_user("Rana", password="cotton-and-linen")
@@ -69,21 +79,42 @@ class OfflineTest(StaticLiveServerTestCase):
         self.phone = self.browser.new_context(
             viewport={"width": 375, "height": 667}, has_touch=True
         )
+        self.addCleanup(self.let_the_server_finish)
         self.addCleanup(self.phone.close)
         self.page = self.phone.new_page()
         self.accept = lambda dialog: dialog.accept()
         self.page.on("dialog", self.accept)
         self.page.goto(self.live_server_url)
+        # Sign in only now: when the service worker becomes active while a page is on its way, clients.claim() passes over
+        # this page, and it stays without a controller. For a person this changes nothing: the next page has one.
+        self.until(
+            "async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'"
+        )
         self.page.get_by_label("Your name").fill("Rana")
         self.page.get_by_label("Password").fill("cotton-and-linen")
         self.page.get_by_role("button", name="Sign in").click()
         expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
-        # Until the phone holds its two pages, and the service worker that shows them.
+        self.until("Boolean(navigator.serviceWorker.controller)")
         self.until(
-            "async () => navigator.serviceWorker.controller && (await (await caches.open('pages')).keys()).length === 2"
+            "async () => (await (await caches.open('pages')).keys()).length === 2"
         )
         self.waiting = self.page.locator("#waiting li")
         self.said = self.page.locator("#said .said")
+
+    @classmethod
+    def answer_begins(cls, **_):
+        cls.under_way.append(None)
+
+    @classmethod
+    def answer_ends(cls, **_):
+        cls.under_way.pop()
+
+    def let_the_server_finish(self):
+        """The database is emptied after each test: a page still being made would find entries without their customer."""
+        give_up = time.monotonic() + 30
+        while self.under_way:
+            self.assertLess(time.monotonic(), give_up, "The server still answers")
+            time.sleep(0.01)
 
     def wait_for(self, done, what):
         """Wait until done() is true, and fail after 30 seconds instead of hanging."""
@@ -187,6 +218,8 @@ class OfflineTest(StaticLiveServerTestCase):
             "[...document.querySelectorAll('[data-name]')].filter((row) => !row.hidden).map((row) => row.dataset.name)"
         )
 
+
+class OfflineTest(Phone):
     def test_a_sale_without_network_arrives_once_when_the_network_is_back(self):
         self.cut_the_network()
         self.sell("180")
@@ -448,6 +481,39 @@ class OfflineTest(StaticLiveServerTestCase):
         expect(self.said).to_contain_text("$1,500, on credit")
         self.assertEqual(Entry.objects.get().day, written)
 
+    def test_an_entry_from_a_phone_ahead_of_the_server_is_corrected_in_a_date_field(
+        self,
+    ):
+        today = timezone.localdate()
+        self.page.clock.install(
+            time=datetime.combine(
+                today + timedelta(days=5), datetime.min.time()
+            ).replace(hour=12)
+        )
+        self.cut_the_network()
+        self.sell("150")
+        expect(self.waiting).to_have_count(1)
+        self.page.clock.set_system_time(datetime.now())
+        self.bring_the_network_back()
+        self.page.evaluate("dispatchEvent(new Event('online'))")
+        expect(self.waiting).to_contain_text("Check the date")
+        self.page.get_by_role("button", name="Correct it").tap()
+        expect(self.page.get_by_label("Date", exact=True)).to_have_value(
+            str(today + timedelta(days=5))
+        )
+        date = self.page.get_by_label("Date", exact=True)
+        date.fill("")  # queue.js would put the first day back: the page must not let it
+        self.page.get_by_role("button", name="On credit").tap()
+        expect(date).to_be_visible()
+        self.assertTrue(
+            self.page.evaluate("document.forms[0].day.validity.valueMissing")
+        )
+        self.assertFalse(Entry.objects.exists())
+        date.fill(str(today))
+        self.page.get_by_role("button", name="On credit").tap()
+        expect(self.said).to_contain_text("$150, on credit")
+        self.assertEqual(Entry.objects.get().day, today)
+
     def test_a_question_hours_later_keeps_everything_and_is_answered_for_one_entry_only(
         self,
     ):
@@ -475,6 +541,8 @@ class OfflineTest(StaticLiveServerTestCase):
             "#waiting .refused",
             has_text="LBP\u00a0895,000 at 89,500 is worth $10. Right?",
         )
+        # With two questions the bottom bar is full: they move up when "No network" goes away, and a tap can miss.
+        expect(self.page.locator("#offline")).to_be_hidden()
         question.get_by_role("button", name="Correct it").tap()
         expect(self.page.get_by_label("Sum")).to_have_value("895,000")
         expect(self.page.locator("[name=currency][value=LBP]")).to_be_checked()
@@ -730,6 +798,46 @@ class OfflineTest(StaticLiveServerTestCase):
             expect(
                 self.page.get_by_label("$1 in LBP today")
             ).to_be_hidden()  # no rate: the same currency
+
+    def test_a_return_shows_the_rate_for_a_sale_in_the_other_currency_or_another_customer(
+        self,
+    ):
+        samir = Customer.objects.create(name="Samir", phone="9613000002")
+        sale = Entry.objects.create(
+            kind="sale",
+            customer=self.karim,
+            amount=20000,
+            paid=20000,
+            day="2026-01-01",
+        )
+        rate = self.page.get_by_label("$1 in LBP today")
+        self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
+        self.page.locator(".sum label", has_text="LBP").tap()
+        expect(rate).to_be_hidden()  # no sale named, and nothing is owed
+        self.page.get_by_label("From which sale?").select_option(str(sale.id))
+        expect(rate).to_be_visible()
+        self.page.locator(".sum label", has_text="$").tap()
+        expect(rate).to_be_hidden()
+
+        back = Entry.objects.create(
+            kind="return", customer=self.karim, amount=5000, day="2026-01-02"
+        )
+        self.page.goto(f"{self.live_server_url}/line/{back.id}/")
+        expect(rate).to_be_hidden()
+        self.page.get_by_label("Customer").select_option(str(samir.pk))
+        expect(rate).to_be_visible()  # what Samir owes is not on this page
+
+        Entry.objects.create(
+            kind="old",
+            customer=self.karim,
+            amount=8950000,
+            currency="LBP",
+            day="2026-01-01",
+        )
+        self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
+        self.page.get_by_label("From which sale?").select_option(str(sale.id))
+        self.page.locator(".sum label", has_text="$").tap()
+        expect(rate).to_be_visible()  # the sale is paid: the goods lower the debt
 
     # What the phone shows, compared with what the server knows.
 
@@ -1750,6 +1858,18 @@ class OfflineTest(StaticLiveServerTestCase):
         self.page.reload()
         expect(self.page.locator(".totals")).to_be_visible()
         expect(self.page.get_by_text("No network. Sums from")).to_be_visible()
+
+    def test_back_does_not_show_a_page_that_an_earlier_version_left_in_the_browser(
+        self,
+    ):
+        self.debt("Karim", 5000)
+        with mock.patch("book.middleware.NOT_KEPT", "private, no-cache"):  # as before
+            self.page.goto(self.live_server_url + self.karim.get_absolute_url())
+            self.until("async () => Boolean(await caches.match(location.pathname))")
+            self.page.goto(self.live_server_url)
+        self.debt("Karim", 2000)  # on another phone
+        # What came with the page itself: queue.js corrects the sums on the screen a moment later.
+        self.assertIn("$70", self.page.go_back().text())
 
     def test_signing_out_without_network_does_not_empty_the_phone(self):
         self.cut_the_network()

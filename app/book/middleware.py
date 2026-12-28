@@ -7,13 +7,22 @@ POLICY = (
 )
 
 
+# For an answer that says nothing about it. "no-cache" would let the browser keep the accounts (RFC 9111, 5.2.2.4).
+NOT_KEPT = "private, no-store"
+
+
 def strict_headers(get_response):
-    """Nothing from outside may run in the pages, and no page stays in the browser's own cache."""
+    """Nothing from outside may run in the pages, and the browser's own cache keeps no answer of the app.
+
+    The app itself keeps copies of its pages in the phone, for use without network: queue.js writes them in the
+    Cache API, which is not that cache, and deletes them when somebody signs out. Only the pages of offline.html stay
+    there, written by sw.js: they hold nothing of the accounts.
+    """
 
     def middleware(request):
         response = get_response(request)
         response.headers["Content-Security-Policy"] = POLICY
-        response.headers.setdefault("Cache-Control", "private, no-cache")
+        response.headers.setdefault("Cache-Control", NOT_KEPT)
         return response
 
     return middleware

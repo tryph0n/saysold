@@ -4,6 +4,7 @@ import re
 import unicodedata
 from datetime import date
 
+import phonenumbers
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
@@ -92,15 +93,34 @@ def show_day(day: date) -> str:
 
 
 def read_phone(text: str, country_code: str) -> str:
-    """The international number without +, as WhatsApp wants it: 03 123 456 gives 9613123456."""
+    """The international number without +, as WhatsApp wants it: 03 123 456 gives 9613123456.
+
+    The rule for a zero in front, or one in brackets, differs by country, so the library of
+    numbering plans reads the number, and a number without a country code belongs to
+    `country_code`. A number is complete when its length is possible in its country, with its area
+    code: a length that works only inside one area is refused, and a range that is too new for the
+    library is not.
+
+    Raises:
+        ValueError: The text is not a complete number. An empty text gives an empty number.
+    """
     text = without_marks(text).strip()
-    digits = "".join(str(int(c)) for c in text if c.isdecimal())
-    if digits.startswith("00"):
-        return digits[2:]
+    if not text:
+        return ""
+    if text.startswith("00"):  # the way out of a country is not 00 in every country
+        text = "+" + text[2:]
+    try:
+        number = phonenumbers.parse(
+            text, phonenumbers.region_code_for_country_code(int(country_code))
+        )
+    except phonenumbers.NumberParseException as error:
+        raise ValueError(text) from error
+    # Not is_possible_number: it also accepts a length that works only inside one area (+963 1234567).
     if (
-        not digits
-        or text.startswith("+")
-        or (digits.startswith(country_code) and len(digits) > 9)
+        phonenumbers.is_possible_number_with_reason(number)
+        != phonenumbers.ValidationResult.IS_POSSIBLE
     ):
-        return digits
-    return country_code + digits.removeprefix("0")
+        raise ValueError(text)
+    return phonenumbers.format_number(
+        number, phonenumbers.PhoneNumberFormat.E164
+    ).removeprefix("+")
