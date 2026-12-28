@@ -188,8 +188,13 @@ class Phone(StaticLiveServerTestCase):
 
     def open_a_new_copy(self):
         """Open the first screen as the server has it now: the first time renews the copy, the second time shows it."""
-        with self.page.expect_response("**/sell/"):
-            self.page.goto(self.live_server_url)
+        written = 'caches.match(\'/sell/\').then((copy) => copy?.text()).then((page) => page?.match(/data-written="[^"]+"/)[0])'
+        before = self.page.evaluate(written)
+        self.page.goto(self.live_server_url)
+        # The copy and not only the answer: to leave the page in between loses it.
+        self.wait_for(
+            lambda: self.page.evaluate(written) != before, "the copies are renewed"
+        )
         self.page.goto(self.live_server_url)
         expect(self.page.locator("#age")).to_be_hidden()
 
