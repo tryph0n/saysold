@@ -18,6 +18,9 @@ def strict_headers(get_response):
 
 
 def business(request):
-    """For the templates: the name shown at the top, and the clock. Not {% now %}: it reads the clock by itself, and a test
-    that replaces timezone.now() would pass on one day only."""
+    """For the templates: the name shown at the top, and the clock.
+
+    Not {% now %}: it reads the clock by itself, and a test
+    that replaces timezone.now() would pass on one day only.
+    """
     return {"business": settings.SAYSOLD_NAME, "now": timezone.localtime(), "today": timezone.localdate()}

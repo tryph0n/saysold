@@ -90,7 +90,7 @@ def translations(language, pot):
 
 
 def reader(catalog):
-    """gettext and pgettext for one catalog. No text, or a fuzzy one: the English source."""
+    """Gettext and pgettext for one catalog. No text, or a fuzzy one: the English source."""
     def pgettext(context, text):
         if not catalog:
             return text
@@ -120,7 +120,7 @@ def main():
                           extensions=["jinja2.ext.i18n"], trim_blocks=True, lstrip_blocks=True)
         env.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "sort_keys": False}
         gettext, pgettext = reader(catalog)
-        env.install_gettext_callables(gettext, lambda one, many, n: gettext(one if n == 1 else many),
+        env.install_gettext_callables(gettext, lambda one, many, n: gettext(one if n == 1 else many),  # noqa: B023 - renders in this turn
                                       newstyle=True, pgettext=pgettext)
         env.filters.update(usd=usd, ltr=ltr)
         html = env.get_template("page.html").render(

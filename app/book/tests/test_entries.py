@@ -32,7 +32,6 @@ from book.views import EXPORTING
 
 from .names import DIFFERENT, SAME
 
-
 # Every test here lives on this day. It is not the one of the real clock, so a page that reads the real clock fails at once,
 # and not one night, when a server runs these tests before an update.
 NOW = datetime(2030, 6, 15, 9, 0, tzinfo=UTC)
@@ -405,8 +404,12 @@ class EntriesTest(TestCase):
 
     def test_every_sum_of_every_form_is_read_in_its_own_currency(self):
         """Cents for dollars, whole pounds for pounds: a sum read in the other one is a hundred times wrong."""
-        write = lambda kind: lambda **data: self.client.post(reverse("write", args=[self.karim.pk, kind]), data)
-        old = lambda **data: self.client.post(reverse("old"), data | {"customer": self.karim.pk, "day": "2026-01-01"})
+        def write(kind):
+            return lambda **data: self.client.post(reverse("write", args=[self.karim.pk, kind]), data)
+
+        def old(**data):
+            return self.client.post(reverse("old"), data | {"customer": self.karim.pk, "day": "2026-01-01"})
+
         sums = {"USD": ("1,600.50", 160050), "LBP": ("16,000,000", 16000000)}
         parts = {"USD": ("500.50", 50050), "LBP": ("5,000,000", 5000000)}
         for currency, (typed, amount) in sums.items():
@@ -707,7 +710,7 @@ class EntriesTest(TestCase):
         """The rows of a sheet: for each one, the name of the column and the cell."""
         book = load_workbook(io.BytesIO(self.client.get("/export/").getvalue()))
         header, *rows = book[sheet].iter_rows()
-        return [{title.value: cell for title, cell in zip(header, row)} for row in rows]
+        return [{title.value: cell for title, cell in zip(header, row, strict=True)} for row in rows]
 
     def test_the_export_holds_real_numbers_and_real_dates(self):
         """A text that looks like a number is left out of a total, and nothing says so."""

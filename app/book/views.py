@@ -85,8 +85,11 @@ def customer(request, pk):
 
 @login_required
 def statement(request, pk):
-    """The WhatsApp links of one customer. queue.js asks for them when his row opens: with the three texts of a thousand
-    customers in it, the first screen would weigh megabytes, and its copy would send old sums."""
+    """The WhatsApp links of one customer.
+
+    queue.js asks for them when his row opens: with the three texts of a thousand
+    customers in it, the first screen would weigh megabytes, and its copy would send old sums.
+    """
     return render(request, "book/send.html", send_box(pk))
 
 

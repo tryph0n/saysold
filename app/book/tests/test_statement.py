@@ -52,7 +52,7 @@ class StatementTest(SimpleTestCase):
     def assertReads(self, arabic, latin, english):
         """Without the invisible marks. They have their own test."""
         read = {language: without_marks(text).replace("\u00a0", " ") for language, text in self.texts().items()}
-        for language, expected in zip(WRITINGS, (arabic, latin, english)):
+        for language, expected in zip(WRITINGS, (arabic, latin, english), strict=True):
             self.assertEqual(read[language], expected)
 
     def test_a_part_was_paid_today(self):
@@ -98,14 +98,14 @@ class StatementTest(SimpleTestCase):
         self.write("payment", 2000, on=day(12, 20))
         self.write("refund", 5000)
         self.write("sale", 1000)
-        for language, line in zip(WRITINGS, ("26/12: $30 (من $50) (أعدناه لك)", "26/12: $30 (men $50) (rajja3nelak yeh)", "26/12: $30 (of $50) (given back to you)")):
+        for language, line in zip(WRITINGS, ("26/12: $30 (من $50) (أعدناه لك)", "26/12: $30 (men $50) (rajja3nelak yeh)", "26/12: $30 (of $50) (given back to you)"), strict=True):
             read = without_marks(self.texts()[language])
             self.assertIn(f"\n{line}\n26/12: $10\n", read)  # and the sale has nothing beside it
 
     def test_what_is_paid_with_a_sale_beyond_this_sale_is_money_received(self):
         self.write("sale", 10000, on=day(12, 17))
         self.write("sale", 5000, paid=8000)
-        for language, line in zip(WRITINGS, ("وصلنا اليوم: $30 (زيادة عن البيع)", "Wasalna lyom: $30 (ziyede 3an el be3a)", "Received today: $30 (on top of the sale)")):
+        for language, line in zip(WRITINGS, ("وصلنا اليوم: $30 (زيادة عن البيع)", "Wasalna lyom: $30 (ziyede 3an el be3a)", "Received today: $30 (on top of the sale)"), strict=True):
             self.assertIn(f"\n\n{line}\n\n", without_marks(self.texts()[language]))
         self.assertIn("\n17/12: $70 (of $100)\nTotal: $70\n", without_marks(self.texts()["en"]))
         self.write("payment", 1000)  # another money of the same day has its own line
@@ -140,7 +140,7 @@ class StatementTest(SimpleTestCase):
     def test_the_oldest_ten_then_how_many_more(self):
         for number in range(1, 14):
             self.write("sale", number * 100, on=day(10, number))
-        for language, more in zip(WRITINGS, ("و3 غيرها", "w 3 ba3d", "and 3 more")):
+        for language, more in zip(WRITINGS, ("و3 غيرها", "w 3 ba3d", "and 3 more"), strict=True):
             lines = without_marks(self.texts()[language]).split("\n")
             self.assertEqual(lines[4:14], [f"{number}/10: ${number}" for number in range(1, 11)])
             self.assertEqual((lines[14], lines[15].split(": ")[1]), (more, "$91"))
@@ -208,7 +208,11 @@ class StatementTest(SimpleTestCase):
 
                     def sums(pattern):
                         """What the text says at this place, read again as numbers."""
-                        found = re.findall(pattern.replace("SUM", r"(\$|LBP\u00a0)([\d,.]+)"), text, re.M)
+                        found = re.findall(
+                            pattern.replace("SUM", r"(\$|LBP\u00a0)([\d,.]+)"),
+                            text,  # noqa: B023 - called inside this turn
+                            re.M,
+                        )
                         currencies = {"$": "USD", "LBP\u00a0": "LBP"}
                         return [(currencies[sign], read_amount(typed, currencies[sign])) for sign, typed in found]
 
@@ -240,8 +244,11 @@ class StatementTest(SimpleTestCase):
 
 
 class WordingTest(SimpleTestCase):
-    """A sentence without a translation would leave in English, or in Arabic letters among the Latin ones: gettext reads
-    `ar` when `ar_Latn` has nothing. So this reads each catalogue, and not only what Django makes of it."""
+    """A sentence without a translation would leave in English, or in Arabic letters among the Latin ones.
+
+    gettext reads
+    `ar` when `ar_Latn` has nothing. So this reads each catalogue, and not only what Django makes of it.
+    """
     in_the_code = set(re.findall(r'pgettext\("statement", "(.+?)"\)', open(statement.__file__, encoding="utf-8").read()))
 
     def catalogue(self, locale):

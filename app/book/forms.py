@@ -10,11 +10,18 @@ from django.core.cache import cache
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .amounts import plain_amount, read_amount, read_phone, show_amount, show_day, show_worth, without_marks
+from .amounts import (
+    plain_amount,
+    read_amount,
+    read_phone,
+    show_amount,
+    show_day,
+    show_worth,
+    without_marks,
+)
 from .ledger import convert
 from .models import Customer, Entry
 from .names import plain
-
 
 # Under LBP 100,000, about one dollar, a sum was meant in dollars: nobody sells clothes to a shop for less. Over
 # $100,000 it was meant in pounds. A question too many costs one tap, a missing one costs a debt.
@@ -35,8 +42,11 @@ def tidy(name):
 
 
 def customers_called(name):
-    """Who has this name already, however it is written. First the one who has it letter for letter: a book may hold
-    both Elie and Élie, from before this rule."""
+    """Who has this name already, however it is written.
+
+    First the one who has it letter for letter: a book may hold
+    both Elie and Élie, from before this rule.
+    """
     same = [customer for customer in Customer.objects.all() if plain(customer.name) == plain(name)]
     return sorted(same, key=lambda customer: customer.name != name)
 
@@ -63,8 +73,11 @@ class SignInForm(AuthenticationForm):
 
 
 class SecondLook:
-    """The form comes back with a question instead of being saved. The checks that follow go on with what the page will
-    show, so that one page says it all."""
+    """The form comes back with a question instead of being saved.
+
+    The checks that follow go on with what the page will
+    show, so that one page says it all.
+    """
 
     @cached_property
     def questions(self):

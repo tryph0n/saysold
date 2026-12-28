@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the Arabic of a .po file with free tools. Usage: python3 check_ar.py path/to/ar/file.po
+"""Check the Arabic of a .po file with free tools. Usage: python3 check_ar.py path/to/ar/file.po.
 
 1. msgfmt (gettext): broken file, lost placeholders such as %(name)s.
 2. Gaps: strings that are missing or still marked fuzzy.

@@ -24,3 +24,20 @@ dev = [
 [tool.uv]
 package = false
 default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 88
+extend-include = ["deploy/saysold"]
+extend-exclude = ["app/book/migrations/0001_initial.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "D"]
+ignore = [
+    # The formatter wraps code but not comments or strings.
+    "E501",
+    # A docstring on each public object would often repeat its name.
+    "D1",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

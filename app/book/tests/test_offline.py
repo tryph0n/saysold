@@ -6,8 +6,8 @@ from unittest import SkipTest
 from urllib.parse import quote, unquote
 
 from django.contrib.auth.models import User
-from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.contrib.sessions.models import Session
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings
 from django.utils import timezone
 
@@ -149,7 +149,14 @@ class OfflineTest(StaticLiveServerTestCase):
         }
         for name, answer in answers.items():
             with self.subTest(name):
-                self.page.route("**/sell/", lambda route: route.fulfill(**answer) if route.request.method == "POST" else route.fallback())
+                self.page.route(
+                    "**/sell/",
+                    lambda route: (
+                        route.fulfill(**answer)  # noqa: B023 - runs inside this turn
+                        if route.request.method == "POST"
+                        else route.fallback()
+                    ),
+                )
                 self.sell("180")
                 expect(self.waiting).to_contain_text("Not sent yet. It will try again.")
                 self.assertEqual(self.owes(), 0)
@@ -530,7 +537,7 @@ class OfflineTest(StaticLiveServerTestCase):
 
     def test_the_payment_form_takes_the_currency_of_each_customer(self):
         self.two_customers()
-        for customer, currency in zip(Customer.objects.all(), ["LBP", "USD"]):  # Karim, then Samir
+        for customer, currency in zip(Customer.objects.all(), ["LBP", "USD"], strict=True):  # Karim, then Samir
             Entry.objects.create(kind="old", customer=customer, amount=8950000, currency=currency, day="2026-01-01")
         self.page.goto(self.live_server_url)
         self.until("document.querySelectorAll('[data-name]:not([hidden])').length === 2")
@@ -663,8 +670,11 @@ class OfflineTest(StaticLiveServerTestCase):
         expect(self.page.locator(f"{inside} .send a:visible")).to_have_count(0)
 
     def watch(self):
-        """From now on, note at each frame the statements that a finger could send: their total, the sum shown on the row, and
-        a star when the page says that its sums are old."""
+        """From now on, note at each frame the statements that a finger could send.
+
+        Their total, the sum shown on the row, and
+        a star when the page says that its sums are old.
+        """
         self.page.evaluate(r"""() => {
             window.sendable = [];
             const look = () => {
@@ -1045,7 +1055,7 @@ class OfflineTest(StaticLiveServerTestCase):
         for phone, link in [("9613123456", "English"), ("", "Add WhatsApp number")]:
             Customer.objects.update(phone=phone)
             held = []
-            self.page.route("**/statement/", lambda route: held.append(route))
+            self.page.route("**/statement/", lambda route: held.append(route))  # noqa: B023 - used in this turn only
             self.page.set_viewport_size({"width": 320, "height": 568})
             for size in ["100%", "200%"]:
                 with self.subTest(link, size=size):
