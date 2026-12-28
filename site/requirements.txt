@@ -1,6 +1,0 @@
-# To build the page
-Babel==2.18.0
-Jinja2==3.1.6
-MarkupSafe==3.0.3
-# Only for check_ar.py
-polib==1.2.0

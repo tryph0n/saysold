@@ -1,4 +1,4 @@
-"""The phone without network, in a real browser. See requirements-dev.txt."""
+"""The phone without network, in a real browser. See the README."""
 import os
 import time
 from datetime import datetime, timedelta
@@ -29,7 +29,7 @@ class OfflineTest(StaticLiveServerTestCase):
     @classmethod
     def setUpClass(cls):
         if not sync_playwright:
-            raise SkipTest("Playwright is not installed: pip install -r requirements-dev.txt, then playwright install chromium")
+            raise SkipTest("Playwright is not installed: uv sync, then uv run playwright install chromium")
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"  # Playwright runs an event loop, and Django is prudent
         super().setUpClass()
         playwright = sync_playwright().start()

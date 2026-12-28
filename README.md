@@ -18,23 +18,34 @@ Each business has its own address, its own SQLite file and its own Linux user on
 
 ## Try it
 
+You need [uv](https://docs.astral.sh/uv/) and Python 3.12 or later. One `pyproject.toml` and one `uv.lock` at the root hold every version.
+
 ```
-cd app && python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+uv sync
 export SAYSOLD_DEBUG=1
-python manage.py migrate && python manage.py demo && python manage.py add_person karim
-python manage.py runserver
+cd app
+uv run python manage.py migrate && uv run python manage.py demo && uv run python manage.py add_person karim
+uv run python manage.py runserver
 ```
 
 Then open http://localhost:8000. The rest is in [GUIDE.md](GUIDE.md).
 
+`uv sync` installs the app, the public page build, the browser tests and ruff. A server needs only the app: `uv sync --frozen --no-dev`.
+
+## Check
+
+```
+uv run ruff check
+uv run ruff format --check
+cd app && uv run python manage.py test            # the browser tests need: uv run playwright install chromium
+```
+
 ## Rebuild the public page
 
 ```
-python3 -m venv .venv
-.venv/bin/pip install -r site/requirements.txt
-.venv/bin/python site/build.py
-python3 -m http.server 8000 -d docs
+uv sync
+uv run python site/build.py
+uv run python -m http.server 8000 -d docs
 ```
 
 The build lists every text without a translation: it then shows in English. English is the source, Arabic is online as a draft. To add a language, add one line to `PAGES` in `site/build.py` with `"draft": True`, run the build, translate the `page.po` it writes, run the build again.
