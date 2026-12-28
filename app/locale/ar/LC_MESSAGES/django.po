@@ -111,19 +111,16 @@ msgstr ""
 msgid "Paid now: %(typed)s is worth almost nothing. Right?"
 msgstr ""
 
-#: book/forms.py:269
+#: book/forms.py:498
 #, python-format
-msgid "Paid now: %(typed)s is more than the sale. Is it %(other)s?"
+msgid ""
+"The part paid now was typed as %(typed)s. Write it in %(currency)s, the "
+"currency of this sale."
 msgstr ""
 
-#: book/forms.py:271
+#: book/forms.py:523
 #, python-format
-msgid "Paid now: %(typed)s is a lot of money. Is it %(other)s?"
-msgstr ""
-
-#: book/forms.py:273
-#, python-format
-msgid "Paid now: %(typed)s is worth almost nothing. Is it %(other)s?"
+msgid "Paid now: %(typed)s is a lot of money. Right?"
 msgstr ""
 
 #: book/forms.py:279
@@ -189,6 +186,11 @@ msgstr ""
 #: book/forms.py:387
 #, python-format
 msgid "The total has changed. Was %(paid)s really paid?"
+msgstr ""
+
+#: book/forms.py:799
+#, python-format
+msgid "The part paid was %(old)s. Is it now %(new)s?"
 msgstr ""
 
 #: book/forms.py:409

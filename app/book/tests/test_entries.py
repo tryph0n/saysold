@@ -647,82 +647,176 @@ class EntriesTest(TestCase):
                     Entry.objects.all().delete()
 
     def paid_now(self, page):
-        """Tap "Yes, save" on a question, and read what was written: sum, paid now, rate."""
+        """Tap "Yes, save" on a question, and read what was written: the sum, and what was paid now."""
         self.assertEqual(
             self.answer(page).status_code, 302
         )  # one question page for one entry, never two
         entry = Entry.objects.last()
-        return (
-            (entry.amount, entry.currency),
-            (entry.paid, entry.paid_currency),
-            entry.rate,
-        )
-
-    def test_a_part_paid_now_in_the_wrong_currency_is_questioned(self):
-        Entry.objects.create(
-            kind="payment", customer=self.karim, amount=1, rate=89500, day="2026-01-01"
-        )
-        page = self.sell("180", paid="500,000")
-        self.assertContains(
-            page,
-            "Paid now: $500,000 is more than the sale. Is it LBP\u00a0500,000?",
-            status_code=422,
-        )
-        self.assertEqual(
-            PageForm(page).fields["rate"], "89,500"
-        )  # in sight, before "Yes, save"
-        self.assertEqual(self.paid_now(page), ((18000, "USD"), (500000, "LBP"), 89500))
-        Entry.objects.all().delete()
-        page = self.sell("8,950,000", currency="LBP", paid="50")
-        self.assertContains(
-            page,
-            "Paid now: LBP\u00a050 is worth almost nothing. Is it $50?",
-            status_code=422,
-        )
-        page = self.answer(page, rate="89,500")  # the first rate of this notebook
-        self.assertContains(
-            page, "$50 at 89,500 is worth LBP\u00a04,475,000. Right?", status_code=422
-        )
-        self.assertEqual(self.paid_now(page), ((8950000, "LBP"), (5000, "USD"), 89500))
+        return (entry.amount, entry.currency), (entry.paid, entry.paid_currency)
 
     def test_a_part_paid_now_may_be_more_than_the_sale(self):
-        page = self.sell("180", paid="200")  # and it is not LBP 200
-        self.assertContains(
-            page, "Paid now: $200 is more than the sale. Right?", status_code=422
-        )
-        self.assertEqual(self.paid_now(page), ((18000, "USD"), (20000, "USD"), None))
-        self.sell("180", paid="180")
-        self.assertEqual(Entry.objects.last().paid, 18000)
+        for amount, currency, paid, question, written in [
+            (
+                "180",
+                "USD",
+                "200",
+                "Paid now: $200 is more than the sale. Right?",
+                ((18000, "USD"), (20000, "USD")),
+            ),
+            (
+                "8,950,000",
+                "LBP",
+                "50",
+                "Paid now: LBP\u00a050 is worth almost nothing. Right?",
+                ((8950000, "LBP"), (50, "LBP")),
+            ),
+        ]:
+            with self.subTest(paid=paid, currency=currency):
+                page = self.sell(amount, currency=currency, paid=paid)
+                self.assertEqual(page.context["form"].errors, {"paid": [question]})
+                self.assertEqual(self.paid_now(page), written)
+        self.assertEqual(self.sell("180", paid="180").status_code, 302)
+
+    def test_what_is_paid_above_a_sale_lowers_an_older_debt_or_stays_as_an_advance(
+        self,
+    ):
+        self.answer(self.sell("180", paid="200"))
+        self.assertEqual(self.account().advance, {"USD": 2000, "LBP": 0})
+        Entry.objects.all().delete()
+        self.sell("100")
+        self.answer(self.sell("180", paid="200"))
+        self.assertEqual(self.account().owes, {"USD": 8000, "LBP": 0})
+        self.assertEqual(self.account().advance, {"USD": 0, "LBP": 0})
 
     def test_one_page_asks_about_the_total_and_about_the_part_paid_now(self):
         page = self.sell("8,950", currency="LBP", paid="50")  # both were dollars
-        self.assertEqual(self.paid_now(page), ((895000, "USD"), (5000, "USD"), None))
-        page = self.sell("25,000,000", paid="5,000,000")  # both were pounds
+        self.assertEqual(self.paid_now(page), ((895000, "USD"), (5000, "USD")))
+        page = self.sell("500,000", paid="200,000")  # both were pounds
         self.assertEqual(
-            sum(page.context["form"].errors.values(), []),
-            ["$25,000,000 is a lot of money. Is it LBP\u00a025,000,000?"],
+            page.context["form"].errors,
+            {"amount": ["$500,000 is a lot of money. Is it LBP\u00a0500,000?"]},
         )
+        self.assertEqual(self.paid_now(page), ((500000, "LBP"), (200000, "LBP")))
+
+    def test_a_part_paid_that_an_older_page_sends_in_another_currency_is_refused(self):
+        """With a rate too: only the two people know which sum they agreed on. The digits stay."""
+        pounds = {"paid": "4,475,000", "paid_currency": "LBP"}
+        old_question = (
+            "Paid now: $4,475,000 is more than the sale. Is it LBP\u00a04,475,000?"
+        )
+        for sale, older, typed, currency in [
+            ("USD", pounds, "LBP\u00a04,475,000", "USD"),
+            ("USD", pounds | {"rate": "89,500"}, "LBP\u00a04,475,000", "USD"),
+            ("USD", pounds | {"sure": old_question}, "LBP\u00a04,475,000", "USD"),
+            ("LBP", {"paid": "50", "paid_currency": "USD"}, "$50", "LBP"),
+            ("USD", {"paid": "4.47", "paid_currency": "LBP"}, "LBP 4.47", "USD"),
+            ("USD", {"paid": "50", "paid_currency": "EUR"}, "EUR 50", "USD"),
+        ]:
+            with self.subTest(older, sale=sale):
+                # LBP 180 is strange too. Its question waits: it would change the currency in which to type the part.
+                page = self.sell("180", currency=sale, **older)
+                self.assertEqual(page.status_code, 422)
+                self.assertEqual(
+                    page.context["form"].errors,
+                    {
+                        "paid": [
+                            f"The part paid now was typed as {typed}. Write it in {currency}, the currency of this sale."
+                        ]
+                    },
+                )
+                self.assertFalse(Entry.objects.exists())
+                fields = PageForm(page).fields
+                self.assertEqual(
+                    (fields["paid"], fields["currency"]), (older["paid"], sale)
+                )
+        page = self.sell("180", **pounds, rate="89,500")
+        self.assertEqual(self.answer(page, paid="50").status_code, 302)
+        entry = Entry.objects.get()
         self.assertEqual(
-            self.paid_now(page), ((25000000, "LBP"), (5000000, "LBP"), None)
+            (entry.paid, entry.paid_currency, entry.rate), (5000, "USD", None)
         )
-        Entry.objects.create(
-            kind="payment", customer=self.karim, amount=1, rate=89500, day="2026-01-01"
+
+    def test_a_sale_of_an_older_page_with_nothing_to_agree_on_is_saved(self):
+        """Its part paid is in the currency of the sale, or the button "Paid" says that it is the total."""
+        for older, paid in [
+            ({"paid": "50", "paid_currency": "USD", "rate": "89,500"}, 5000),
+            ({"pay": "all", "paid": "4,475,000", "paid_currency": "LBP"}, 18000),
+        ]:
+            with self.subTest(older):
+                self.assertEqual(self.sell("180", **older).status_code, 302)
+                entry = Entry.objects.last()
+                self.assertEqual(
+                    (entry.paid, entry.paid_currency, entry.rate), (paid, "USD", None)
+                )
+
+    def test_a_correction_to_another_currency_asks_what_the_part_paid_is_now(self):
+        self.somebody_else_brings_a_rate(89500)
+        pounds = {"amount": "89,500,000", "currency": "LBP"}
+        for paid, question, reply, written in [
+            (
+                20000,
+                "The part paid was $200. Is it now LBP\u00a0200?",
+                {"paid": "17,900,000"},
+                17900000,
+            ),
+            (
+                100000,  # in full
+                "The part paid was $1,000. Is it now LBP\u00a01,000?",
+                {},  # "Yes, save": the digits were right, and only the tick was wrong
+                1000,
+            ),
+        ]:
+            with self.subTest(paid=paid):
+                sale = Entry.objects.create(
+                    kind="sale",
+                    customer=self.karim,
+                    amount=100000,
+                    paid=paid,
+                    day="2026-01-01",
+                )
+                page = self.client.get(reverse("correct", args=[sale.id]))
+                first = self.answer(page, amount="89,500,000")  # $ is still ticked
+                self.assertEqual(
+                    first.context["form"].errors,
+                    {
+                        "amount": [
+                            "$89,500,000 is a lot of money. Is it LBP\u00a089,500,000?"
+                        ]
+                    },
+                )
+                for asked in (self.answer(page, **pounds), self.answer(first)):
+                    self.assertEqual(asked.context["form"].errors, {"paid": [question]})
+                self.assertEqual(Entry.objects.last(), sale)
+                self.assertEqual(self.answer(asked, **reply).status_code, 302)
+                new = Entry.objects.last()
+                self.assertEqual(
+                    (new.amount, new.currency, new.paid, new.paid_currency),
+                    (89500000, "LBP", written, "LBP"),
+                )
+
+    def test_a_part_paid_in_the_other_currency_before_is_confirmed_by_a_correction(
+        self,
+    ):
+        """An older version wrote such sales. Their digits must not become the currency of the sale in silence."""
+        sale = Entry.objects.create(
+            kind="sale",
+            customer=self.karim,
+            amount=18000,
+            paid=895000,
+            paid_currency="LBP",
+            rate=89500,
+            day="2026-01-01",
         )
-        page = self.sell(
-            "1.5000", paid="500,000"
-        )  # the total is refused, and the other sum is strange too
-        self.assertContains(page, "is not clear", status_code=422)
-        self.assertContains(
-            page,
-            "Paid now: $500,000 is a lot of money. Is it LBP\u00a0500,000?",
-            status_code=422,
-        )
-        self.assertEqual(self.answer(page, amount="1,500").status_code, 302)
-        written = Entry.objects.last()
+        page = self.client.get(reverse("correct", args=[sale.id]))
+        self.assertEqual(PageForm(page).fields["paid"], "895,000")
+        page = self.answer(page, model="2041")
         self.assertEqual(
-            (written.amount, written.currency, written.paid, written.paid_currency),
-            (150000, "USD", 500000, "LBP"),
+            page.context["form"].errors,
+            {"paid": ["The part paid was LBP\u00a0895,000. Is it now $895,000?"]},
         )
+        self.assertEqual(self.answer(page, paid="10").status_code, 302)
+        new = Entry.objects.last()
+        self.assertEqual((new.paid, new.paid_currency), (1000, "USD"))
 
     def test_a_question_comes_right_after_the_field_that_it_asks_about(self):
         """On each page that can ask. A question about a field that is not on its page would be seen nowhere."""
@@ -739,7 +833,7 @@ class EntriesTest(TestCase):
         edit = self.client.get(reverse("edit", args=[self.karim.pk]))
         for page, words, control in [
             (self.sell("180", currency="LBP"), "Is it $180?", "currency"),
-            (self.sell("180", paid="200"), "more than the sale", "paid_currency"),
+            (self.sell("180", paid="200"), "more than the sale", "paid"),
             (self.sell("180", day=late), "The date is", "day"),
             (
                 self.pay(amount="895,000", currency="LBP", rate="89,500"),
@@ -751,7 +845,14 @@ class EntriesTest(TestCase):
                 "Money given back",
                 "currency",
             ),
-            (self.answer(correct, amount="170"), "really paid?", "paid_currency"),
+            (self.answer(correct, amount="170"), "really paid?", "paid"),
+            (
+                self.answer(
+                    correct, amount="16,110,000", currency="LBP", rate="89,500"
+                ),
+                "Is it now LBP\u00a0180?",
+                "paid",
+            ),
             (self.answer(edit, phone="03 999 999"), "Is it right for both?", "phone"),
         ]:
             with self.subTest(words):
@@ -904,6 +1005,7 @@ class EntriesTest(TestCase):
         sums = {"USD": ("1,600.50", 160050), "LBP": ("16,000,000", 16000000)}
         parts = {"USD": ("500.50", 50050), "LBP": ("5,000,000", 5000000)}
         for currency, (typed, amount) in sums.items():
+            part, paid = parts[currency]
             for form in (
                 self.sell,
                 self.pay,
@@ -936,29 +1038,17 @@ class EntriesTest(TestCase):
                 (Entry.objects.last().paid, Entry.objects.last().paid_currency),
                 (amount, currency),
             )
-            for paid_currency, (part, paid) in parts.items():
-                with self.subTest(sale=currency, paid=paid_currency):
-                    more = (
-                        {}
-                        if paid_currency == currency
-                        else {"paid_currency": paid_currency, "rate": "9,000"}
-                    )
-                    page = self.sell(typed, currency=currency, paid=part, **more)
-                    if page.status_code == 422:
-                        self.answer(page)  # the first rate is questioned
-                    entry = Entry.objects.last()
-                    self.assertEqual(
-                        (entry.amount, entry.currency, entry.paid, entry.paid_currency),
-                        (amount, currency, paid, paid_currency),
-                    )
-                    fields = PageForm(
-                        self.client.get(reverse("correct", args=[entry.id]))
-                    ).fields
-                    self.assertEqual(
-                        (fields["amount"], fields["paid"], fields["paid_currency"]),
-                        (typed, part, paid_currency),
-                    )
-                    Entry.objects.all().delete()
+            Entry.objects.all().delete()
+            self.sell(typed, currency=currency, paid=part)
+            entry = Entry.objects.get()
+            self.assertEqual(
+                (entry.amount, entry.currency, entry.paid, entry.paid_currency),
+                (amount, currency, paid, currency),
+            )
+            fields = PageForm(
+                self.client.get(reverse("correct", args=[entry.id]))
+            ).fields
+            self.assertEqual((fields["amount"], fields["paid"]), (typed, part))
 
     def test_a_question_that_waited_in_a_phone_keeps_the_day_and_everything_typed(self):
         """Typed without network, it comes back with a question hours later. The answer is for this entry only."""
@@ -1036,7 +1126,6 @@ class EntriesTest(TestCase):
                 "packs": 3,
                 "pack_price": 6000,
             },
-            {"kind": "sale", "paid": 895000, "paid_currency": "LBP", "rate": 89500},
             {"kind": "old"},
             {"kind": "payment"},
             {"kind": "payment", "rate": 89500},
@@ -1076,21 +1165,6 @@ class EntriesTest(TestCase):
         page = self.answer(page, amount="16,110,000", currency="LBP", rate="89,500")
         self.answer(page)  # "LBP 16,110,000 at 89,500 is worth $180. Right?"
         self.assertEqual(self.account(other).owes, {"USD": 0, "LBP": 16110000})
-
-    def test_what_was_paid_in_pounds_is_corrected_in_pounds(self):
-        sale = Entry.objects.create(
-            kind="sale",
-            customer=self.karim,
-            amount=18000,
-            paid=895000,
-            paid_currency="LBP",
-            rate=89500,
-            day="2026-01-01",
-        )
-        page = self.client.get(reverse("correct", args=[sale.id]))
-        self.assertEqual(PageForm(page).fields["paid"], "895,000")
-        self.answer(page, paid="1,790,000")
-        self.assertEqual(Entry.objects.last().paid, 1790000)
 
     def test_a_paid_sale_corrected_asks_what_was_really_paid(self):
         self.sell(pay="all")

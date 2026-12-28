@@ -3,7 +3,7 @@
 {% block copy %}{% if not form.errors %}data-copy{% endif %}{% endblock %}{# Not a page that comes back: it holds what was typed. #}
 {% block waiting %}{% if kind == "old" %}{{ block.super }}{% endif %}{% endblock %}{# Sixty old debts in a row: each one is written, or it shows here. #}
 {% block main %}
-<form method="post" action="{{ request.path }}" class="sell same-USD same-LBP" {% if chosen or form.name.value and not form.customer.value %}data-chosen{% endif %} data-queue="{% if kind == 'old' %}{% url 'old' %}{% else %}{% url 'owed' %}{% endif %}">
+<form method="post" action="{{ request.path }}" class="sell" {% if chosen or form.name.value and not form.customer.value %}data-chosen{% endif %} data-queue="{% if kind == 'old' %}{% url 'old' %}{% else %}{% url 'owed' %}{% endif %}">
   {% csrf_token %}
   <header class="bar"><a class="back" href="{% url 'owed' %}">{% translate "Back" %}</a>
     <h1>{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}</h1>
@@ -28,10 +28,8 @@
     {% translate "Since" as label %}{% include "book/date.html" %}
     {% else %}
     {% if form.questions and form.pay.value == "all" %}
-    {% elif form.errors and form.paid.value %}{# It came back: the part paid now may be in the other currency, at the rate of the day. Above the button, which may answer a question about it. #}
-    {% translate "Paid now" as label %}
-    {% include "book/sum.html" with name="paid" word=label value=form.paid.value currency_name="paid_currency" currency=form.paid_currency.value|default:form.currency.value %}
-    {% include "book/rate.html" with value=form.rate.value last_rate=form.last_rate %}
+    {% elif form.errors and form.paid.value %}{# It came back: above the button, which may answer a question about it. #}
+    {% include "book/paid.html" with value=form.paid.value %}
     {% endif %}
     {% include "book/day.html" %}
     {% endif %}
@@ -50,8 +48,7 @@
     {% elif form.errors and form.paid.value %}{# It is above the button. #}
     {% else %}
     <details><summary>{% translate "A part is paid now" %}</summary>
-      <p class="field"><label for="paid">{% translate "Paid now" %}</label>
-        <span class="paid"><input id="paid" name="paid" inputmode="decimal" placeholder="0" autocomplete="off" data-typed data-word="{% translate "Paid now" %}"><b class="usd">$</b><b class="lbp">LBP</b></span></p></details>
+      {% include "book/paid.html" %}</details>
     {% endif %}
     <details {% if form.model.value or form.packs.value %}open{% endif %}><summary>{% translate "What was sold" %}</summary>
       {% include "book/goods.html" %}

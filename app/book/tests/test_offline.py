@@ -564,40 +564,57 @@ class OfflineTest(Phone):
             (895000, "LBP", 89500, written),
         )
 
-    def test_the_part_paid_now_shows_its_currency_and_a_question_shows_the_rate(self):
-        Entry.objects.create(
-            kind="payment",
-            customer=self.karim,
-            amount=100,
-            rate=89500,
-            day="2026-01-01",
-        )
+    def test_the_part_paid_now_shows_the_currency_of_the_sale_on_each_page(self):
+        def follows_the_sale():
+            for currency, other in [("LBP", "$"), ("$", "LBP")]:
+                self.page.locator(".sum fieldset label", has_text=currency).tap()
+                expect(self.page.locator(".paid b", has_text=currency)).to_be_visible()
+                expect(self.page.locator(".paid b", has_text=other)).to_be_hidden()
+
         self.page.get_by_role("link", name="New sale").tap()
         self.page.get_by_role("button", name="Karim").tap()
         self.page.get_by_text("A part is paid now").tap()
-        for currency, other in [("LBP", "$"), ("$", "LBP")]:
-            self.page.locator(".sum fieldset label", has_text=currency).tap()
-            expect(self.page.locator(".paid b", has_text=currency)).to_be_visible()
-            expect(self.page.locator(".paid b", has_text=other)).to_be_hidden()
+        follows_the_sale()
         self.page.get_by_label("Total").fill("180")
-        self.page.get_by_label("Paid now").fill("500,000")
+        self.page.get_by_label("Paid now").fill("200")
         self.page.get_by_role("button", name="On credit", exact=True).tap()
-        expect(self.waiting).to_contain_text("Is it LBP\u00a0500,000?")
+        expect(self.waiting).to_contain_text("$200 is more than the sale. Right?")
         self.page.get_by_role("button", name="Correct it").tap()
-        expect(self.page.locator("[name=paid_currency][value=LBP]")).to_be_checked()
-        expect(self.page.get_by_label("$1 in LBP today")).to_be_visible()
-        expect(self.page.get_by_label("$1 in LBP today")).to_have_value("89,500")
-        self.page.locator(".sum", has_text="Paid now").locator(
-            "label", has_text="$"
-        ).tap()
-        expect(
-            self.page.get_by_label("$1 in LBP today")
-        ).to_be_hidden()  # both in dollars: no rate
-        self.page.locator(".sum", has_text="Paid now").locator(
-            "label", has_text="LBP"
-        ).tap()
+        expect(self.page.get_by_label("Paid now")).to_have_value("200")
+        follows_the_sale()
         self.page.get_by_role("button", name="Yes, save").tap()
-        expect(self.said).to_contain_text("LBP\u00a0500,000 paid now")
+        expect(self.said).to_contain_text("$200 paid now")
+        sale = Entry.objects.get()
+        self.page.goto(f"{self.live_server_url}/line/{sale.id}/")
+        expect(self.page.get_by_label("Paid now")).to_have_value("200")
+        follows_the_sale()
+
+    def test_a_part_paid_in_another_currency_that_waited_in_a_phone_is_corrected_and_saved_once(
+        self,
+    ):
+        def as_an_older_page():
+            self.page.get_by_text("A part is paid now").tap()
+            self.page.get_by_label("Paid now").fill("4,475,000")
+            self.page.locator("form.sell").evaluate(
+                """(form) => form.insertAdjacentHTML(
+                    "beforeend", '<input type="hidden" name="paid_currency" value="LBP">')"""
+            )
+
+        self.sell("180", before_saving=as_an_older_page)
+        expect(self.waiting.locator(".reason")).to_have_text(
+            "The part paid now was typed as LBP\u00a04,475,000. Write it in USD, the currency of this sale."
+        )
+        self.assertFalse(Entry.objects.exists())
+        self.page.get_by_role("button", name="Correct it").tap()
+        expect(self.page.get_by_label("Paid now")).to_have_value("4,475,000")
+        self.page.get_by_label("Paid now").fill("50")
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
+        expect(self.said).to_contain_text("$50 paid now")
+        expect(self.waiting).to_have_count(0)
+        sale = Entry.objects.get()
+        self.assertEqual(
+            (sale.amount, sale.paid, sale.paid_currency), (18000, 5000, "USD")
+        )
 
     def test_two_things_to_say_about_one_entry_are_two_sentences(self):
         self.sell(
@@ -608,8 +625,8 @@ class OfflineTest(Phone):
             ),
         )
         expect(self.waiting.locator(".reason")).to_have_text(
-            "“1.5000” is not clear. Write it like 1500 or 1,500.50. How many LBP for $1 today? Type it like 89,500. "
-            "Paid now: $500,000 is a lot of money. Is it LBP\u00a0500,000?"
+            "“1.5000” is not clear. Write it like 1500 or 1,500.50. "
+            "Paid now: $500,000 is a lot of money. Right?"
         )
         self.assertTrue(self.looks_wrong(self.waiting))  # one of them is a refusal
 

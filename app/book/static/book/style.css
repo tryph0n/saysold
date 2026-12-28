@@ -131,14 +131,14 @@ main > h2 { padding-block: 16px 6px; }
 /* The rate is asked only when the money and the debt are not in the same currency. The debts of another customer are
    not on the page: ask. A return may be worth more than what is left on its sale, and the sum cannot be read here: the
    rate shows when another debt may take the rest. The server drops it when no debt does. A question about it goes with it. */
-.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
-.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
+.same-USD:has([name="currency"][value="USD"]:checked):not(:has([data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
+.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
 
 /* The part paid now has the currency of the sale: say which one. */
 .paid { position: relative; }
 .paid input { inline-size: 100%; padding-inline-end: 52px; }
 .paid b { display: none; position: absolute; inset-block: 0; inset-inline-end: 12px; align-items: center; }
-.sell:has([name="currency"][value="USD"]:checked) .paid .usd, .sell:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
+form:has([name="currency"][value="USD"]:checked) .paid .usd, form:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
 
 /* ---------- a sale: first the customer, then the sum. The customers are links with the role of a button, so to move the
    focus chooses nobody. queue.js turns a tap into a choice, and the form says that there is one (data-chosen). */
