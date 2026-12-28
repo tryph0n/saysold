@@ -168,6 +168,10 @@ msgstr ""
 msgid "The total has changed. Was %(paid)s really paid?"
 msgstr ""
 
+#: book/forms.py:409
+msgid "The packs and their price give too large a sum. Check them."
+msgstr ""
+
 #: book/models.py:13
 msgid "name"
 msgstr ""

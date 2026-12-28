@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .amounts import (
+    LARGEST,
     plain_amount,
     read_amount,
     read_phone,
@@ -400,7 +401,16 @@ class DetailsForm(RateMixin, EntryForm):
 
     def missing_amount(self, data):
         if data.get("packs") and data["pack_price"]:
-            return data["packs"] * data["pack_price"]
+            total = data["packs"] * data["pack_price"]
+            if (
+                total > LARGEST
+            ):  # refused as a typed sum is: "Yes, save" does not pass it
+                self.add_error(
+                    "amount",
+                    _("The packs and their price give too large a sum. Check them."),
+                )
+                return 0
+            return total
         return super().missing_amount(data)
 
     def tick(self, data, name, amount, currency):

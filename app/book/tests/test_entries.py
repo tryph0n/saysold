@@ -1741,3 +1741,31 @@ class EntriesTest(TestCase):
         self.client.post(reverse("cancel", args=[sale.id]))
         page = self.client.get(reverse("correct", args=[back.id]))
         self.assertEqual(self.answer(page, amount="50,000").status_code, 302)
+
+    def test_packs_times_price_above_the_largest_sum_is_refused_and_yes_does_not_pass_it(
+        self,
+    ):
+        sale = self.take()
+        data = {"packs": "2000000000", "pack_price": "4,000,000"}
+        for currency in ["USD", "LBP", "", "EUR"]:
+            with self.subTest(currency=currency):
+                page = self.sell("", currency=currency, **data)
+                self.assertEqual(page.status_code, 422)
+                words = page.context["form"].errors["amount"][0]
+                self.assertEqual(
+                    words,
+                    "The packs and their price give too large a sum. Check them.",
+                )
+                page = self.sell("", currency=currency, sure=words, **data)
+                self.assertEqual(page.status_code, 422)
+                self.assertEqual(page.context["form"].errors["amount"], [words])
+                fields = PageForm(
+                    self.client.get(reverse("correct", args=[sale.id]))
+                ).fields
+                page = self.client.post(
+                    reverse("correct", args=[sale.id]),
+                    fields | {"amount": "", "currency": currency, "sure": words} | data,
+                )
+                self.assertEqual(page.status_code, 422)
+                self.assertEqual(page.context["form"].errors["amount"], [words])
+        self.assertEqual(Entry.objects.count(), 1)
