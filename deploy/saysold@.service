@@ -28,6 +28,18 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# These lines also hold for the migration, curl and chmod above.
+CapabilityBoundingSet=
+RestrictNamespaces=yes
+LockPersonality=yes
+# The app talks to Caddy only, by the socket. Code that must call another server needs AF_INET and AF_INET6 here.
+RestrictAddressFamilies=AF_UNIX
+# Any other system call kills the process. In the journal: "was sent SIGSYS" for the worker, "status=31/SYS" for the rest.
+SystemCallFilter=@system-service
 
 [Install]
 WantedBy=multi-user.target
