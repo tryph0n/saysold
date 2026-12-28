@@ -61,7 +61,9 @@ class OfflineTest(StaticLiveServerTestCase):
                 "The browser is not installed: uv run playwright install chromium"
             ) from error
         cls.addClassCleanup(cls.browser.close)
-        expect.set_options(timeout=15_000)  # a busy machine is slow, not wrong
+        # The queue gives a request up after 20 seconds, and the next entries wait behind it. Now and then the browser
+        # leaves a request with no answer when the network comes back while it is sent.
+        expect.set_options(timeout=30_000)
 
     def setUp(self):
         User.objects.create_user("Rana", password="cotton-and-linen")
