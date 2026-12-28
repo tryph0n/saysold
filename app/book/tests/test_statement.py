@@ -48,7 +48,7 @@ class StatementTest(SimpleTestCase):
         return entry
 
     def account(self):
-        return make_book(self.entries)[0].get(self.customer.pk) or statement.NO_LINE
+        return make_book(self.entries).get(self.customer.pk) or statement.NO_LINE
 
     def texts(self):
         """The three texts as they leave, by language."""

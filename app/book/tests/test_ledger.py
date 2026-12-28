@@ -56,7 +56,7 @@ class LedgerTest(SimpleTestCase):
         )
 
     def assertAccount(self, usd=0, lbp=0, advance_usd=0, advance_lbp=0, customer=KARIM):
-        account = make_book(self.book.entries)[0].get(customer)
+        account = make_book(self.book.entries).get(customer)
         self.assertEqual(
             account.owes if account else {"USD": 0, "LBP": 0},
             {"USD": usd, "LBP": lbp},
@@ -95,7 +95,7 @@ class LedgerTest(SimpleTestCase):
         sale = self.write("sale", 18000, day=2)
         self.write("sale", 10000, day=1)
         self.write("return", 6000, day=3, sale=sale.id)
-        lines = make_book(self.book.entries)[0][KARIM].lines
+        lines = make_book(self.book.entries)[KARIM].lines
         self.assertEqual([line.left for line in lines], [0, 12000, 10000])
 
     def test_a_return_without_a_known_sale_lowers_the_oldest_debt_or_waits_as_an_advance(
@@ -189,7 +189,7 @@ class LedgerTest(SimpleTestCase):
         self.write("sale", 10000, day=60)
         self.write("payment", 50000, day=70)
         self.write("old", 75000, day=1)
-        account = make_book(self.book.entries)[0][KARIM]
+        account = make_book(self.book.entries)[KARIM]
         self.assertEqual(account.since, date(2026, 1, 2))
         self.assertEqual(account.owes["USD"], 35000)
 
@@ -211,11 +211,6 @@ class LedgerTest(SimpleTestCase):
         self.write("sale", 895000, "LBP", day=2)
         self.write("payment", 400, day=3)
         self.assertAccount(lbp=537000)
-
-    def test_the_rate_proposed_is_the_one_of_the_latest_day(self):
-        self.write("payment", 100000, "LBP", rate=90000, day=9)
-        self.write("payment", 100000, "LBP", rate=80000, day=5)
-        self.assertEqual(make_book(self.book.entries)[1], 90000)
 
     def test_random_books_lose_no_money_and_the_order_of_arrival_changes_nothing(self):
         for seed in range(300):
@@ -239,7 +234,7 @@ class LedgerTest(SimpleTestCase):
                 )
                 expected += (amount - paid if kind in DEBTS else -amount) / unit
             with self.subTest(seed=seed):
-                account = make_book(book.entries)[0][KARIM]
+                account = make_book(book.entries)[KARIM]
                 in_cents = [
                     side["USD"] + side["LBP"] / 895
                     for side in (account.owes, account.advance)
@@ -248,14 +243,14 @@ class LedgerTest(SimpleTestCase):
                     in_cents[0] - in_cents[1], expected, delta=len(book.entries)
                 )  # one cent of rounding each
                 draw.shuffle(book.entries)
-                again = make_book(book.entries)[0][KARIM]
+                again = make_book(book.entries)[KARIM]
                 self.assertEqual(
                     (again.owes, again.advance), (account.owes, account.advance)
                 )
 
     def account(self):
         nothing = Account([], {"USD": 0, "LBP": 0})
-        return make_book(self.book.entries)[0].get(KARIM, nothing)
+        return make_book(self.book.entries).get(KARIM, nothing)
 
     def assertRate(self, needed, amount, currency="USD", sale=None, day=5):
         """Without writing the return: is a rate needed for it?"""
@@ -342,13 +337,13 @@ class LedgerTest(SimpleTestCase):
 
     def without(self, entry, customer=KARIM):
         """What is owed and the advance, as if this entry was never written."""
-        account = without_line(make_book(self.book.entries)[0], customer, entry.id)
+        account = without_line(make_book(self.book.entries), customer, entry.id)
         return account.owes, account.advance
 
     def test_without_a_refund_the_advance_that_it_took_is_there_again(self):
         self.write("payment", 8950000, "LBP", day=3, rate=RATE)
         refund = self.write("refund", 10000, day=4)  # in dollars, from the pounds
-        book = make_book(self.book.entries)[0]
+        book = make_book(self.book.entries)
         self.assertEqual(book[KARIM].advance, {"USD": 0, "LBP": 0})
         self.assertEqual(
             without_line(book, KARIM, refund.id).advance, {"USD": 0, "LBP": 8950000}

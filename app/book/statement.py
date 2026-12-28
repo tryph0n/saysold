@@ -141,7 +141,7 @@ def write_links(customer: Customer, account: Account) -> list[dict]:
 def send_box(customer_id) -> dict:
     """What book/send.html needs, with the sums of this moment."""
     customer = get_object_or_404(Customer, pk=customer_id)
-    accounts, _rate = load_book()
+    accounts = load_book()
     account = accounts.get(customer.pk) or NO_LINE
     return {
         "customer": customer,

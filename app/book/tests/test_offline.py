@@ -156,7 +156,7 @@ class Phone(StaticLiveServerTestCase):
         self.phone.set_offline(False)
 
     def owes(self):
-        account = make_book(list(Entry.objects.all()))[0].get(self.karim.pk)
+        account = make_book(list(Entry.objects.all())).get(self.karim.pk)
         return account.owes["USD"] if account else 0
 
     def find(self, name):
@@ -743,7 +743,7 @@ class OfflineTest(Phone):
         self.bring_the_network_back()
         expect(self.waiting).to_have_count(0)
         nadia = Customer.objects.get(name="Nadia")
-        accounts = make_book(list(Entry.objects.all()))[0]
+        accounts = make_book(list(Entry.objects.all()))
         self.assertEqual(
             (accounts[nadia.pk].owes["USD"], accounts[self.karim.pk].advance["USD"]),
             (17000, 3000),
@@ -1836,7 +1836,7 @@ class OfflineTest(Phone):
         self.bring_the_network_back()
         expect(self.waiting).to_have_count(0)
         self.assertEqual(
-            make_book(list(Entry.objects.all()))[0][
+            make_book(list(Entry.objects.all()))[
                 Customer.objects.get(name="فاطمة").pk
             ].owes["USD"],
             12000,

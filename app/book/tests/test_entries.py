@@ -100,7 +100,7 @@ class EntriesTest(TestCase):
         )
 
     def account(self, customer=None):
-        return make_book(list(Entry.objects.all()))[0].get((customer or self.karim).pk)
+        return make_book(list(Entry.objects.all())).get((customer or self.karim).pk)
 
     def test_a_sale_raises_the_debt_and_says_so_with_undo(self):
         page = self.client.get(self.sell().url)

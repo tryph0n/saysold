@@ -8,7 +8,7 @@ from .models import Entry
 
 
 def load_book():
-    """The account of each customer and the last rate typed, calculated from every entry.
+    """The account of each customer, calculated from every entry.
 
     It is long in a large notebook: never call it while a write transaction is open.
     """

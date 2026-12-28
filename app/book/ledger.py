@@ -344,13 +344,10 @@ def without_line(
     return Account(own, settle(own))
 
 
-def make_book(records: list[Entry]) -> tuple[dict[UUID, Account], int | None]:
-    """The account of each customer, the most recently used first, and the last rate typed."""
+def make_book(records: list[Entry]) -> dict[UUID, Account]:
+    """The account of each customer, the most recently used first."""
     lines = follow_sales(sorted(live_lines(records), key=lambda line: line.record.day))
     take_rates(lines)
-    last_rate = next(
-        (line.record.rate for line in reversed(lines) if line.record.rate), None
-    )
 
     by_customer = {}
     for line in lines:
@@ -361,4 +358,4 @@ def make_book(records: list[Entry]) -> tuple[dict[UUID, Account], int | None]:
     }
     used = {record.customer_id: position for position, record in enumerate(records)}
     recent = sorted(accounts, key=lambda customer: used.get(customer, -1), reverse=True)
-    return {customer: accounts[customer] for customer in recent}, last_rate
+    return {customer: accounts[customer] for customer in recent}

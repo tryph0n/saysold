@@ -53,7 +53,7 @@ def write_xlsx(file):
             "customer", "author"
         )
     )
-    accounts, _rate = make_book(entries)
+    accounts = make_book(entries)
     customers = Customer.objects.in_bulk()
     # What counts, and for whom: a return follows its sale to another customer, or out of the notebook.
     counting = {

@@ -55,7 +55,7 @@ class SignIn(LoginView):
 @login_required
 def owed(request):
     """The first screen. It holds every customer and one payment form: that works without network."""
-    accounts, _rate = load_book()
+    accounts = load_book()
     everyone = customers_with(accounts)
     wanted = request.GET.get(
         "q", ""
@@ -98,7 +98,7 @@ def customers_with(accounts):
 @login_required
 def customer(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
-    accounts, _rate = load_book()
+    accounts = load_book()
     account = accounts.get(pk) or NO_LINE
     return render(
         request,
@@ -168,7 +168,7 @@ def write_first(request, kind):
     )
     if form.is_bound and (entry := write_once(request, form)):
         return say(request, entry)
-    accounts, _rate = load_book()
+    accounts = load_book()
     customers = customers_with(accounts)
     chosen = next(
         (c for c, _ in customers if str(c.pk) == str(form["customer"].value())), None
@@ -191,7 +191,7 @@ def pay(request):
     customer = form.cleaned_data.get("customer") or Customer(
         name=form.data.get("name", "")
     )
-    accounts, _rate = load_book()
+    accounts = load_book()
     return render(
         request,
         "book/entry.html",
@@ -211,7 +211,7 @@ def write(request, pk, kind):
     customer = get_object_or_404(Customer, pk=pk)
     if kind not in ("return", "discount", "refund"):
         raise Http404
-    accounts, _rate = load_book()
+    accounts = load_book()
     account = accounts.get(pk) or NO_LINE
     entry = Entry(
         id=sent_id(request) or uuid4(),
@@ -243,7 +243,7 @@ def correct(request, last):
     if not lines or was_changed(request, last):
         return done(request)
     line = lines[0]
-    accounts, _rate = load_book()
+    accounts = load_book()
     entry = line.record.next_version(
         request.user, replaces=last, id=sent_id(request) or uuid4()
     )
