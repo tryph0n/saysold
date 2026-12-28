@@ -179,6 +179,18 @@ msgid ""
 "you correct them too. Right?"
 msgstr ""
 
+#: book/forms.py:347
+#, python-format
+msgid ""
+"%(typed)s is more than %(name)s owes in %(currency)s, and something is still "
+"owed in %(other)s. Keep the rest as an advance in %(currency)s?"
+msgstr ""
+
+#: book/forms.py:369
+#, python-format
+msgid "Without this payment, %(name)s owes %(sums)s."
+msgstr ""
+
 #: book/forms.py:409
 msgid "The packs and their price give too large a sum. Check them."
 msgstr ""

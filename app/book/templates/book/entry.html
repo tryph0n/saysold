@@ -13,6 +13,7 @@
   {% elif form.customer %}<p class="field"><label for="id_customer">{% translate "Customer" %}</label>{{ form.customer }}</p>{% endif %}
   {% translate "Sum" as label %}
   {% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
+  {% if form.owed %}<p class="note">{{ form.owed }}</p>{% endif %}
   {% if form.paid %}{% if line.record.paid or form.paid.value %}{% include "book/paid.html" with value=form.paid.value %}{% endif %}{% endif %}
   {% if form.sale %}<p class="field"><label for="id_sale">{{ form.sale.label }}</label>{{ form.sale }}</p>{% endif %}
   {% if line.record.kind == "old" %}{% translate "Since" as label %}{% include "book/date.html" %}

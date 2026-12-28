@@ -14,9 +14,17 @@ from .amounts import (
     read_phone,
     show_amount,
     show_day,
+    show_sums,
     without_marks,
 )
-from .ledger import CURRENCIES, NO_LINE, line_of, most_to_bring_back, without_line
+from .ledger import (
+    CURRENCIES,
+    NO_LINE,
+    line_of,
+    most_to_bring_back,
+    pays_beside_a_debt,
+    without_line,
+)
 from .models import Customer, Entry
 from .names import plain
 from .store import customer_of
@@ -92,6 +100,9 @@ class SecondLook:
         """
         return list(dict.fromkeys([*self.data.getlist("sure"), *self.questions]))
 
+    def is_asked_about(self, field):
+        return any(name == field for name, _question in self.asked)
+
     def ask(self, question, field):
         """True when it must be asked. A "yes" holds for the same words only: another sum is another question.
 
@@ -105,6 +116,12 @@ class SecondLook:
         self.add_error(field, question)
         self.cleaned_data[field] = value
         return True
+
+    def forget(self, question):
+        """Drop an earlier "yes" to it, from what the page sends back too."""
+        answers = [a for a in self.data.getlist("sure") if a != question]
+        self.data = self.data.copy()
+        self.data.setlist("sure", answers)
 
 
 class CustomerForm(SecondLook, forms.ModelForm):
@@ -160,6 +177,7 @@ class EntryForm(SecondLook, forms.ModelForm):
     """
 
     sums = {"amount": "currency"}  # each sum, and the field that says its currency
+    owed = ""  # what the customer owes, in words, beside the question on an advance
     amount = forms.CharField(required=False)
     day = forms.DateField(
         required=False
@@ -264,7 +282,7 @@ class EntryForm(SecondLook, forms.ModelForm):
         return False
 
     def customer_for(self, data):
-        """The customer that a return or a refund will have."""
+        """The customer that the line will have."""
         return self.instance.customer
 
     def question_the_value(self, data, account):
@@ -306,6 +324,52 @@ class EntryForm(SecondLook, forms.ModelForm):
         if amount > limit:
             words["limit"] = show_amount(max(limit, 0), currency)
             self.ask(question % words, "amount")
+
+    def question_the_advance(self, data, account):
+        """Money in LBP from somebody who still owes dollars: only the two people know if it was for the debt.
+
+        `account` is the one of that customer, without this payment. The words do not say what is owed: another phone
+        can change it while the answer waits, and the same question would come back. The page says it beside them. This
+        question comes after the one that proposes another currency, and not beside it: one "Yes, save" would answer
+        both. For the sum that is proposed, an earlier "yes" is forgotten: it was sent with another currency ticked, so
+        the person had turned that advance down.
+        """
+        amount, currency, day = data["amount"], data.get("currency"), data.get("day")
+        if (
+            not (amount and currency)
+            or "customer" in self.errors  # refused: nobody knows what to compare with
+            or not (self.is_new("amount", data) or self.moved(data))
+        ):
+            return
+        customer = self.customer_for(data)
+        name = f"\u2068{customer}\u2069"
+        question = _(
+            "%(typed)s is more than %(name)s owes in %(currency)s, and something is still owed in %(other)s. Keep the rest as an advance in %(currency)s?"
+        ) % {
+            "typed": show_amount(amount, currency),
+            "name": name,
+            "currency": currency,
+            "other": next(other for other in CURRENCIES if other != currency),
+        }
+        if self.is_asked_about("amount"):
+            return self.forget(question)
+        if not day:
+            return
+        payment = Entry(
+            id=self.instance.id,
+            kind=Entry.Kind.PAYMENT,
+            customer=customer,
+            amount=amount,
+            currency=currency,
+            day=day,
+        )
+        if not pays_beside_a_debt(account, payment):
+            return
+        if self.ask(question, "amount"):
+            self.owed = _("Without this payment, %(name)s owes %(sums)s.") % {
+                "name": name,
+                "sums": show_sums(account.owes),
+            }
 
     def tick(self, data, name, amount, currency):
         """Show this sum in the other currency: "Yes, save" saves what the screen shows."""
@@ -500,6 +564,21 @@ class OldDebtForm(NewCustomerMixin, EntryForm):
 class PaymentForm(NewCustomerMixin, EntryForm):
     """The customer may be a new name: somebody who bought without network an hour ago, and pays a part now."""
 
+    def __init__(self, *args, accounts, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.accounts = accounts
+
+    def customer_for(self, data):
+        return data["customer"]
+
+    def clean(self):
+        data = super().clean()
+        customer = data.get("customer")
+        self.question_the_advance(
+            data, self.accounts.get(customer.pk, NO_LINE) if customer else NO_LINE
+        )
+        return data
+
 
 class SaleSelect(forms.Select):
     """Each sale says its currency: queue.js ticks it for the goods that come back."""
@@ -630,6 +709,8 @@ class CorrectionForm(DetailsForm):
             self.question_the_correction(data)
         elif self.instance.kind in ("return", "refund"):
             self.question_the_value(data, self.account_for(data))
+        elif self.instance.kind == "payment":
+            self.question_the_advance(data, self.account_for(data))
         return data
 
     def question_the_returns(self):
@@ -656,7 +737,7 @@ class CorrectionForm(DetailsForm):
         that proposes another currency for the total, and not beside it: one "Yes, save" would answer both.
         """
         currency = data.get("currency")
-        if not currency or any(field == "amount" for field, _question in self.asked):
+        if not currency or self.is_asked_about("amount"):
             return
         if currency != self.was["currency"]:
             self.question_the_returns()

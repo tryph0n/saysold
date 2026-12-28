@@ -1030,19 +1030,169 @@ class EntriesTest(TestCase):
         again = self.pay(**typed | {"id": uuid4()})  # the same day, another entry
         self.assertContains(again, "<p>The date is", status_code=422)
 
-    def test_a_payment_in_pounds_lowers_no_debt_in_dollars_with_a_rate_or_without(self):
-        """A page that a phone kept may still send a rate."""
+    def owe(self, usd=0, lbp=0, customer=None):
+        for currency, amount in [("USD", usd), ("LBP", lbp)]:
+            if amount:
+                Entry.objects.create(
+                    kind="old",
+                    customer=customer or self.karim,
+                    amount=amount,
+                    currency=currency,
+                    day="2030-06-01",
+                )
+
+    def test_a_payment_beside_a_debt_in_the_other_currency_is_saved_after_a_yes(self):
+        pounds = "LBP\u00a04,475,000 is more than \u2068Karim\u2069 owes in LBP, and something is still owed in USD. Keep the rest as an advance in LBP?"
+        dollars = "$100 is more than \u2068Karim\u2069 owes in USD, and something is still owed in LBP. Keep the rest as an advance in USD?"
+        in_pounds = {"amount": "4,475,000", "currency": "LBP"}
+        for name, debts, typed, question, owed, owes, advance in [
+            (
+                "nothing owed in its currency",
+                {"usd": 10000},
+                in_pounds,
+                pounds,
+                "$100",
+                {"USD": 10000, "LBP": 0},
+                {"USD": 0, "LBP": 4475000},
+            ),
+            (
+                "with the rate of an older page",
+                {"usd": 10000},
+                in_pounds | {"rate": "89,500"},
+                pounds,
+                "$100",
+                {"USD": 10000, "LBP": 0},
+                {"USD": 0, "LBP": 4475000},
+            ),
+            (
+                "more than what is owed in its currency",
+                {"usd": 5000, "lbp": 4475000},
+                {"amount": "100"},
+                dollars,
+                "$50 and LBP\u00a04,475,000",
+                {"USD": 0, "LBP": 4475000},
+                {"USD": 5000, "LBP": 0},
+            ),
+        ]:
+            with self.subTest(name):
+                Entry.objects.all().delete()
+                self.owe(**debts)
+                page = self.pay(**typed)
+                self.assertEqual(self.asked(page), [question])
+                self.assertContains(
+                    page,
+                    f"Without this payment, \u2068Karim\u2069 owes {owed}.",
+                    status_code=422,
+                )
+                self.assertFalse(Entry.objects.filter(kind="payment").exists())
+                self.assertEqual(self.answer(page).status_code, 302)
+                self.assertIsNone(Entry.objects.get(kind="payment").rate)
+                self.assertEqual(self.account().owes, owes)
+                self.assertEqual(self.account().advance, advance)
+
+    def test_the_sum_that_the_notes_pay_is_saved_in_place_of_an_advance(self):
+        self.owe(usd=10000)
+        page = self.pay(amount="4,475,000", currency="LBP")
+        page = self.answer(page, amount="50", currency="USD")
+        self.assertEqual(page.status_code, 302)
+        self.assertEqual(self.account().owes, {"USD": 5000, "LBP": 0})
+        self.assertEqual(self.account().advance, {"USD": 0, "LBP": 0})
+
+    def test_the_question_on_the_currency_comes_before_the_one_on_the_advance(self):
+        self.owe(usd=10000)
+        page = self.pay(amount="50", currency="LBP")
+        self.assertEqual(
+            self.asked(page), ["LBP\u00a050 is worth almost nothing. Is it $50?"]
+        )
+        page = self.answer(page, currency="LBP")  # ticked again by hand
+        self.assertEqual(
+            self.asked(page),
+            [
+                "LBP\u00a050 is more than \u2068Karim\u2069 owes in LBP, and something is still owed in USD. Keep the rest as an advance in LBP?"
+            ],
+        )
+
+    def test_an_advance_that_was_turned_down_is_asked_about_when_its_sum_is_proposed(
+        self,
+    ):
+        self.owe(usd=10000)
+        advance = "LBP\u00a04,475,000 is more than \u2068Karim\u2069 owes in LBP, and something is still owed in USD. Keep the rest as an advance in LBP?"
+        page = self.pay(amount="4,475,000", currency="LBP")
+        self.assertEqual(self.asked(page), [advance])
+        page = self.answer(page, currency="USD")  # and the digits are forgotten
+        self.assertEqual(
+            self.asked(page),
+            ["$4,475,000 is a lot of money. Is it LBP\u00a04,475,000?"],
+        )
+        page = self.answer(page)
+        self.assertEqual(self.asked(page), [advance])
+        self.assertFalse(Entry.objects.filter(kind="payment").exists())
+        self.assertEqual(self.answer(page).status_code, 302)
+        self.assertEqual(self.account().advance, {"USD": 0, "LBP": 4475000})
+
+    def test_a_yes_to_an_advance_holds_when_another_phone_changes_what_is_owed(self):
+        self.owe(usd=10000)
+        page = self.pay(amount="4,475,000", currency="LBP")
+        self.sell("20")
+        self.sell("1,000,000", currency="LBP")
+        self.assertEqual(self.answer(page).status_code, 302)
+        self.assertEqual(self.account().owes, {"USD": 12000, "LBP": 0})
+        self.assertEqual(self.account().advance, {"USD": 0, "LBP": 3475000})
+
+    def test_a_corrected_payment_is_asked_about_when_its_change_makes_an_advance(self):
         nadia = Customer.objects.create(name="Nadia", phone="9613999999")
-        self.sell("100")
-        self.sell("50", customer=nadia.pk)
-        for older in ({}, {"rate": "89,500"}):
-            with self.subTest(older):
-                page = self.pay(amount="895,000", currency="LBP", **older)
-                self.assertEqual(page.status_code, 302)
-                self.assertIsNone(Entry.objects.last().rate)
-                self.assertEqual(self.account().owes, {"USD": 10000, "LBP": 0})
-                self.assertEqual(self.account(nadia).owes, {"USD": 5000, "LBP": 0})
-        self.assertEqual(self.account().advance, {"USD": 0, "LBP": 1790000})
+        self.owe(usd=10000, lbp=4475000)
+        self.owe(usd=5000, customer=nadia)
+        paid = Entry.objects.create(
+            kind="payment",
+            customer=self.karim,
+            amount=4000000,
+            currency="LBP",
+            day="2030-06-12",
+        )
+        page = self.client.get(reverse("correct", args=[paid.id]))
+        for change, typed, name, owed in [
+            (
+                {"amount": "5,000,000"},
+                "LBP\u00a05,000,000",
+                "Karim",
+                "$100 and LBP\u00a04,475,000",
+            ),
+            (
+                {"amount": "500", "currency": "USD"},
+                "$500",
+                "Karim",
+                "$100 and LBP\u00a04,475,000",
+            ),
+            ({"customer": nadia.pk}, "LBP\u00a04,000,000", "Nadia", "$50"),
+        ]:
+            with self.subTest(change):
+                back = self.answer(page, **change)
+                self.assertEqual(len(self.asked(back)), 1)
+                self.assertIn(
+                    f"{typed} is more than \u2068{name}\u2069 owes in",
+                    self.asked(back)[0],
+                )
+                self.assertContains(
+                    back,
+                    f"Without this payment, \u2068{name}\u2069 owes {owed}.",
+                    status_code=422,
+                )
+        # All that he owes in LBP: the old version does not count against the new one.
+        self.assertEqual(self.answer(page, amount="4,475,000").status_code, 302)
+
+    def test_a_correction_of_the_day_alone_asks_nothing_about_an_advance(self):
+        self.owe(usd=10000)
+        paid = Entry.objects.create(
+            kind="payment",
+            customer=self.karim,
+            amount=4475000,
+            currency="LBP",
+            day="2030-06-12",
+        )
+        page = self.client.get(reverse("correct", args=[paid.id]))
+        self.assertEqual(self.answer(page, day="2030-06-10").status_code, 302)
+        self.assertEqual(str(Entry.objects.last().day), "2030-06-10")
 
     def test_every_kind_of_line_can_be_corrected_with_what_its_page_holds(self):
         first = Entry.objects.create(

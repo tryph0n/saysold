@@ -201,6 +201,19 @@ def without_line(account: Account, last: UUID | None) -> Account:
     return Account(lines, settle(lines))
 
 
+def pays_beside_a_debt(account: Account, payment: Entry) -> bool:
+    """Does this payment make the advance larger, while something is still owed in the other currency?
+
+    What is owed today does not say it alone: a payment dated before a discount can take the place of this discount. So
+    the account, which must not hold the payment, is settled again with it, on copies: the book must stay as it is.
+    """
+    paid = Line(payment, payment.id, payment.id, False, payment.customer_id)
+    advance = settle([*(replace(line) for line in account.lines), paid])
+    return advance[payment.currency] > account.advance[payment.currency] and any(
+        left for currency, left in account.owes.items() if currency != payment.currency
+    )
+
+
 def make_book(records: list[Entry]) -> dict[UUID, Account]:
     """The account of each customer, the most recently used first."""
     lines = follow_sales(sorted(live_lines(records), key=lambda line: line.record.day))

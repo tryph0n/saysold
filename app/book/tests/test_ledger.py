@@ -12,6 +12,7 @@ from book.ledger import (
     NO_LINE,
     make_book,
     most_to_bring_back,
+    pays_beside_a_debt,
     without_line,
 )
 from book.models import Entry
@@ -358,3 +359,36 @@ class LedgerTest(SimpleTestCase):
         self.assertEqual(
             (without.owes, without.advance), (NO_LINE.owes, NO_LINE.advance)
         )
+
+    def test_a_payment_beyond_its_debts_is_beside_a_debt_when_the_other_currency_is_owed(
+        self,
+    ):
+        pounds, dollars = ("old", 4475000, "LBP"), ("old", 10000)
+        for name, lines, amount, day, expected in [
+            ("all of the debt in its currency", [pounds, dollars], 4475000, 9, False),
+            ("one pound more", [pounds, dollars], 4475001, 9, True),
+            ("nothing owed in dollars", [pounds], 4475001, 9, False),
+            (
+                "dated before the payment that it pushes into the advance",
+                [pounds, dollars, ("payment", 4475000, "LBP")],
+                100000,
+                2,
+                True,
+            ),
+            (
+                "dated before the discount that it replaces",
+                [pounds, dollars, ("discount", 4475000, "LBP")],
+                4475000,
+                2,
+                False,
+            ),
+        ]:
+            with self.subTest(name):
+                self.book.entries.clear()
+                for place, line in enumerate(lines, start=1):
+                    self.write(*line, day=place)
+                account = self.account()
+                before = [line.left for line in account.lines]
+                payment = Notebook().write("payment", amount, "LBP", day=day)
+                self.assertIs(pays_beside_a_debt(account, payment), expected)
+                self.assertEqual([line.left for line in account.lines], before)

@@ -530,35 +530,40 @@ class OfflineTest(Phone):
             time=datetime.combine(written, datetime.min.time()).replace(hour=12)
         )
         self.cut_the_network()
-        for amount in ["895", "447"]:
+        for amount in ["4,475,000", "2,000,000"]:
             self.open("Karim")
             form = self.page.locator("details[open]")
             form.locator("fieldset label", has_text="LBP").tap()
             self.pay(amount)
             expect(self.waiting.filter(has_text=amount)).to_have_count(1)
+        self.sell("180")
+        expect(self.waiting).to_have_count(3)
         self.page.clock.set_system_time(datetime.now())
         self.bring_the_network_back()
         self.page.evaluate("dispatchEvent(new Event('online'))")
         expect(self.page.locator("#waiting .asked")).to_have_count(2)
+        expect(self.waiting).to_have_count(2)  # the sale has left
         question = self.page.locator(
             "#waiting .asked",
-            has_text="LBP\u00a0895 is worth almost nothing. Is it $895?",
+            has_text="LBP\u00a04,475,000 is more than \u2068Karim\u2069 owes in LBP",
         )
         # With two questions the bottom bar is full: they move up when "No network" goes away, and a tap can miss.
         expect(self.page.locator("#offline")).to_be_hidden()
         question.get_by_role("button", name="Correct it").tap()
-        expect(self.page.get_by_label("Sum")).to_have_value("895")
-        expect(
-            self.page.locator("[name=currency][value=USD]")
-        ).to_be_checked()  # what the question proposes
+        expect(self.page.get_by_label("Sum")).to_have_value("4,475,000")
+        expect(self.page.locator("[name=currency][value=LBP]")).to_be_checked()
         self.page.get_by_role("button", name="Yes, save").tap()
-        expect(self.said).to_contain_text("$895")
+        expect(self.said).to_contain_text("LBP\u00a04,475,000")
         expect(self.page.locator("#waiting .asked")).to_have_count(
             1
         )  # the other one still asks
-        payment = Entry.objects.get(kind="payment")
         self.assertEqual(
-            (payment.amount, payment.currency, payment.day), (89500, "USD", written)
+            list(
+                Entry.objects.exclude(kind="old").values_list(
+                    "kind", "amount", "currency", "day"
+                )
+            ),
+            [("sale", 18000, "USD", written), ("payment", 4475000, "LBP", written)],
         )
 
     def test_the_part_paid_now_shows_the_currency_of_the_sale_on_each_page(self):

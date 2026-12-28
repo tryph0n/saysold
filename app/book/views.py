@@ -185,13 +185,13 @@ def pay(request):
     if request.method != "POST":  # the session had ended, and signing in leads here
         return redirect("owed")
     entry = Entry(id=sent_id(request) or uuid4(), author=request.user, kind="payment")
-    form = forms.PaymentForm(request.POST, instance=entry)
+    accounts = load_book()
+    form = forms.PaymentForm(request.POST, instance=entry, accounts=accounts)
     if written := write_once(request, form):
         return say(request, written)
     customer = form.cleaned_data.get("customer") or Customer(
         name=form.data.get("name", "")
     )
-    accounts = load_book()
     return render(
         request,
         "book/entry.html",
