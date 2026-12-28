@@ -250,20 +250,23 @@ async function renew(url) {
   say(page);
   // Its style and its script first: without them, a copy is of no use. Only when they are missing, because
   // Safari breaks a file that is written again while it is read. sw.js writes them as they come, once it is at work.
-  const files = await caches.open("files");
-  for (const { href, src } of page.querySelectorAll("[rel=stylesheet], script")) {
-    const file = href ?? src;
-    if (await files.match(file)) continue;
-    const answer = await fetch(file), whole = new Response(await answer.blob(), answer);
-    if (!answer.ok) throw new Error("not one of our files");
-    await navigator.locks.request("files", async () => (await files.match(file)) || files.put(file, whole));
-  }
+  for (const { href, src } of page.querySelectorAll("[rel=stylesheet], script")) await keepFile(href ?? src);
+  // The fonts too, but the copy is good without them: it does not wait for them.
+  for (const { href } of page.querySelectorAll("[rel=preload]")) keepFile(href).catch(() => {});
   // A copy says by itself how old it is. sw.js shows the one of a customer only when the network fails.
   showAge(url.startsWith("/customer/") ? "#offline" : "#age", page);
   doubt(page.querySelectorAll(".send"));
   const copy = new Response("<!doctype html>" + page.documentElement.outerHTML, { headers: response.headers });
   await (await caches.open("pages")).put(url, copy); // with the server's headers: the same security policy
   if (url === location.pathname && "copy" in $("main").dataset) refresh(page);
+}
+
+async function keepFile(url) {
+  const files = await caches.open("files");
+  if (await files.match(url)) return;
+  const answer = await fetch(url), whole = new Response(await answer.blob(), answer);
+  if (!answer.ok) throw new Error("not one of our files");
+  await navigator.locks.request("files", async () => (await files.match(url)) || files.put(url, whole));
 }
 
 // New sums in the place of the old ones. Nothing moves and nothing goes away until the page is opened again:

@@ -11,11 +11,22 @@
     --mark: #efb544; --alert: #ff9aa5; --focus: #9cc0ff;
   }
 }
+/* The font of the app, in two files. fonts/OFL.txt is its licence and must stay beside them. A letter that is in neither
+   file comes from the phone. "optional": a font that comes late is not used before the next page, because it would move
+   the rows under a finger. base.html asks for both files first, sw.js and queue.js keep them. */
+@font-face {
+  font-family: "Readex Pro"; font-weight: 160 700; font-display: optional; src: url("fonts/readex-pro-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0152-0153, U+2013-2014, U+2018-201E, U+2026, U+2212;
+}
+@font-face {
+  font-family: "Readex Pro"; font-weight: 160 700; font-display: optional; src: url("fonts/readex-pro-arabic.woff2") format("woff2");
+  unicode-range: U+060C, U+061B, U+061F, U+0621-063A, U+0640-0656, U+0660-0671, U+06A1, U+06A4, U+06BA, U+FD3E-FD3F;
+}
 *, ::before, ::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--panel); }
 body {
   display: flex; flex-direction: column; min-block-size: 100vh; min-block-size: 100dvh; margin: 0;
-  font: 1.0625rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+  font: 1.0625rem/1.4 "Readex Pro", system-ui, sans-serif; color: var(--ink);
 }
 h1, h2, p, ul, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; }

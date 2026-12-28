@@ -82,6 +82,11 @@ class Phone(StaticLiveServerTestCase):
         self.phone = self.browser.new_context(
             viewport={"width": 375, "height": 667}, has_touch=True
         )
+        # Our security policy forbids a style written in the HTML, and what comes from outside: a page that has one is
+        # drawn without it, and only this tells.
+        self.refused = []
+        self.phone.on("console", self.note_what_is_refused)
+        self.addCleanup(lambda: self.assertEqual(self.refused, []))
         self.addCleanup(self.let_the_server_finish)
         self.addCleanup(self.phone.close)
         self.page = self.phone.new_page()
@@ -103,6 +108,10 @@ class Phone(StaticLiveServerTestCase):
         )
         self.waiting = self.page.locator("#waiting li")
         self.said = self.page.locator("#said .said")
+
+    def note_what_is_refused(self, message):
+        if "Content Security Policy" in message.text:
+            self.refused.append(message.text)
 
     @classmethod
     def answer_begins(cls, **_):
@@ -2142,7 +2151,9 @@ class OfflineTest(Phone):
             "(it) => it.scrollTo(0, 999)"
         )
         for close in [
-            lambda: self.page.touchscreen.tap(188, 320),  # a tap on an empty place
+            lambda: self.page.get_by_text(
+                "WhatsApp to"
+            ).tap(),  # words, where a tap does nothing
             lambda: self.page.set_viewport_size(
                 {"width": 375, "height": 667}
             ),  # the arrow of the phone: the field keeps the focus
