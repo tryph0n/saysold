@@ -5,7 +5,7 @@
 <header class="bar"><a class="back" href="{% if form.name %}{% url 'owed' %}{% else %}{% url 'customer' customer.pk %}{% endif %}">{% translate "Back" %}</a>
   <h1><bdi>{% blocktranslate with name=customer.name %}{{ kind }}: {{ name }}{% endblocktranslate %}</bdi></h1></header>
 <form method="post" action="{{ request.path }}" data-typed="{{ customer.name }}" {% if not line %}data-queue="{% url 'owed' %}"{% endif %}
-  data-next="{% url 'owed' %}" class="{% if form.errors.rate %}{% elif form.same is not None %}{% for currency in form.same %}same-{{ currency }} {% endfor %}{% else %}{% if not account.owes.LBP %}same-USD{% endif %} {% if not account.owes.USD %}same-LBP{% endif %}{% endif %}">
+  data-next="{% url 'owed' %}" {% if form.name %}data-owes="{{ account.owes_only }}"{% endif %}>
   {% csrf_token %}
   {% include "book/problems.html" %}
   {% if form.name and form.customer.value and not form.errors.customer %}<input type="hidden" name="customer" value="{{ form.customer.value }}">
@@ -13,10 +13,10 @@
   {% elif form.customer %}<p class="field"><label for="id_customer">{% translate "Customer" %}</label>{{ form.customer }}</p>{% endif %}
   {% translate "Sum" as label %}
   {% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
-  {% if form.paid and line.record.paid %}{% translate "Paid now" as label %}
-  {% include "book/sum.html" with name="paid" value=form.paid.value currency_name="paid_currency" currency=form.paid_currency.value %}{% endif %}
+  {% if form.owed %}<p class="note">{{ form.owed }}</p>{% endif %}
+  {% if form.name %}{% include "book/other_notes.html" %}{% endif %}
+  {% if form.paid %}{% if line.record.paid or form.paid.value %}{% include "book/paid.html" with value=form.paid.value %}{% endif %}{% endif %}
   {% if form.sale %}<p class="field"><label for="id_sale">{{ form.sale.label }}</label>{{ form.sale }}</p>{% endif %}
-  {% if form.rate %}{% include "book/rate.html" with value=form.rate.value %}{% endif %}
   {% if line.record.kind == "old" %}{% translate "Since" as label %}{% include "book/date.html" %}
   {% else %}{% include "book/day.html" %}{% endif %}
   {% if form.packs %}{% include "book/goods.html" %}{% endif %}

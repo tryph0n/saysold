@@ -112,7 +112,7 @@ main > h2 { padding-block: 16px 6px; }
 .sum > label { grid-column: 1 / -1; font-weight: 600; }
 .sum { position: relative; }
 .age { position: absolute; font-size: min(.9375rem, 4.2vw); inset-block-start: 0; inset-inline-end: 0; max-inline-size: calc(100% - 5.5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px 134px; } /* the name stays in sight above, the rate and the button below */
+.sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px var(--button, 72px); } /* the name stays in sight above, the button below */
 .rows .payment input { scroll-margin-block: 5px 0; } /* its focus ring. queue.js knows how high the name is, and where the button is */
 .sum fieldset { display: flex; border: 1px solid var(--ink); }
 .sum fieldset label { position: relative; display: grid; }
@@ -125,20 +125,17 @@ main > h2 { padding-block: 16px 6px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .two .other { min-block-size: 56px; font-size: 1.1875rem; }
 .note { font-size: .9375rem; color: var(--soft); }
+/* A payment in the currency in which nothing is owed: a sentence comes between the sum and the button. */
+.other-notes { display: var(--other-notes, none); }
+form:is([data-owes="USD"]:has([value="LBP"]:checked), [data-owes="LBP"]:has([value="USD"]:checked)) { --other-notes: block; --button: 170px; }
 .problem { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
 .problem:not(.question) { border-inline-start: 5px solid var(--alert); }
-
-/* The rate is asked only when the money and the debt are not in the same currency. The debts of another customer are
-   not on the page: ask. A return may be worth more than what is left on its sale, and the sum cannot be read here: the
-   rate shows when another debt may take the rest. The server drops it when no debt does. A question about it goes with it. */
-.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, option[data-currency="LBP"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
-.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, option[data-currency="USD"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
 
 /* The part paid now has the currency of the sale: say which one. */
 .paid { position: relative; }
 .paid input { inline-size: 100%; padding-inline-end: 52px; }
 .paid b { display: none; position: absolute; inset-block: 0; inset-inline-end: 12px; align-items: center; }
-.sell:has([name="currency"][value="USD"]:checked) .paid .usd, .sell:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
+form:has([name="currency"][value="USD"]:checked) .paid .usd, form:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
 
 /* ---------- a sale: first the customer, then the sum. The customers are links with the role of a button, so to move the
    focus chooses nobody. queue.js turns a tap into a choice, and the form says that there is one (data-chosen). */

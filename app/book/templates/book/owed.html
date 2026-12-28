@@ -21,7 +21,7 @@
   {% for customer, account in others %}{% include "book/account.html" %}{% endfor %}
   <p class="nobody">{% translate "Nobody with this name" %}</p>
   {# Somebody who bought without network is in no list yet. #}
-  <details class="new" name="account" data-currency="{{ currency }}" data-same="same-USD same-LBP" hidden>
+  <details class="new" name="account" data-currency="{{ currency }}" hidden>
     <summary><span class="back">{% translate "Back" %}</span><span class="who">{% blocktranslate with name="" %}Payment from a new customer: <bdi>{{ name }}</bdi>{% endblocktranslate %}</span></summary></details>
 </div>
 <div hidden>{% include "book/payment.html" with customer=None account=None %}{% include "book/send.html" with customer=None %}</div>

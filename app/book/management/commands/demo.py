@@ -12,7 +12,7 @@ NOTEBOOK = {
     "Hadi": [(103, "old", 75000, "USD", {}), (20, "payment", 24000, "USD", {})],
     "Rana, old market": [
         (54, "sale", 58000, "USD", {"model": "2041", "packs": 10, "pack_price": 5800}),
-        (31, "payment", 26850000, "LBP", {"rate": 89500}),
+        (31, "payment", 30000, "USD", {}),
     ],
     "كريم": [
         (36, "sale", 8400000, "LBP", {}),

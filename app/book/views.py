@@ -18,13 +18,13 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
 from . import forms
-from .amounts import show_amount, show_worth
+from .amounts import show_amount
 from .export import write_xlsx
-from .ledger import CURRENCIES, live_lines
+from .ledger import CURRENCIES, NO_LINE, live_lines
 from .models import Customer, Entry
 from .names import plain
 from .sign_in import SignInForm
-from .statement import NO_LINE, send_box, write_links
+from .statement import send_box, write_links
 from .store import customer_of, load_book, usual_currency
 
 FORMS = {
@@ -55,7 +55,7 @@ class SignIn(LoginView):
 @login_required
 def owed(request):
     """The first screen. It holds every customer and one payment form: that works without network."""
-    accounts, last_rate = load_book()
+    accounts = load_book()
     everyone = customers_with(accounts)
     wanted = request.GET.get(
         "q", ""
@@ -77,7 +77,6 @@ def owed(request):
                 c: sum(account.owes[c] for account in accounts.values())
                 for c in CURRENCIES
             },
-            "last_rate": last_rate,
             "wanted": wanted,
             "currency": usual_currency(request.user),
         },
@@ -99,7 +98,7 @@ def customers_with(accounts):
 @login_required
 def customer(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
-    accounts, last_rate = load_book()
+    accounts = load_book()
     account = accounts.get(pk) or NO_LINE
     return render(
         request,
@@ -107,7 +106,6 @@ def customer(request, pk):
         {
             "customer": customer,
             "account": account,
-            "last_rate": last_rate,
             "links": write_links(customer, account),
             "currency": usual_currency(request.user),
         },
@@ -163,20 +161,14 @@ def write_first(request, kind):
         kind=kind,
         currency=Entry.Currency.USD if request.POST else usual_currency(request.user),
     )
-    last_rate = None
-    if request.POST.get(
-        "paid"
-    ):  # long: before write_once(), and only for the few sales that need it
-        last_rate = load_book()[1]
     form = FORMS[kind](
         request.POST or None,
         instance=entry,
-        last_rate=last_rate,
         initial={"customer": request.GET.get("customer")},
     )
     if form.is_bound and (entry := write_once(request, form)):
         return say(request, entry)
-    accounts, _rate = load_book()
+    accounts = load_book()
     customers = customers_with(accounts)
     chosen = next(
         (c for c, _ in customers if str(c.pk) == str(form["customer"].value())), None
@@ -192,11 +184,9 @@ def pay(request):
     """A payment, from the first screen or from the page of a customer."""
     if request.method != "POST":  # the session had ended, and signing in leads here
         return redirect("owed")
-    accounts, last_rate = load_book()
     entry = Entry(id=sent_id(request) or uuid4(), author=request.user, kind="payment")
-    form = forms.PaymentForm(
-        request.POST, instance=entry, accounts=accounts, last_rate=last_rate
-    )
+    accounts = load_book()
+    form = forms.PaymentForm(request.POST, instance=entry, accounts=accounts)
     if written := write_once(request, form):
         return say(request, written)
     customer = form.cleaned_data.get("customer") or Customer(
@@ -209,7 +199,6 @@ def pay(request):
             "form": form,
             "customer": customer,
             "account": accounts.get(customer.pk),
-            "last_rate": last_rate,
             "kind": entry.get_kind_display(),
         },
         status=422,
@@ -222,7 +211,7 @@ def write(request, pk, kind):
     customer = get_object_or_404(Customer, pk=pk)
     if kind not in ("return", "discount", "refund"):
         raise Http404
-    accounts, last_rate = load_book()
+    accounts = load_book()
     account = accounts.get(pk) or NO_LINE
     entry = Entry(
         id=sent_id(request) or uuid4(),
@@ -230,9 +219,7 @@ def write(request, pk, kind):
         kind=kind,
         customer=customer,
     )
-    form = FORMS[kind](
-        request.POST or None, instance=entry, account=account, last_rate=last_rate
-    )
+    form = FORMS[kind](request.POST or None, instance=entry, account=account)
     if form.is_bound and (written := write_once(request, form)):
         return say(request, written)
     return render(
@@ -241,8 +228,6 @@ def write(request, pk, kind):
         {
             "form": form,
             "customer": customer,
-            "account": account,
-            "last_rate": last_rate,
             "kind": entry.get_kind_display(),
         },
         status=422 if form.errors else 200,
@@ -258,7 +243,7 @@ def correct(request, last):
     if not lines or was_changed(request, last):
         return done(request)
     line = lines[0]
-    accounts, last_rate = load_book()
+    accounts = load_book()
     entry = line.record.next_version(
         request.user, replaces=last, id=sent_id(request) or uuid4()
     )
@@ -267,7 +252,6 @@ def correct(request, last):
         instance=entry,
         accounts=accounts,
         root=line.root,
-        last_rate=last_rate,
     )
     if form.is_valid():
         with (
@@ -282,7 +266,6 @@ def correct(request, last):
         {
             "form": form,
             "customer": customer_of(line.record),
-            "last_rate": last_rate,
             "line": line,
             "kind": line.record.get_kind_display(),
             "cancel": CANCEL[line.record.kind],
@@ -427,10 +410,7 @@ def in_words(entry):
     return {
         "name": f"\u2068{customer_of(entry)}\u2069",
         "amount": show_amount(entry.amount, entry.currency),
-        "paid": show_amount(entry.paid, entry.paid_currency),
-        "worth": show_worth(entry.amount, entry.currency, entry.rate)
-        if entry.rate
-        else "",
+        "paid": show_amount(entry.paid, entry.currency),
     }
 
 
@@ -438,17 +418,10 @@ def written(entry):
     """The customer first: this is what a hurried person must check."""
     if entry.kind == "sale" and not entry.paid:
         text = _("Sale written: %(name)s, %(amount)s, on credit")
-    elif entry.kind == "sale" and (entry.paid, entry.paid_currency) == (
-        entry.amount,
-        entry.currency,
-    ):
+    elif entry.kind == "sale" and entry.paid == entry.amount:
         text = _("Sale written: %(name)s, %(amount)s, paid")
     elif entry.kind == "sale":
         text = _("Sale written: %(name)s, %(amount)s, %(paid)s paid now")
-    elif entry.kind == "payment" and entry.rate:
-        text = _("Payment written: %(name)s, %(amount)s, worth %(worth)s")
-    elif entry.kind == "return" and entry.rate:
-        text = _("Goods brought back: %(name)s, %(amount)s, worth %(worth)s")
     else:
         text = {
             "old": _("Old debt written: %(name)s, %(amount)s"),

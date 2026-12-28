@@ -83,20 +83,6 @@ msgstr ""
 msgid "%(typed)s is worth almost nothing. Is it %(other)s?"
 msgstr ""
 
-#: book/forms.py:196
-msgid "How many LBP for $1 today? Type it like 89,500."
-msgstr ""
-
-#: book/forms.py:202
-#, python-format
-msgid "$1 = %(rate)s? The last time it was %(last)s."
-msgstr ""
-
-#: book/forms.py:205
-#, python-format
-msgid "%(amount)s at %(rate)s is worth %(worth)s. Right?"
-msgstr ""
-
 #: book/forms.py:219
 msgid "Write the packs with digits only, like 1000."
 msgstr ""
@@ -111,19 +97,16 @@ msgstr ""
 msgid "Paid now: %(typed)s is worth almost nothing. Right?"
 msgstr ""
 
-#: book/forms.py:269
+#: book/forms.py:498
 #, python-format
-msgid "Paid now: %(typed)s is more than the sale. Is it %(other)s?"
+msgid ""
+"The part paid now was typed as %(typed)s. Write it in %(currency)s, the "
+"currency of this sale."
 msgstr ""
 
-#: book/forms.py:271
+#: book/forms.py:523
 #, python-format
-msgid "Paid now: %(typed)s is a lot of money. Is it %(other)s?"
-msgstr ""
-
-#: book/forms.py:273
-#, python-format
-msgid "Paid now: %(typed)s is worth almost nothing. Is it %(other)s?"
+msgid "Paid now: %(typed)s is a lot of money. Right?"
 msgstr ""
 
 #: book/forms.py:279
@@ -156,18 +139,15 @@ msgid ""
 "of %(day)s (%(limit)s). Right?"
 msgstr ""
 
-#: book/forms.py:300
+#: book/forms.py:383
 #, python-format
-msgid ""
-"Goods brought back: %(typed)s is more than %(name)s took in all (%(limit)s "
-"at %(rate)s). Right?"
+msgid "Goods brought back: %(typed)s is worth almost nothing. Right?"
 msgstr ""
 
-#: book/forms.py:310
+#: book/forms.py:261
 #, python-format
 msgid ""
-"Goods brought back: %(typed)s at %(rate)s is worth %(worth)s. This is more "
-"than can still come back from the sale of %(day)s (%(limit)s). Right?"
+"Write the goods brought back in %(currency)s, the currency of their sale."
 msgstr ""
 
 #: book/forms.py:316
@@ -185,6 +165,30 @@ msgstr ""
 #: book/forms.py:387
 #, python-format
 msgid "The total has changed. Was %(paid)s really paid?"
+msgstr ""
+
+#: book/forms.py:799
+#, python-format
+msgid "The part paid was %(old)s. Is it now %(new)s?"
+msgstr ""
+
+#: book/forms.py:796
+#, python-format
+msgid ""
+"Goods of this sale came back for %(sum)s. They stay in %(currency)s until "
+"you correct them too. Right?"
+msgstr ""
+
+#: book/forms.py:347
+#, python-format
+msgid ""
+"%(typed)s is more than %(name)s owes in %(currency)s, and something is still "
+"owed in %(other)s. Keep the rest as an advance in %(currency)s?"
+msgstr ""
+
+#: book/forms.py:369
+#, python-format
+msgid "Without this payment, %(name)s owes %(sums)s."
 msgstr ""
 
 #: book/forms.py:409
@@ -248,10 +252,6 @@ msgstr ""
 
 #: book/models.py:51
 msgid "paid now"
-msgstr ""
-
-#: book/models.py:53
-msgid "rate"
 msgstr ""
 
 #: book/models.py:54
@@ -601,6 +601,12 @@ msgstr ""
 msgid "Back to the first screen"
 msgstr ""
 
+#: book/templates/book/other_notes.html:2
+msgid ""
+"Paid with other notes? Write the sum that it pays, in the currency of "
+"the debt."
+msgstr ""
+
 #: book/templates/book/owed.html:7 book/templates/book/owed.html:19
 msgid "Copy an old debt from the notebook"
 msgstr ""
@@ -647,10 +653,6 @@ msgstr ""
 
 #: book/templates/book/payment.html:9
 msgid "Save payment"
-msgstr ""
-
-#: book/templates/book/rate.html:2
-msgid "$1 in LBP today"
 msgstr ""
 
 #: book/templates/book/sell.html:10
@@ -805,16 +807,6 @@ msgstr ""
 #: book/views.py:307
 #, python-format
 msgid "Sale written: %(name)s, %(amount)s, %(paid)s paid now"
-msgstr ""
-
-#: book/views.py:309
-#, python-format
-msgid "Payment written: %(name)s, %(amount)s, worth %(worth)s"
-msgstr ""
-
-#: book/views.py:446
-#, python-format
-msgid "Goods brought back: %(name)s, %(amount)s, worth %(worth)s"
 msgstr ""
 
 #: book/views.py:312

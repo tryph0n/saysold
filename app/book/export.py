@@ -7,7 +7,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.utils import get_column_letter
 
-from .ledger import CURRENCIES, make_book
+from .ledger import CURRENCIES, NO_LINE, make_book
 from .models import Customer, Entry
 
 # Formats that every spreadsheet knows, and shows as its own country does: 1,500.50 or 1 500,50.
@@ -34,8 +34,6 @@ ENTRIES = {
     "sum": 18,
     "currency": 10,
     "paid now": 18,
-    "paid currency": 14,
-    "LBP for 1 USD": 14,
     "model": 20,
     "packs": 8,
     "price of a pack": 16,
@@ -53,7 +51,7 @@ def write_xlsx(file):
             "customer", "author"
         )
     )
-    accounts, _rate = make_book(entries)
+    accounts = make_book(entries)
     customers = Customer.objects.in_bulk()
     # What counts, and for whom: a return follows its sale to another customer, or out of the notebook.
     counting = {
@@ -66,14 +64,14 @@ def write_xlsx(file):
         return [(amounts[currency], currency) for currency in CURRENCIES]
 
     def customer_row(customer):
-        account, nothing = accounts.get(customer.pk), dict.fromkeys(CURRENCIES, 0)
+        account = accounts.get(customer.pk, NO_LINE)
         return [
             customer.pk,
             customer.name,
             f"+{customer.phone}" if customer.phone else None,
-            *sums(account.owes if account else nothing),
-            account.since if account else None,
-            *sums(account.advance if account else nothing),
+            *sums(account.owes),
+            account.since,
+            *sums(account.advance),
         ]
 
     def entry_row(entry):
@@ -87,9 +85,7 @@ def write_xlsx(file):
             "yes" if entry.id in counting else "no",
             (entry.amount, entry.currency),
             entry.currency,
-            (entry.paid, entry.paid_currency),
-            entry.paid_currency,
-            entry.rate,
+            (entry.paid, entry.currency),
             entry.model,
             entry.packs,
             entry.pack_price and (entry.pack_price, entry.currency),

@@ -1,9 +1,9 @@
-{% load i18n %}{# A sum and its currency. Give: name, label, value, currency_name, currency, and word for the one that is not the total. #}
+{% load i18n %}{# A sum and its currency. Give: name, label, value, currency_name, currency. #}
 <div class="sum">
   <label for="{{ name }}">{{ label }}</label>
   {# While somebody types, the bottom bar is away, and the sums beside the name may be old. #}
   {% if name == "amount" %}<small class="age" hidden>{% blocktranslate with time="<time></time>"|safe %}Sums from {{ time }}{% endblocktranslate %}</small>{% endif %}
-  <input id="{{ name }}" name="{{ name }}" value="{{ value|default_if_none:'' }}" inputmode="decimal" autocomplete="off" placeholder="0" data-typed {% if word %}data-word="{{ word }}"{% endif %}>
+  <input id="{{ name }}" name="{{ name }}" value="{{ value|default_if_none:'' }}" inputmode="decimal" autocomplete="off" placeholder="0" data-typed>
   <fieldset><legend class="unseen">{% translate "Currency" %}</legend>
     <label><input type="radio" name="{{ currency_name }}" value="USD" data-typed="$" {% if currency != "LBP" %}checked{% endif %}><span>$</span></label>
     <label><input type="radio" name="{{ currency_name }}" value="LBP" data-typed="LBP" {% if currency == "LBP" %}checked{% endif %}><span>LBP</span></label>

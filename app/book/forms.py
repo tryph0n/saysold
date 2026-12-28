@@ -1,3 +1,4 @@
+from contextlib import suppress
 from functools import cached_property
 from uuid import UUID
 
@@ -13,17 +14,15 @@ from .amounts import (
     read_phone,
     show_amount,
     show_day,
-    show_worth,
+    show_sums,
     without_marks,
 )
 from .ledger import (
     CURRENCIES,
-    convert,
+    NO_LINE,
     line_of,
     most_to_bring_back,
-    needs_rate,
-    places_in_day,
-    return_needs_rate,
+    pays_beside_a_debt,
     without_line,
 )
 from .models import Customer, Entry
@@ -45,39 +44,6 @@ def is_doubtful(amount, currency):
 def in_the_other(amount, currency):
     """The same digits, read in the other currency: 180 pounds, 180 dollars."""
     return (amount * 100, "USD") if currency == "LBP" else (amount // 100, "LBP")
-
-
-def goods_back(root, data, sale):
-    """A return as the rules of the ledger read it, before it is saved. Its day may be refused: then it is today."""
-    return Entry(
-        id=root,
-        kind=Entry.Kind.RETURN,
-        amount=data["amount"],
-        currency=data.get("currency"),
-        sale=sale,
-        day=data.get("day") or timezone.localdate(),
-    )
-
-
-def same_for_goods(account, day, roots, sale=None):
-    """The currencies in which no return of that day needs a rate: style.css then hides the field.
-
-    The page cannot know the sum, so take the largest return: it meets the most debts. The place in the day counts too:
-    at one place a return takes a debt, at another one a payment of that day has covered it, and the return is still
-    there for what a later line gives back. `roots` are the ids to try: the one of a corrected return, or one for each
-    place that a new return can have (see places_in_day).
-    """
-    return [
-        c
-        for c in CURRENCIES
-        if not any(
-            return_needs_rate(
-                account,
-                goods_back(root, {"amount": LARGEST, "currency": c, "day": day}, sale),
-            )
-            for root in roots
-        )
-    ]
 
 
 def tidy(name):
@@ -130,9 +96,12 @@ class SecondLook:
         """What "Yes, save" sends back: the earlier answers, then the questions of this page.
 
         A page that comes back with a new question keeps the earlier answers, else two questions take turns for
-        ever. An answer is the words of its question, so it covers that sum, rate or day and no other.
+        ever. An answer is the words of its question, so it covers that sum or day and no other.
         """
         return list(dict.fromkeys([*self.data.getlist("sure"), *self.questions]))
+
+    def is_asked_about(self, field):
+        return any(name == field for name, _question in self.asked)
 
     def ask(self, question, field):
         """True when it must be asked. A "yes" holds for the same words only: another sum is another question.
@@ -147,6 +116,12 @@ class SecondLook:
         self.add_error(field, question)
         self.cleaned_data[field] = value
         return True
+
+    def forget(self, question):
+        """Drop an earlier "yes" to it, from what the page sends back too."""
+        answers = [a for a in self.data.getlist("sure") if a != question]
+        self.data = self.data.copy()
+        self.data.setlist("sure", answers)
 
 
 class CustomerForm(SecondLook, forms.ModelForm):
@@ -202,6 +177,7 @@ class EntryForm(SecondLook, forms.ModelForm):
     """
 
     sums = {"amount": "currency"}  # each sum, and the field that says its currency
+    owed = ""  # what the customer owes, in words, beside the question on an advance
     amount = forms.CharField(required=False)
     day = forms.DateField(
         required=False
@@ -211,9 +187,9 @@ class EntryForm(SecondLook, forms.ModelForm):
         model = Entry
         fields = ["amount", "currency", "day"]
 
-    def __init__(self, *args, account=None, last_rate=None, **kwargs):
+    def __init__(self, *args, account=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.account, self.last_rate = account, last_rate
+        self.account = account
         for (
             name,
             currency,
@@ -253,6 +229,15 @@ class EntryForm(SecondLook, forms.ModelForm):
                         )
                     self.add_error(name, advice % {"typed": typed})
             data[name] = amount
+        sale = self.named_sale(data)
+        if sale and data.get("currency") not in (None, sale.record.currency):
+            self.add_error(
+                "currency",
+                _(
+                    "Write the goods brought back in %(currency)s, the currency of their sale."
+                )
+                % {"currency": sale.record.currency},
+            )
         self.question_the_day(data)
         if not data["amount"] and "amount" not in self.errors:
             data["amount"] = self.missing_amount(data)
@@ -262,8 +247,12 @@ class EntryForm(SecondLook, forms.ModelForm):
             Entry.Kind.PAYMENT,
             Entry.Kind.RETURN,
         ) and self.is_new("amount", data):
-            self.question_the_amount(data)
+            self.question_the_amount(data, sale)
         return data
+
+    def named_sale(self, data):
+        """The line of the sale that a return names. None when it names none, or when that sale is cancelled."""
+        return None
 
     def missing_amount(self, data):
         self.add_error("amount", _("The sum is missing."))
@@ -293,26 +282,21 @@ class EntryForm(SecondLook, forms.ModelForm):
         return False
 
     def customer_for(self, data):
-        """The customer that a return or a refund will have."""
+        """The customer that the line will have."""
         return self.instance.customer
 
     def question_the_value(self, data, account):
         """More goods than were taken, or more money than the advance: a slip of a digit, or a wrong customer.
 
-        It comes last in clean(), because the rate decides what a return is worth. `account` is the one of that
-        customer, without this line. The words name the customer and the currency, or the day of the sale that is
-        named, and the rate that was used: a "yes" holds for these words only.
+        `account` is the one of that customer, without this line. The words name the customer and the currency, or the
+        day of the sale that is named: a "yes" holds for these words only. For a sum that this page proposes, an
+        earlier "yes" is forgotten, as in question_the_advance.
         """
-        amount, currency, rate = data["amount"], data.get("currency"), data.get("rate")
+        amount, currency = data["amount"], data.get("currency")
         if (
             not amount
             or not currency  # refused: nobody knows what to compare with
-            or ("rate" in self.errors and not rate)  # refused: nor what it is worth
-            or not (
-                self.is_new("amount", data)
-                or self.is_new("rate", data)
-                or self.moved(data)
-            )
+            or not (self.is_new("amount", data) or self.moved(data))
         ):
             return
         words = {
@@ -321,37 +305,74 @@ class EntryForm(SecondLook, forms.ModelForm):
             "currency": currency,
         }
         if self.instance.kind == Entry.Kind.REFUND:
-            limit, counted_in = account.advance[currency], currency
+            limit = account.advance[currency]
             question = _(
                 "Money given back: %(typed)s is more than the advance of %(name)s in %(currency)s (%(limit)s). Right?"
             )
         else:
             sale = data.get("sale") or self.instance.sale
-            most = most_to_bring_back(account, currency, sale, rate)
-            if not most:
+            limit = most_to_bring_back(account, currency, sale)
+            if limit is None:
                 return
-            limit, counted_in = most
             question = _(
                 "Goods brought back: %(typed)s is more than %(name)s took in %(currency)s (%(limit)s). Right?"
             )
-            if rate:
-                words["rate"] = plain_amount(rate, "LBP")
-                question = _(
-                    "Goods brought back: %(typed)s is more than %(name)s took in all (%(limit)s at %(rate)s). Right?"
-                )
             if sale:
                 words["day"] = show_day(line_of(account, sale).record.day)
                 question = _(
                     "Goods brought back: %(typed)s is more than can still come back from the sale of %(day)s (%(limit)s). Right?"
                 )
-            if counted_in != currency:
-                words["worth"] = show_worth(amount, currency, rate)
-                question = _(
-                    "Goods brought back: %(typed)s at %(rate)s is worth %(worth)s. This is more than can still come back from the sale of %(day)s (%(limit)s). Right?"
-                )
-        if convert(amount, currency, counted_in, rate) > limit:
-            words["limit"] = show_amount(max(limit, 0), counted_in)
+        if amount > limit:
+            words["limit"] = show_amount(max(limit, 0), currency)
+            if self.is_asked_about("amount"):
+                self.forget(question % words)
             self.ask(question % words, "amount")
+
+    def question_the_advance(self, data, account):
+        """Money in LBP from somebody who still owes dollars: only the two people know if it was for the debt.
+
+        `account` is the one of that customer, without this payment. The words do not say what is owed: another phone
+        can change it while the answer waits, and the same question would come back. The page says it beside them. This
+        question comes after the one that proposes another currency, and not beside it: one "Yes, save" would answer
+        both. For the sum that is proposed, an earlier "yes" is forgotten: it was sent with another currency ticked, so
+        the person had turned that advance down.
+        """
+        amount, currency, day = data["amount"], data.get("currency"), data.get("day")
+        if (
+            not (amount and currency)
+            or "customer" in self.errors  # refused: nobody knows what to compare with
+            or not (self.is_new("amount", data) or self.moved(data))
+        ):
+            return
+        customer = self.customer_for(data)
+        name = f"\u2068{customer}\u2069"
+        question = _(
+            "%(typed)s is more than %(name)s owes in %(currency)s, and something is still owed in %(other)s. Keep the rest as an advance in %(currency)s?"
+        ) % {
+            "typed": show_amount(amount, currency),
+            "name": name,
+            "currency": currency,
+            "other": next(other for other in CURRENCIES if other != currency),
+        }
+        if self.is_asked_about("amount"):
+            return self.forget(question)
+        if not day:
+            return
+        payment = Entry(
+            id=self.instance.id,
+            kind=Entry.Kind.PAYMENT,
+            customer=customer,
+            amount=amount,
+            currency=currency,
+            day=day,
+        )
+        if not pays_beside_a_debt(account, payment):
+            return
+        if self.ask(question, "amount"):
+            self.owed = _("Without this payment, %(name)s owes %(sums)s.") % {
+                "name": name,
+                "sums": show_sums(account.owes),
+            }
 
     def tick(self, data, name, amount, currency):
         """Show this sum in the other currency: "Yes, save" saves what the screen shows."""
@@ -360,10 +381,22 @@ class EntryForm(SecondLook, forms.ModelForm):
         self.data[field] = data[field] = currency
         data[name] = amount
 
-    def question_the_amount(self, data):
-        """180 while LBP is ticked, 25,000,000 while $ is: the other one was probably meant."""
+    def question_the_amount(self, data, sale):
+        """180 while LBP is ticked, 25,000,000 while $ is: the other one was probably meant.
+
+        Goods of a `sale` can only be in its currency, so no other sum is proposed. In dollars nothing is asked here:
+        question_the_value compares them with the sale.
+        """
         amount, currency = data["amount"], data.get("currency")
-        if not is_doubtful(amount, currency):
+        if not currency or not is_doubtful(amount, currency):
+            return
+        if sale:
+            if currency == "LBP":
+                self.ask(
+                    _("Goods brought back: %(typed)s is worth almost nothing. Right?")
+                    % {"typed": show_amount(amount, currency)},
+                    "amount",
+                )
             return
         other = in_the_other(amount, currency)
         question = _("%(typed)s is a lot of money. Is it %(other)s?")
@@ -377,52 +410,12 @@ class EntryForm(SecondLook, forms.ModelForm):
             self.tick(data, "amount", *other)
 
 
-class RateMixin:
-    """The rate counts only when the money and the debt are not in the same currency."""
-
-    def check_rate(self, data, needed, money="amount"):
-        """`money` is the sum that changes currency."""
-        typed, data["rate"] = data.get("rate"), None
-        if not needed:
-            return
-        try:
-            rate = data["rate"] = read_amount(typed or "", "LBP")
-        except ValueError:
-            self.add_error("rate", _("How many LBP for $1 today? Type it like 89,500."))
-            return
-        if not self.is_new("rate", data):
-            return
-        amount, currency = data[money], data.get(self.sums[money])
-        if self.last_rate and abs(rate - self.last_rate) * 10 > self.last_rate:
-            self.ask(
-                _("$1 = %(rate)s? The last time it was %(last)s.")
-                % {
-                    "rate": show_amount(rate, "LBP"),
-                    "last": show_amount(self.last_rate, "LBP"),
-                },
-                "rate",
-            )
-        elif (
-            not self.last_rate and amount
-        ):  # nothing to compare it with: show what it makes of the sum
-            self.ask(
-                _("%(amount)s at %(rate)s is worth %(worth)s. Right?")
-                % {
-                    "amount": show_amount(amount, currency),
-                    "rate": plain_amount(rate, "LBP"),
-                    "worth": show_worth(amount, currency, rate),
-                },
-                "rate",
-            )
-
-
-class DetailsForm(RateMixin, EntryForm):
+class DetailsForm(EntryForm):
     """A sale, with what was paid at once and what was sold."""
 
-    sums = {"amount": "currency", "paid": "paid_currency", "pack_price": "currency"}
+    sums = {"amount": "currency", "paid": "currency", "pack_price": "currency"}
     paid = forms.CharField(required=False)
     pack_price = forms.CharField(required=False)
-    rate = forms.CharField(required=False)
 
     class Meta(EntryForm.Meta):
         fields = [
@@ -430,8 +423,6 @@ class DetailsForm(RateMixin, EntryForm):
             "currency",
             "day",
             "paid",
-            "paid_currency",
-            "rate",
             "model",
             "packs",
             "pack_price",
@@ -439,15 +430,6 @@ class DetailsForm(RateMixin, EntryForm):
         error_messages = {
             "packs": {"invalid": _("Write the packs with digits only, like 1000.")}
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["paid_currency"].required = False
-
-    def clean_paid_currency(self):
-        return self.cleaned_data["paid_currency"] or self.cleaned_data.get(
-            "currency", ""
-        )  # the one of the sale
 
     def clean_packs(self):
         typed = self.data.get("packs", "").strip()
@@ -469,59 +451,54 @@ class DetailsForm(RateMixin, EntryForm):
             return total
         return super().missing_amount(data)
 
-    def tick(self, data, name, amount, currency):
-        super().tick(data, name, amount, currency)
-        if (
-            name == "amount" and data.get("paid") and not self.data.get("paid_currency")
-        ):  # it follows the sale
-            super().tick(
-                data, "paid", *in_the_other(data["paid"], data["paid_currency"])
+    def clean_paid(self):
+        """The digits of the part paid, which are read in the currency of the sale.
+
+        A page from before this rule sends a currency of its own for them. Another one than the currency of the sale is
+        refused, and not converted: only the two people know which sum they agreed on. It is compared here, before a
+        question on the total can change the currency of the sale.
+        """
+        typed, sent = self.cleaned_data["paid"], self.data.get("paid_currency")
+        currency = self.cleaned_data.get("currency")
+        if not typed or not sent or not currency or sent == currency:
+            return typed
+        meant = f"{sent} {typed}"
+        if sent in CURRENCIES:
+            with suppress(ValueError):  # not clear: as it was typed
+                meant = show_amount(read_amount(typed, sent), sent)
+        raise forms.ValidationError(
+            _(
+                "The part paid now was typed as %(typed)s. Write it in %(currency)s, the currency of this sale."
             )
+            % {"typed": meant, "currency": currency}
+        )
+
+    def question_the_amount(self, data, sale):
+        """Not beside a refused part paid: it must be typed again, in the currency that this question would change."""
+        if "paid" not in self.errors:
+            super().question_the_amount(data, sale)
+
+    def tick(self, data, name, amount, currency):
+        """The part paid moves with the total: it has no currency of its own."""
+        if data.get("paid"):
+            data["paid"] = in_the_other(data["paid"], data["currency"])[0]
+        super().tick(data, name, amount, currency)
 
     def question_the_paid(self, data):
-        """A part paid now that is nothing, or more than the sale: its currency was probably the other one."""
-        paid, currency = data["paid"], data["paid_currency"]
-        try:
-            rate = read_amount(data.get("rate") or "", "LBP")
-        except ValueError:
-            rate = self.last_rate
-
-        def is_too_much(amount, source):
-            if source != data.get("currency") and not rate:
-                return False  # nobody knows yet
-            return (
-                0 < data["amount"] < convert(amount, source, data.get("currency"), rate)
-            )
-
-        nothing = currency == "LBP" and is_doubtful(paid, currency)
-        blind = not data["amount"] and is_doubtful(
-            paid, currency
-        )  # the total is refused: nothing to compare with
-        if not (nothing or blind or is_too_much(paid, currency)):
+        """A part paid now that is worth almost nothing, or that is more than the sale."""
+        paid, total, currency = data["paid"], data["amount"], data.get("currency")
+        if not paid or not currency:
             return
-        other = in_the_other(paid, currency)
-        words = {"typed": show_amount(paid, currency), "other": show_amount(*other)}
-        if is_doubtful(*other) or is_too_much(
-            *other
-        ):  # the other one makes no sense either
+        if currency == "LBP" and is_doubtful(paid, currency):
+            question = _("Paid now: %(typed)s is worth almost nothing. Right?")
+        elif not total and is_doubtful(paid, currency):
+            # The total is refused: there is nothing to compare with.
+            question = _("Paid now: %(typed)s is a lot of money. Right?")
+        elif 0 < total < paid:
             question = _("Paid now: %(typed)s is more than the sale. Right?")
-            if nothing:
-                question = _("Paid now: %(typed)s is worth almost nothing. Right?")
-            self.ask(question % words, "paid")
+        else:
             return
-        question = _("Paid now: %(typed)s is more than the sale. Is it %(other)s?")
-        if blind:
-            question = _("Paid now: %(typed)s is a lot of money. Is it %(other)s?")
-        if nothing:
-            question = _(
-                "Paid now: %(typed)s is worth almost nothing. Is it %(other)s?"
-            )
-        if self.ask(question % words, "paid"):
-            self.tick(data, "paid", *other)
-            if rate and not data.get(
-                "rate"
-            ):  # the last one, on the page, to be seen before "Yes, save"
-                self.data["rate"] = data["rate"] = plain_amount(rate, "LBP")
+        self.ask(question % {"typed": show_amount(paid, currency)}, "paid")
 
 
 class NewCustomerMixin(forms.Form):
@@ -563,19 +540,16 @@ class SaleForm(NewCustomerMixin, DetailsForm):
         choices=[("credit", ""), ("all", "")], required=False
     )  # the button that was tapped
 
+    def clean_paid(self):
+        """The button "Paid" counts, whatever was typed before in "Paid now"."""
+        return "" if self.data.get("pay") == "all" else super().clean_paid()
+
     def clean(self):
         data = super().clean()
-        if (
-            data.get("pay") == "all"
-        ):  # the button counts, whatever was typed before in "Paid now"
-            data["paid"], data["paid_currency"] = data["amount"], data.get("currency")
-        elif data["paid"]:
+        if data.get("pay") == "all":
+            data["paid"] = data["amount"]
+        else:
             self.question_the_paid(data)
-        self.check_rate(
-            data,
-            needed=data["paid"] and data["paid_currency"] != data.get("currency"),
-            money="paid",
-        )
         return data
 
 
@@ -585,30 +559,27 @@ class OldDebtForm(NewCustomerMixin, EntryForm):
     )
 
 
-class PaymentForm(RateMixin, NewCustomerMixin, EntryForm):
+class PaymentForm(NewCustomerMixin, EntryForm):
     """The customer may be a new name: somebody who bought without network an hour ago, and pays a part now."""
-
-    rate = forms.CharField(required=False)
-
-    class Meta(EntryForm.Meta):
-        fields = ["amount", "currency", "day", "rate"]
 
     def __init__(self, *args, accounts, **kwargs):
         super().__init__(*args, **kwargs)
         self.accounts = accounts
 
+    def customer_for(self, data):
+        return data["customer"]
+
     def clean(self):
         data = super().clean()
         customer = data.get("customer")
-        account = self.accounts.get(customer.pk) if customer else None
-        self.check_rate(
-            data, needed=account and needs_rate(account, data.get("currency"))
+        self.question_the_advance(
+            data, self.accounts.get(customer.pk, NO_LINE) if customer else NO_LINE
         )
         return data
 
 
 class SaleSelect(forms.Select):
-    """Each sale says its currency, for style.css: the rate shows when the goods are counted in the other one."""
+    """Each sale says its currency: queue.js ticks it for the goods that come back."""
 
     currencies = {}
 
@@ -619,7 +590,7 @@ class SaleSelect(forms.Select):
         return option
 
 
-class ReturnForm(RateMixin, EntryForm):
+class ReturnForm(EntryForm):
     sale = forms.TypedChoiceField(
         coerce=UUID,
         required=False,
@@ -627,10 +598,9 @@ class ReturnForm(RateMixin, EntryForm):
         label=_("From which sale?"),
         widget=SaleSelect,
     )
-    rate = forms.CharField(required=False)
 
     class Meta(EntryForm.Meta):
-        fields = ["amount", "currency", "day", "sale", "rate"]
+        fields = ["amount", "currency", "day", "sale"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -646,17 +616,11 @@ class ReturnForm(RateMixin, EntryForm):
             line.root: line.record.currency for line in sales
         }
 
-    @cached_property
-    def same(self):
-        """The currencies in which this return needs no rate. A sale in the other one shows the field by itself."""
-        data = self.cleaned_data if self.is_bound else {}
-        day = data.get("day") or timezone.localdate()
-        return same_for_goods(self.account, day, places_in_day(self.account, day))
+    def named_sale(self, data):
+        return line_of(self.account, data["sale"]) if data.get("sale") else None
 
     def clean(self):
         data = super().clean()
-        back = goods_back(self.instance.id, data, data.get("sale"))
-        self.check_rate(data, needed=return_needs_rate(self.account, back))
         self.question_the_value(data, self.account)
         return data
 
@@ -677,15 +641,13 @@ class CorrectionForm(DetailsForm):
         "sale": [
             "customer",
             "paid",
-            "paid_currency",
-            "rate",
             "model",
             "packs",
             "pack_price",
         ],
         "old": ["customer"],
-        "payment": ["customer", "rate"],
-        "return": ["customer", "rate"],
+        "payment": ["customer"],
+        "return": ["customer"],
     }
 
     class Meta(DetailsForm.Meta):
@@ -702,9 +664,6 @@ class CorrectionForm(DetailsForm):
             del self.fields[name]
         if self.instance.sale:
             del self.fields["customer"]  # a return follows its sale
-        elif self.instance.kind == "return":
-            # for style.css: the debts of another customer are not on the page, so the rate then shows
-            self.fields["customer"].widget.attrs["data-debts"] = ""
         self.sums = {
             name: currency
             for name, currency in self.sums.items()
@@ -728,50 +687,67 @@ class CorrectionForm(DetailsForm):
         """The customer that the line will have: a return follows its sale."""
         return data.get("customer") or customer_of(self.instance)
 
+    def named_sale(self, data):
+        account = self.instance.sale and self.accounts.get(self.customer_for(data).pk)
+        return line_of(account, self.instance.sale) if account else None
+
     def account_for(self, data):
         """The one of that customer, without this line: it does not count against itself."""
-        return without_line(
-            self.accounts, self.customer_for(data).pk, self.instance.replaces
-        )
-
-    @property
-    def same(self):
-        """The currencies in which this line needs no rate: style.css then hides the field."""
-        if self.was["rate"]:
-            return []
-        if self.instance.kind != "return":
-            return [self.was["currency"]]
-        account = self.account_for(self.cleaned_data if self.is_bound else {})
-        return same_for_goods(account, self.was["day"], [self.root], self.instance.sale)
+        account = self.accounts.get(self.customer_for(data).pk, NO_LINE)
+        return without_line(account, self.instance.replaces)
 
     def clean(self):
-        data, was = super().clean(), self.was
-        account = None  # only for the lines that are compared with it: it is long
-        if self.instance.kind in ("return", "refund"):
-            account = self.account_for(data)
-        money = "amount"
+        data = super().clean()
         if self.instance.kind == "sale":
-            changed = self.is_new("amount", data)
-            paid_in_full = (was["paid"], was["paid_currency"]) == (
-                was["amount"],
-                was["currency"],
-            )
-            if paid_in_full and changed and not self.is_new("paid", data):
-                self.ask(
-                    _("The total has changed. Was %(paid)s really paid?")
-                    % {"paid": show_amount(data["paid"], data["paid_currency"])},
-                    "paid",
-                )
-            elif data["paid"] and (changed or self.is_new("paid", data)):
-                self.question_the_paid(data)
-            if data["paid"] and data["paid_currency"] != data.get("currency"):
-                money = "paid"
-        if "rate" in self.fields:
-            needed = data.get("currency") != was["currency"] or money == "paid"
-            if self.instance.kind == "return":
-                back = goods_back(self.root, data, self.instance.sale)
-                needed = return_needs_rate(account, back)
-            self.check_rate(data, needed=needed or was["rate"], money=money)
-        if account:
-            self.question_the_value(data, account)
+            self.question_the_correction(data)
+        elif self.instance.kind in ("return", "refund"):
+            self.question_the_value(data, self.account_for(data))
+        elif self.instance.kind == "payment":
+            self.question_the_advance(data, self.account_for(data))
         return data
+
+    def question_the_returns(self):
+        """The goods of this sale that came back do not follow it to another currency: each return is an entry of its own."""
+        currency = self.was["currency"]
+        back = sum(
+            line.record.amount
+            for line in self.accounts[self.instance.customer_id].lines
+            if line.record.sale == self.root and line.record.currency == currency
+        )
+        if back:
+            self.ask(
+                _(
+                    "Goods of this sale came back for %(sum)s. They stay in %(currency)s until you correct them too. Right?"
+                )
+                % {"sum": show_amount(back, currency), "currency": currency},
+                "amount",
+            )
+
+    def question_the_correction(self, data):
+        """What a new total, or a new currency, says about the part paid of a sale, and about its returns.
+
+        The digits of the part paid are never read in another currency in silence. These questions come after the one
+        that proposes another currency for the total, and not beside it: one "Yes, save" would answer both.
+        """
+        currency = data.get("currency")
+        if not currency or self.is_asked_about("amount"):
+            return
+        if currency != self.was["currency"]:
+            self.question_the_returns()
+        total, paid = (data["amount"], currency), (data["paid"], currency)
+        old_total = (self.was["amount"], self.was["currency"])
+        old_paid = (self.was["paid"], self.was["currency"])
+        if data["paid"] and paid == in_the_other(*old_paid):
+            self.ask(
+                _("The part paid was %(old)s. Is it now %(new)s?")
+                % {"old": show_amount(*old_paid), "new": show_amount(*paid)},
+                "paid",
+            )
+        elif paid == old_paid == old_total != total:
+            self.ask(
+                _("The total has changed. Was %(paid)s really paid?")
+                % {"paid": show_amount(*paid)},
+                "paid",
+            )
+        elif (total, paid) != (old_total, old_paid):
+            self.question_the_paid(data)
