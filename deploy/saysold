@@ -22,6 +22,7 @@ from contextlib import closing
 from pathlib import Path
 
 CODE = Path("/opt/saysold/code")
+UV = Path("/opt/saysold/bin/uv")  # put there by install.sh
 RELEASES = Path("/opt/saysold/releases")
 LIVE = Path("/opt/saysold/live")
 SETTINGS = Path("/etc/saysold")
@@ -146,6 +147,8 @@ def update_now(version):
         sys.exit(
             f"STOPPED before touching any business. Failed: {' '.join(map(str, error.cmd))}"
         )
+    except OSError as error:  # a program that "nobody" cannot open, for example
+        sys.exit(f"STOPPED before touching any business. {error}")
     known = {
         ("book", file.stem) for file in (release / "app/book/migrations").glob("*.py")
     }
@@ -292,13 +295,20 @@ def point(name, release):
 
 
 def build(version):
-    """Prepare a version in its own folder and test it. Nobody runs it yet."""
+    """Prepare a version in its own folder. Nobody runs it yet.
+
+    The tests are not run here: the CI runs them on each pull request and each push to main.
+    Update only to a commit whose CI is green. /health is the gate at each start.
+    The file "built" comes last: a step that fails leaves no version that looks ready.
+    """
     commit = subprocess.check_output(
         ["git", "-C", CODE, "rev-parse", "--short", f"{version}^{{commit}}"], text=True
     ).strip()
     release = RELEASES / commit
-    if (release / "tested").exists():
+    if (release / "built").exists():
         return release
+    if not UV.exists():
+        sys.exit(f"{UV} is missing: run /opt/saysold/code/deploy/install.sh again.")
     print(f"Preparing version {commit}")
     shutil.rmtree(release, ignore_errors=True)
     run(
@@ -313,19 +323,29 @@ def build(version):
         release,
         commit,
     )
-    run("python3", "-m", "venv", release / "venv")
-    python, app = release / "venv/bin/python", release / "app"
-    run(
-        python,
-        "-m",
-        "pip",
-        "install",
-        "--quiet",
-        "--disable-pip-version-check",
-        "-r",
-        app / "requirements.txt",
+    app = release / "app"
+    # The Python of the system: one under /root would not open for the user of a business.
+    # No cache: the files of the version then get the modes of this run, not those of a cache
+    # that an earlier run of root, with another umask, may have filled.
+    subprocess.run(
+        [
+            UV,
+            "sync",
+            "--frozen",
+            "--no-dev",
+            "--no-cache",
+            "--no-python-downloads",
+            "--python",
+            "/usr/bin/python3",
+            "--project",
+            release,
+        ],
+        env={**os.environ, "UV_PROJECT_ENVIRONMENT": str(release / "venv")},
+        check=True,
     )
-    # Django wants settings even to collect files and to test: these belong to nobody.
+    (release / "venv/.lock").unlink(missing_ok=True)  # uv makes it writable by all
+    python = release / "venv/bin/python"
+    # Django wants settings even to collect files: these belong to nobody.
     nobody = {
         "PATH": os.environ["PATH"],
         "LANG": "C.UTF-8",
@@ -339,16 +359,22 @@ def build(version):
         env=nobody,
         check=True,
     )
-    subprocess.run(
-        [python, "manage.py", "test", "--noinput"],
-        cwd=app,
-        env=nobody,
-        check=True,
-        user="nobody",
-        group="nogroup",
-        extra_groups=[],
-    )
-    (release / "tested").touch()
+    # What a business user runs, as nobody: a version that another user cannot read stops here.
+    # gunicorn loads the settings and the middleware, "check" the URLs and the views.
+    for command in (
+        [release / "venv/bin/gunicorn", "--check-config", "config.wsgi:application"],
+        [python, "manage.py", "check"],
+    ):
+        subprocess.run(
+            command,
+            cwd=app,
+            env=nobody,
+            check=True,
+            user="nobody",
+            group="nogroup",
+            extra_groups=[],
+        )
+    (release / "built").touch()
     return release
 
 

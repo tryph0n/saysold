@@ -32,6 +32,8 @@ Then open http://localhost:8000. The rest is in [GUIDE.md](GUIDE.md).
 
 `uv sync` installs the app, the public page build, the browser tests and ruff. A server needs only the app: `uv sync --frozen --no-dev`.
 
+On a server, `deploy/install.sh` puts one fixed version of uv in `/opt/saysold/bin`, after it has checked the archive against a SHA-256 written in the script. `saysold update` builds each version from `uv.lock` with the Python of the system and runs `collectstatic`. It does not run the tests (the CI does, so update only to a commit whose CI is green); it checks that the version loads as another user, and `/health` is asked at each start.
+
 ## Check
 
 ```
