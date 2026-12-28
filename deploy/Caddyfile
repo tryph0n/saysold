@@ -9,6 +9,8 @@
 (business) {
 	encode
 	header Strict-Transport-Security "max-age=31536000"
+	# The app reads the address of a person in X-Forwarded-For: the last one (address_of in app/book/sign_in.py).
+	# With trusted_proxies the last one is that of the proxy in front: change both together.
 	reverse_proxy unix//run/saysold-{args[0]}/web.sock
 }
 
