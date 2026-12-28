@@ -26,12 +26,17 @@ from .names import plain
 from .statement import NO_LINE, send_box, write_links
 
 FORMS = {
-    "sale": forms.SaleForm, "old": forms.OldDebtForm,
-    "return": forms.ReturnForm, "discount": forms.EntryForm, "refund": forms.EntryForm,
+    "sale": forms.SaleForm,
+    "old": forms.OldDebtForm,
+    "return": forms.ReturnForm,
+    "discount": forms.EntryForm,
+    "refund": forms.EntryForm,
 }
 CANCEL = {
-    "sale": gettext_lazy("Cancel this sale"), "old": gettext_lazy("Cancel this old debt"),
-    "payment": gettext_lazy("Cancel this payment"), "return": gettext_lazy("Cancel this return"),
+    "sale": gettext_lazy("Cancel this sale"),
+    "old": gettext_lazy("Cancel this old debt"),
+    "payment": gettext_lazy("Cancel this payment"),
+    "return": gettext_lazy("Cancel this return"),
     "discount": gettext_lazy("Cancel this: the rest is owed again"),
     "refund": gettext_lazy("Cancel this: no money was given back"),
 }
@@ -50,16 +55,31 @@ def owed(request):
     """The first screen. It holds every customer and one payment form: that works without network."""
     accounts, last_rate = make_book(list(Entry.objects.all()))
     everyone = customers_with(accounts)
-    wanted = request.GET.get("q", "").strip()  # without JavaScript, the search comes here. The same as in queue.js
+    wanted = request.GET.get(
+        "q", ""
+    ).strip()  # without JavaScript, the search comes here. The same as in queue.js
     if wanted:
-        everyone = [(c, account) for c, account in everyone if all(plain(word) in plain(c.name) for word in wanted.split())]
+        everyone = [
+            (c, account)
+            for c, account in everyone
+            if all(plain(word) in plain(c.name) for word in wanted.split())
+        ]
     owing = [(c, account) for c, account in everyone if account.unpaid]
-    return render(request, "book/owed.html", {
-        "owing": sorted(owing, key=lambda row: (row[1].since, row[0].name)),
-        "others": [(c, account) for c, account in everyone if not account.unpaid],
-        "totals": {c: sum(account.owes[c] for account in accounts.values()) for c in CURRENCIES},
-        "last_rate": last_rate, "wanted": wanted, "currency": usual_currency(request.user),
-    })
+    return render(
+        request,
+        "book/owed.html",
+        {
+            "owing": sorted(owing, key=lambda row: (row[1].since, row[0].name)),
+            "others": [(c, account) for c, account in everyone if not account.unpaid],
+            "totals": {
+                c: sum(account.owes[c] for account in accounts.values())
+                for c in CURRENCIES
+            },
+            "last_rate": last_rate,
+            "wanted": wanted,
+            "currency": usual_currency(request.user),
+        },
+    )
 
 
 def customers_with(accounts):
@@ -69,7 +89,9 @@ def customers_with(accounts):
     """
     customers = Customer.objects.in_bulk()
     known = [(customers[pk], account) for pk, account in accounts.items()]
-    return known + [(c, NO_LINE) for pk, c in customers.items() if pk not in accounts and c.phone]
+    return known + [
+        (c, NO_LINE) for pk, c in customers.items() if pk not in accounts and c.phone
+    ]
 
 
 @login_required
@@ -77,16 +99,26 @@ def customer(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     accounts, last_rate = make_book(list(Entry.objects.select_related("author")))
     account = accounts.get(pk) or NO_LINE
-    return render(request, "book/customer.html", {
-        "customer": customer, "account": account, "last_rate": last_rate, "links": write_links(customer, account),
-        "currency": usual_currency(request.user),
-    })
+    return render(
+        request,
+        "book/customer.html",
+        {
+            "customer": customer,
+            "account": account,
+            "last_rate": last_rate,
+            "links": write_links(customer, account),
+            "currency": usual_currency(request.user),
+        },
+    )
 
 
 @login_required
 def statement(request, pk):
-    """The WhatsApp links of one customer. queue.js asks for them when his row opens: with the three texts of a thousand
-    customers in it, the first screen would weigh megabytes, and its copy would send old sums."""
+    """The WhatsApp links of one customer.
+
+    queue.js asks for them when his row opens: with the three texts of a thousand
+    customers in it, the first screen would weigh megabytes, and its copy would send old sums.
+    """
     return render(request, "book/send.html", send_box(pk))
 
 
@@ -105,7 +137,9 @@ def sent_before(request):
     """The entry with this id: the phone sends it again when it missed our answer. It must count once."""
     entry = Entry.objects.filter(id=sent_id(request)).first()
     if entry:
-        list(messages.get_messages(request))  # read, so gone: what the lost answer had to say would be said twice
+        list(
+            messages.get_messages(request)
+        )  # read, so gone: what the lost answer had to say would be said twice
     return entry
 
 
@@ -127,16 +161,30 @@ def usual_currency(user):
 @login_required
 def write_first(request, kind):
     """A sale or an old debt: the customer is chosen on the page, or is new."""
-    entry = Entry(id=sent_id(request) or uuid4(), author=request.user, kind=kind, currency=usual_currency(request.user))
+    entry = Entry(
+        id=sent_id(request) or uuid4(),
+        author=request.user,
+        kind=kind,
+        currency=usual_currency(request.user),
+    )
     last_rate = None
-    if request.POST.get("paid"):  # long: before write_once(), and only for the few sales that need it
+    if request.POST.get(
+        "paid"
+    ):  # long: before write_once(), and only for the few sales that need it
         last_rate = make_book(list(Entry.objects.all()))[1]
-    form = FORMS[kind](request.POST or None, instance=entry, last_rate=last_rate, initial={"customer": request.GET.get("customer")})
+    form = FORMS[kind](
+        request.POST or None,
+        instance=entry,
+        last_rate=last_rate,
+        initial={"customer": request.GET.get("customer")},
+    )
     if form.is_bound and (entry := write_once(request, form)):
         return say(request, entry)
     accounts, _rate = make_book(list(Entry.objects.all()))
     context = {"form": form, "kind": kind, "customers": customers_with(accounts)}
-    return render(request, "book/sell.html", context, status=422 if form.errors else 200)
+    return render(
+        request, "book/sell.html", context, status=422 if form.errors else 200
+    )
 
 
 @login_required
@@ -146,14 +194,26 @@ def pay(request):
         return redirect("owed")
     accounts, last_rate = make_book(list(Entry.objects.all()))
     entry = Entry(id=sent_id(request) or uuid4(), author=request.user, kind="payment")
-    form = forms.PaymentForm(request.POST, instance=entry, accounts=accounts, last_rate=last_rate)
+    form = forms.PaymentForm(
+        request.POST, instance=entry, accounts=accounts, last_rate=last_rate
+    )
     if written := write_once(request, form):
         return say(request, written)
-    customer = form.cleaned_data.get("customer") or Customer(name=form.data.get("name", ""))
-    return render(request, "book/entry.html", {
-        "form": form, "customer": customer, "account": accounts.get(customer.pk), "last_rate": last_rate,
-        "kind": entry.get_kind_display(),
-    }, status=422)
+    customer = form.cleaned_data.get("customer") or Customer(
+        name=form.data.get("name", "")
+    )
+    return render(
+        request,
+        "book/entry.html",
+        {
+            "form": form,
+            "customer": customer,
+            "account": accounts.get(customer.pk),
+            "last_rate": last_rate,
+            "kind": entry.get_kind_display(),
+        },
+        status=422,
+    )
 
 
 @login_required
@@ -164,13 +224,29 @@ def write(request, pk, kind):
         raise Http404
     accounts, last_rate = make_book(list(Entry.objects.all()))
     account = accounts.get(pk)
-    entry = Entry(id=sent_id(request) or uuid4(), author=request.user, kind=kind, customer=customer)
-    form = FORMS[kind](request.POST or None, instance=entry, account=account, last_rate=last_rate)
+    entry = Entry(
+        id=sent_id(request) or uuid4(),
+        author=request.user,
+        kind=kind,
+        customer=customer,
+    )
+    form = FORMS[kind](
+        request.POST or None, instance=entry, account=account, last_rate=last_rate
+    )
     if form.is_bound and (written := write_once(request, form)):
         return say(request, written)
-    return render(request, "book/entry.html", {
-        "form": form, "customer": customer, "account": account, "last_rate": last_rate, "kind": entry.get_kind_display(),
-    }, status=422 if form.errors else 200)
+    return render(
+        request,
+        "book/entry.html",
+        {
+            "form": form,
+            "customer": customer,
+            "account": account,
+            "last_rate": last_rate,
+            "kind": entry.get_kind_display(),
+        },
+        status=422 if form.errors else 200,
+    )
 
 
 @login_required
@@ -183,41 +259,72 @@ def correct(request, last):
         return done(request)
     line = lines[0]
     _accounts, last_rate = make_book(list(Entry.objects.all()))
-    entry = line.record.next_version(request.user, replaces=last, id=sent_id(request) or uuid4())
-    form = forms.CorrectionForm(request.POST or None, instance=entry, last_rate=last_rate)
+    entry = line.record.next_version(
+        request.user, replaces=last, id=sent_id(request) or uuid4()
+    )
+    form = forms.CorrectionForm(
+        request.POST or None, instance=entry, last_rate=last_rate
+    )
     if form.is_valid():
-        with transaction.atomic():  # only now, after the long calculation. So look again before writing.
+        with (
+            transaction.atomic()
+        ):  # only now, after the long calculation. So look again before writing.
             if was_changed(request, last):
                 return done(request)
             return say(request, form.save(), _("Corrected: %(what)s"))
-    return render(request, "book/entry.html", {
-        "form": form, "customer": line.record.customer, "last_rate": last_rate, "line": line,
-        "kind": line.record.get_kind_display(), "cancel": CANCEL[line.record.kind],
-    }, status=422 if form.errors else 200)
+    return render(
+        request,
+        "book/entry.html",
+        {
+            "form": form,
+            "customer": line.record.customer,
+            "last_rate": last_rate,
+            "line": line,
+            "kind": line.record.get_kind_display(),
+            "cancel": CANCEL[line.record.kind],
+        },
+        status=422 if form.errors else 200,
+    )
 
 
 @login_required
 @transaction.atomic
 def cancel(request, last):
     """Go back one version. This is also what "Undo" does, and "Remove" on an entry that waits in a phone."""
-    if request.method != "POST":  # the session had ended, and signing in leads here: show the line and its button
+    if (
+        request.method != "POST"
+    ):  # the session had ended, and signing in leads here: show the line and its button
         return redirect("correct", last)
     if not Entry.objects.filter(id=last).exists():
         # Removed in the phone before it came here. It may still be on its way: with its id taken, it will not count.
-        Entry.objects.create(id=last, kind="cancel", day=timezone.localdate(), author=request.user)
+        Entry.objects.create(
+            id=last, kind="cancel", day=timezone.localdate(), author=request.user
+        )
         return done(request)
     lines, entry = live_lines(history(last)), sent_before(request)
     if lines and (entry or not was_changed(request, last)):
         line = lines[0]
         if not entry:
-            entry = line.record.next_version(request.user, replaces=last, kind="cancel", id=sent_id(request) or uuid4())
+            entry = line.record.next_version(
+                request.user,
+                replaces=last,
+                kind="cancel",
+                id=sent_id(request) or uuid4(),
+            )
             entry.save()
-        messages.success(request, _("Cancelled: %(what)s") % {"what": named(line.record)},
-                         extra_tags=buttons(reverse("restore", args=[entry.id]), entry))
+        messages.success(
+            request,
+            _("Cancelled: %(what)s") % {"what": named(line.record)},
+            extra_tags=buttons(reverse("restore", args=[entry.id]), entry),
+        )
         if not line.corrected:  # the sale itself goes away, and its returns with it: see ledger.follow_sales
             for back in live_lines(Entry.objects.filter(sale=line.root)):
                 amount = show_amount(back.record.amount, back.record.currency)
-                messages.success(request, _("The return of %(amount)s no longer counts.") % {"amount": amount})
+                messages.success(
+                    request,
+                    _("The return of %(amount)s no longer counts.")
+                    % {"amount": amount},
+                )
     return done(request)
 
 
@@ -229,7 +336,9 @@ def restore(request, last):
         return redirect("correct", last)
     lines, entry = live_lines(history(last)[:-1]), sent_before(request)
     if not entry and lines and not was_changed(request, last):
-        entry = lines[0].record.next_version(request.user, replaces=last, id=sent_id(request) or uuid4())
+        entry = lines[0].record.next_version(
+            request.user, replaces=last, id=sent_id(request) or uuid4()
+        )
         entry.save()
     return say(request, entry, _("Written again: %(what)s")) if entry else done(request)
 
@@ -246,21 +355,34 @@ def was_changed(request, last):
     """Two people on the same line: the second one is told, and nothing is written."""
     changed = Entry.objects.filter(replaces=last).exists()
     if changed:
-        messages.error(request, _("Somebody changed this before you. Nothing was saved. Look at it again."))
+        messages.error(
+            request,
+            _("Somebody changed this before you. Nothing was saved. Look at it again."),
+        )
     return changed
 
 
 def say(request, entry, sentence=""):
     """Say what was understood, with "Undo" beside it, and go back to the first screen."""
-    nth = request.POST.get("nth", "")  # several entries leave a phone together, and only the last message stays in sight
+    nth = request.POST.get(
+        "nth", ""
+    )  # several entries leave a phone together, and only the last message stays in sight
     if entry.kind == "cancel":
         pass  # it was removed before it came: there is nothing to say
     elif nth.isdecimal() and int(nth) > 1:
-        messages.success(request, ngettext("%(count)s written", "%(count)s written", int(nth)) % {"count": int(nth)})
+        messages.success(
+            request,
+            ngettext("%(count)s written", "%(count)s written", int(nth))
+            % {"count": int(nth)},
+        )
     else:
         text = sentence % {"what": named(entry)} if sentence else written(entry)
-        messages.success(request, text, extra_tags=buttons(reverse("cancel", args=[entry.id]), entry))
-    return done(request, reverse("old" if entry.kind == "old" and not sentence else "owed"))
+        messages.success(
+            request, text, extra_tags=buttons(reverse("cancel", args=[entry.id]), entry)
+        )
+    return done(
+        request, reverse("old" if entry.kind == "old" and not sentence else "owed")
+    )
 
 
 def buttons(undo, entry):
@@ -270,7 +392,11 @@ def buttons(undo, entry):
     When it has moved from one customer to another, both get one: everybody it was ever written for.
     """
     versions = history(entry.id)
-    customers = [str(version.customer_id) for version in reversed(versions) if versions[0].kind == "payment"]
+    customers = [
+        str(version.customer_id)
+        for version in reversed(versions)
+        if versions[0].kind == "payment"
+    ]
     return " ".join([undo, *dict.fromkeys(customers)])
 
 
@@ -284,16 +410,23 @@ def done(request, url="/"):
     if answer == "message":  # it stays on its page, and shows what we say here
         return TemplateResponse(request, "book/base.html", {"done": sent_id(request)})
     if answer == "done":  # it goes to another page, which will show what we say
-        return TemplateResponse(request, "book/base.html", {"done": sent_id(request), "messages": []})
-    return redirect(f"{url}?done")  # an address of which the phone has no copy: the new page is shown
+        return TemplateResponse(
+            request, "book/base.html", {"done": sent_id(request), "messages": []}
+        )
+    return redirect(
+        f"{url}?done"
+    )  # an address of which the phone has no copy: the new page is shown
 
 
 def in_words(entry):
     """In the messages, isolates keep a name in Arabic and a sum from mixing."""
     return {
-        "name": f"\u2068{entry.customer}\u2069", "amount": show_amount(entry.amount, entry.currency),
+        "name": f"\u2068{entry.customer}\u2069",
+        "amount": show_amount(entry.amount, entry.currency),
         "paid": show_amount(entry.paid, entry.paid_currency),
-        "worth": show_worth(entry.amount, entry.currency, entry.rate) if entry.rate else "",
+        "worth": show_worth(entry.amount, entry.currency, entry.rate)
+        if entry.rate
+        else "",
     }
 
 
@@ -301,7 +434,10 @@ def written(entry):
     """The customer first: this is what a hurried person must check."""
     if entry.kind == "sale" and not entry.paid:
         text = _("Sale written: %(name)s, %(amount)s, on credit")
-    elif entry.kind == "sale" and (entry.paid, entry.paid_currency) == (entry.amount, entry.currency):
+    elif entry.kind == "sale" and (entry.paid, entry.paid_currency) == (
+        entry.amount,
+        entry.currency,
+    ):
         text = _("Sale written: %(name)s, %(amount)s, paid")
     elif entry.kind == "sale":
         text = _("Sale written: %(name)s, %(amount)s, %(paid)s paid now")
@@ -337,13 +473,20 @@ def edit(request, pk):
     if form.is_valid():
         form.save()
         return done(request, customer.get_absolute_url())
-    return render(request, "book/edit.html", {"form": form, "customer": customer}, status=422 if form.errors else 200)
+    return render(
+        request,
+        "book/edit.html",
+        {"form": form, "customer": customer},
+        status=422 if form.errors else 200,
+    )
 
 
 # Around the notebook
 
 
-EXPORTING = Lock()  # a large notebook is long to write: four impatient taps would stop everybody else
+EXPORTING = (
+    Lock()
+)  # a large notebook is long to write: four impatient taps would stop everybody else
 
 
 @login_required
@@ -356,9 +499,15 @@ def export(request):
     finally:
         EXPORTING.release()
     file.seek(0)
-    name = slugify(settings.SAYSOLD_NAME) or "saysold"  # nothing is left of a name in Arabic
-    return FileResponse(file, as_attachment=True, filename=f"{name}-{timezone.localdate()}.xlsx",
-                        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    name = (
+        slugify(settings.SAYSOLD_NAME) or "saysold"
+    )  # nothing is left of a name in Arabic
+    return FileResponse(
+        file,
+        as_attachment=True,
+        filename=f"{name}-{timezone.localdate()}.xlsx",
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 
 def health(request):
@@ -368,7 +517,11 @@ def health(request):
 
 def offline(request):
     """Kept in the phone by the service worker, one for each case. Without a user: no sum on it, and nothing to renew."""
-    return render(request, "book/offline.html", {"case": next(iter(request.GET), ""), "user": None})
+    return render(
+        request,
+        "book/offline.html",
+        {"case": next(iter(request.GET), ""), "user": None},
+    )
 
 
 def service_worker(request):
@@ -378,11 +531,27 @@ def service_worker(request):
 
 def manifest(request):
     """What the phone needs to put the notebook on its home screen."""
-    return JsonResponse({
-        "name": settings.SAYSOLD_NAME, "short_name": settings.SAYSOLD_NAME, "start_url": "/", "display": "standalone",
-        "background_color": "#d3e5c9", "theme_color": "#d3e5c9",
-        "icons": [
-            {"src": static("book/icon.svg"), "sizes": "any", "type": "image/svg+xml"},
-            {"src": static("book/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
-        ],
-    }, content_type="application/manifest+json")
+    return JsonResponse(
+        {
+            "name": settings.SAYSOLD_NAME,
+            "short_name": settings.SAYSOLD_NAME,
+            "start_url": "/",
+            "display": "standalone",
+            "background_color": "#d3e5c9",
+            "theme_color": "#d3e5c9",
+            "icons": [
+                {
+                    "src": static("book/icon.svg"),
+                    "sizes": "any",
+                    "type": "image/svg+xml",
+                },
+                {
+                    "src": static("book/icon-512.png"),
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "any maskable",
+                },
+            ],
+        },
+        content_type="application/manifest+json",
+    )

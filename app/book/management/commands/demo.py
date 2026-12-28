@@ -14,9 +14,17 @@ NOTEBOOK = {
         (54, "sale", 58000, "USD", {"model": "2041", "packs": 10, "pack_price": 5800}),
         (31, "payment", 26850000, "LBP", {"rate": 89500}),
     ],
-    "كريم": [(36, "sale", 8400000, "LBP", {}), (12, "sale", 42000, "USD", {"model": "1187", "packs": 5})],
-    "Samir": [(25, "sale", 18000, "USD", {"paid": 5000}), (3, "return", 6000, "USD", {})],
-    "Maya Boutique": [(9, "sale", 96000, "USD", {"paid": 96000, "model": "Linen shirt"})],
+    "كريم": [
+        (36, "sale", 8400000, "LBP", {}),
+        (12, "sale", 42000, "USD", {"model": "1187", "packs": 5}),
+    ],
+    "Samir": [
+        (25, "sale", 18000, "USD", {"paid": 5000}),
+        (3, "return", 6000, "USD", {}),
+    ],
+    "Maya Boutique": [
+        (9, "sale", 96000, "USD", {"paid": 96000, "model": "Linen shirt"})
+    ],
     "Ziad": [(15, "sale", 8000, "USD", {}), (2, "payment", 10000, "USD", {})],
 }
 
@@ -33,7 +41,16 @@ class Command(BaseCommand):
             customer = Customer.objects.create(name=name)
             for days_ago, kind, amount, currency, more in entries:
                 day = timezone.localdate() - timedelta(days=days_ago)
-                lines.append(Entry(customer=customer, kind=kind, amount=amount, currency=currency, day=day, **more))
+                lines.append(
+                    Entry(
+                        customer=customer,
+                        kind=kind,
+                        amount=amount,
+                        currency=currency,
+                        day=day,
+                        **more,
+                    )
+                )
         for line in sorted(lines, key=lambda line: line.day):
             line.save()
         self.stdout.write(f"{len(NOTEBOOK)} invented customers.")

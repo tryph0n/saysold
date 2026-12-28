@@ -1,0 +1,43 @@
+[project]
+name = "saysold"
+version = "0.1.0"
+description = "A free notebook on the phone for clothing wholesalers."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "Django==5.2.20",
+    "gunicorn==27.0.1",
+    "whitenoise==6.12.0",
+    "openpyxl==3.1.5",
+]
+
+[dependency-groups]
+browser = ["playwright==1.63.0"]
+site = ["Babel==2.18.0", "Jinja2==3.1.6", "MarkupSafe==3.0.3", "polib==1.2.0"]
+dev = [
+    "ruff",
+    { include-group = "browser" },
+    { include-group = "site" },
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 88
+extend-include = ["deploy/saysold"]
+extend-exclude = ["app/book/migrations/0001_initial.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "D"]
+ignore = [
+    # The formatter wraps code but not comments or strings.
+    "E501",
+    # A docstring on each public object would often repeat its name.
+    "D1",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

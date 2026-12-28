@@ -1,4 +1,5 @@
 """For the owner of the server: the people, and the notebook to read. Entries are written on the phones only."""
+
 from django.contrib import admin
 from django.contrib.auth.models import Group
 
@@ -26,7 +27,16 @@ class CustomerAdmin(ReadOnly):
 
 @admin.register(Entry)
 class EntryAdmin(ReadOnly):
-    list_display = ["number", "day", "customer", "kind", "amount", "currency", "author", "written_at"]
+    list_display = [
+        "number",
+        "day",
+        "customer",
+        "kind",
+        "amount",
+        "currency",
+        "author",
+        "written_at",
+    ]
     list_filter = ["kind", "currency", "author"]
     search_fields = ["customer__name"]
     list_select_related = ["customer", "author"]

@@ -18,23 +18,43 @@ Each business has its own address, its own SQLite file and its own Linux user on
 
 ## Try it
 
+You need [uv](https://docs.astral.sh/uv/) and Python 3.12 or later. One `pyproject.toml` and one `uv.lock` at the root hold every version.
+
 ```
-cd app && python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+uv sync
 export SAYSOLD_DEBUG=1
-python manage.py migrate && python manage.py demo && python manage.py add_person karim
-python manage.py runserver
+cd app
+uv run python manage.py migrate && uv run python manage.py demo && uv run python manage.py add_person karim
+uv run python manage.py runserver
 ```
 
 Then open http://localhost:8000. The rest is in [GUIDE.md](GUIDE.md).
 
+`uv sync` installs the app, the public page build, the browser tests and ruff. A server needs only the app: `uv sync --frozen --no-dev`.
+
+On a server, `deploy/install.sh` puts one fixed version of uv in `/opt/saysold/bin`, after it has checked the archive against a SHA-256 written in the script. `saysold update` builds each version from `uv.lock` with the Python of the system and runs `collectstatic`. It does not run the tests (the CI does, so update only to a commit whose CI is green); it checks that the version loads as another user, and `/health` is asked at each start.
+
+## Check
+
+```
+uv run ruff check
+uv run ruff format --check
+uv run python .github/check_catalogues.py         # each .mo says what its .po says
+cd app
+uv run python manage.py makemigrations --check --dry-run
+uv run python manage.py test --exclude-tag=browser
+uv run playwright install chromium               # once
+FONTCONFIG_FILE=$PWD/../.github/fonts.conf uv run python manage.py test --tag=browser
+```
+
+The CI (`.github/workflows/ci.yml`) runs the same checks, the fast tests a second time with `SAYSOLD_DEBUG` off as a server runs them, and the build of the public page, which must change nothing in git. With the variable `CI` set, a missing Playwright or browser fails the browser tests instead of skipping them. They run with one font (`.github/fonts.conf`, which maps `system-ui` to Liberation Sans): with the font of another machine, a sum can be cut over two lines at 320 pixels and 200% text.
+
 ## Rebuild the public page
 
 ```
-python3 -m venv .venv
-.venv/bin/pip install -r site/requirements.txt
-.venv/bin/python site/build.py
-python3 -m http.server 8000 -d docs
+uv sync
+uv run python site/build.py
+uv run python -m http.server 8000 -d docs
 ```
 
 The build lists every text without a translation: it then shows in English. English is the source, Arabic is online as a draft. To add a language, add one line to `PAGES` in `site/build.py` with `"draft": True`, run the build, translate the `page.po` it writes, run the build again.

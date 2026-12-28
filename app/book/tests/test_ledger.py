@@ -1,4 +1,5 @@
 """The cases of the plan that concern customers. No database: the lines are built here and only read."""
+
 import random
 from datetime import date, timedelta
 from uuid import UUID
@@ -18,13 +19,21 @@ class Notebook:
 
     def write(self, kind, amount=0, currency="USD", customer=KARIM, day=1, **more):
         """`day` counts from 1 January 2026. Returns the entry, to correct it or to link something to it."""
-        entry = Entry(kind=kind, amount=amount, currency=currency, customer_id=customer,
-                      day=date(2026, 1, 1) + timedelta(days=day), **more)
+        entry = Entry(
+            kind=kind,
+            amount=amount,
+            currency=currency,
+            customer_id=customer,
+            day=date(2026, 1, 1) + timedelta(days=day),
+            **more,
+        )
         self.entries.append(entry)
         return entry
 
     def correct(self, entry, kind=None, amount=0, currency="USD", **more):
-        return self.write(kind or entry.kind, amount, currency, replaces=entry.id, **more)
+        return self.write(
+            kind or entry.kind, amount, currency, replaces=entry.id, **more
+        )
 
     def cancel(self, entry):
         return self.correct(entry, "cancel")
@@ -33,13 +42,23 @@ class Notebook:
 class LedgerTest(SimpleTestCase):
     def setUp(self):
         self.book = Notebook()
-        self.write, self.correct, self.cancel = self.book.write, self.book.correct, self.book.cancel
+        self.write, self.correct, self.cancel = (
+            self.book.write,
+            self.book.correct,
+            self.book.cancel,
+        )
 
     def assertAccount(self, usd=0, lbp=0, advance_usd=0, advance_lbp=0, customer=KARIM):
         account = make_book(self.book.entries)[0].get(customer)
-        self.assertEqual(account.owes if account else {"USD": 0, "LBP": 0}, {"USD": usd, "LBP": lbp}, "what he owes")
+        self.assertEqual(
+            account.owes if account else {"USD": 0, "LBP": 0},
+            {"USD": usd, "LBP": lbp},
+            "what he owes",
+        )
         advance = account.advance if account else {"USD": 0, "LBP": 0}
-        self.assertEqual(advance, {"USD": advance_usd, "LBP": advance_lbp}, "his advance")
+        self.assertEqual(
+            advance, {"USD": advance_usd, "LBP": advance_lbp}, "his advance"
+        )
 
     def test_a_sale_on_credit_is_owed(self):
         self.write("sale", 18000)
@@ -72,7 +91,9 @@ class LedgerTest(SimpleTestCase):
         lines = make_book(self.book.entries)[0][KARIM].lines
         self.assertEqual([line.left for line in lines], [0, 12000, 10000])
 
-    def test_a_return_without_a_known_sale_lowers_the_oldest_debt_or_waits_as_an_advance(self):
+    def test_a_return_without_a_known_sale_lowers_the_oldest_debt_or_waits_as_an_advance(
+        self,
+    ):
         self.write("return", 6000, day=3)
         self.assertAccount(advance_usd=6000)
         self.write("old", 10000, day=1)
@@ -130,7 +151,9 @@ class LedgerTest(SimpleTestCase):
         self.assertAccount(usd=56)
         self.write("discount", 56)
         self.assertAccount()
-        self.correct(payment, amount=10000)  # he had paid everything: a discount never becomes an advance
+        self.correct(
+            payment, amount=10000
+        )  # he had paid everything: a discount never becomes an advance
         self.assertAccount()
 
     def test_settling_one_currency_leaves_the_older_debt_in_the_other_one_alone(self):
@@ -139,7 +162,9 @@ class LedgerTest(SimpleTestCase):
         self.write("discount", 20000, "LBP", day=3)
         self.assertAccount(usd=10000)
 
-    def test_a_sale_moved_to_another_customer_takes_its_money_and_its_returns_along(self):
+    def test_a_sale_moved_to_another_customer_takes_its_money_and_its_returns_along(
+        self,
+    ):
         sale = self.write("sale", 30000, paid=10000, day=1)
         self.write("return", 5000, sale=sale.id, day=2)
         self.write("payment", 2000, day=3)
@@ -172,7 +197,9 @@ class LedgerTest(SimpleTestCase):
         self.write("payment", 8950000, "LBP")
         self.assertAccount(usd=10000, advance_lbp=8950000)
 
-    def test_a_payment_without_a_rate_takes_the_last_one_typed_before_it_even_for_somebody_else(self):
+    def test_a_payment_without_a_rate_takes_the_last_one_typed_before_it_even_for_somebody_else(
+        self,
+    ):
         self.write("payment", RATE, "LBP", customer=OTHER_KARIM, day=1, rate=RATE)
         self.write("sale", 895000, "LBP", day=2)
         self.write("payment", 400, day=3)
@@ -187,17 +214,34 @@ class LedgerTest(SimpleTestCase):
         for seed in range(300):
             draw, book, expected = random.Random(seed), Notebook(), 0
             for _ in range(draw.randint(1, 14)):
-                kind = draw.choice(["sale", "old", "payment", "payment", "return", "refund"])
+                kind = draw.choice(
+                    ["sale", "old", "payment", "payment", "return", "refund"]
+                )
                 currency, unit = draw.choice([("USD", 1), ("USD", 1), ("LBP", 895)])
                 amount = draw.randint(1, 50000) * unit
                 paid = draw.randint(0, amount) if kind == "sale" else 0
-                book.write(kind, amount, currency, day=draw.randint(1, 9), paid=paid, paid_currency=currency, rate=RATE,
-                           id=UUID(int=draw.getrandbits(128)))
+                book.write(
+                    kind,
+                    amount,
+                    currency,
+                    day=draw.randint(1, 9),
+                    paid=paid,
+                    paid_currency=currency,
+                    rate=RATE,
+                    id=UUID(int=draw.getrandbits(128)),
+                )
                 expected += (amount - paid if kind in DEBTS else -amount) / unit
             with self.subTest(seed=seed):
                 account = make_book(book.entries)[0][KARIM]
-                in_cents = [side["USD"] + side["LBP"] / 895 for side in (account.owes, account.advance)]
-                self.assertAlmostEqual(in_cents[0] - in_cents[1], expected, delta=len(book.entries))  # one cent of rounding each
+                in_cents = [
+                    side["USD"] + side["LBP"] / 895
+                    for side in (account.owes, account.advance)
+                ]
+                self.assertAlmostEqual(
+                    in_cents[0] - in_cents[1], expected, delta=len(book.entries)
+                )  # one cent of rounding each
                 draw.shuffle(book.entries)
                 again = make_book(book.entries)[0][KARIM]
-                self.assertEqual((again.owes, again.advance), (account.owes, account.advance))
+                self.assertEqual(
+                    (again.owes, again.advance), (account.owes, account.advance)
+                )

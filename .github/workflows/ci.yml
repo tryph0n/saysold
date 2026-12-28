@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # A browser test that cannot start fails instead of being skipped (see test_offline.py).
+  CI: "true"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      # The compiled catalogues are in git, because the server does not compile them.
+      - run: uv run python .github/check_catalogues.py
+      - name: Migrations are missing
+        working-directory: app
+        run: uv run python manage.py makemigrations --check --dry-run
+        env:
+          SAYSOLD_DEBUG: "1"
+      - name: Fast tests, as on a computer
+        working-directory: app
+        run: uv run python manage.py test --exclude-tag=browser --noinput
+        env:
+          SAYSOLD_DEBUG: "1"
+      # A server runs with SAYSOLD_DEBUG off: it needs its settings and the collected files.
+      - name: Fast tests, as on a server
+        working-directory: app
+        run: |
+          uv run python manage.py collectstatic --noinput
+          uv run python manage.py test --exclude-tag=browser --noinput
+        env:
+          SAYSOLD_HOST: localhost
+          SAYSOLD_SECRET_KEY: only-for-the-tests
+          SAYSOLD_DATA_DIR: ${{ runner.temp }}
+      - name: The public page is built
+        run: |
+          uv run python site/build.py
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+  browser:
+    runs-on: ubuntu-latest
+    # The tests wait for a real browser; 20 minutes is about three times a normal run.
+    timeout-minutes: 20
+    env:
+      SAYSOLD_DEBUG: "1"
+      # One font on each machine, because the width of a sum decides where it is cut.
+      FONTCONFIG_FILE: ${{ github.workspace }}/.github/fonts.conf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - run: uv sync --locked
+      # The tests start the headless shell of Chromium; --with-deps installs the system
+      # packages that it needs, as the Playwright docs give for CI.
+      - run: uv run playwright install --with-deps --only-shell chromium
+      - name: The font is the one that the tests expect
+        run: |
+          sudo apt-get install --yes --no-install-recommends fonts-liberation
+          test "$(fc-match --format='%{family}' system-ui)" = "Liberation Sans"
+      - run: uv run python manage.py test --tag=browser --noinput
+        working-directory: app

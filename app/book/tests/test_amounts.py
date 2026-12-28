@@ -6,9 +6,23 @@ from book.amounts import read_amount, read_phone, show_amount
 class ReadAmountTest(SimpleTestCase):
     def test_every_way_of_writing_dollars(self):
         for typed, cents in {
-            "1500": 150000, "1,500": 150000, "1.500": 150000, "1 500": 150000, "1.500.000": 150000000,
-            "1500.50": 150050, "1500,5": 150050, "1,500.50": 150050, "1.500,50": 150050, "0.50": 50, "12,34": 1234,
-            "١٥٠٠": 150000, "١٬٥٠٠": 150000, "١٥٠٠٫٥٠": 150050, "١،٥٠٠": 150000, "۱۵۰۰": 150000, "1 500 000,50": 150000050,
+            "1500": 150000,
+            "1,500": 150000,
+            "1.500": 150000,
+            "1 500": 150000,
+            "1.500.000": 150000000,
+            "1500.50": 150050,
+            "1500,5": 150050,
+            "1,500.50": 150050,
+            "1.500,50": 150050,
+            "0.50": 50,
+            "12,34": 1234,
+            "١٥٠٠": 150000,
+            "١٬٥٠٠": 150000,
+            "١٥٠٠٫٥٠": 150050,
+            "١،٥٠٠": 150000,
+            "۱۵۰۰": 150000,
+            "1 500 000,50": 150000050,
         }.items():
             with self.subTest(typed):
                 self.assertEqual(read_amount(typed, "USD"), cents)
@@ -20,7 +34,21 @@ class ReadAmountTest(SimpleTestCase):
             read_amount("1.5", "LBP")  # a million and a half, perhaps
 
     def test_in_doubt_it_refuses(self):
-        for typed in ["", "0", "-5", "abc", "1e3", "²", "1.5000", "1,500,50", "0.500", "15,00,000", "1..5", "1,", "9" * 20]:
+        for typed in [
+            "",
+            "0",
+            "-5",
+            "abc",
+            "1e3",
+            "²",
+            "1.5000",
+            "1,500,50",
+            "0.500",
+            "15,00,000",
+            "1..5",
+            "1,",
+            "9" * 20,
+        ]:
             with self.subTest(typed), self.assertRaises(ValueError):
                 read_amount(typed, "USD")
 
@@ -38,9 +66,18 @@ class ReadAmountTest(SimpleTestCase):
         self.assertEqual(show_amount(8900000, "LBP"), "LBP\u00a08,900,000")
 
     def test_phone_numbers_become_international(self):
-        for typed in ["03 123 456", "3123456", "+961 3 123 456", "00961-3-123456", "٠٣١٢٣٤٥٦"]:
+        for typed in [
+            "03 123 456",
+            "3123456",
+            "+961 3 123 456",
+            "00961-3-123456",
+            "٠٣١٢٣٤٥٦",
+        ]:
             with self.subTest(typed):
                 self.assertEqual(read_phone(typed, "961"), "9613123456")
-        for typed in ["+90 532 123 45 67", "\u202a+90 532 123 45 67\u202c"]:  # the second one copied from the contacts
+        for typed in [
+            "+90 532 123 45 67",
+            "\u202a+90 532 123 45 67\u202c",
+        ]:  # the second one copied from the contacts
             self.assertEqual(read_phone(typed, "961"), "905321234567")
         self.assertEqual(read_phone("", "961"), "")
