@@ -290,6 +290,8 @@ class HashedNamesTest(PhoneWithFiles):
         )
 
     def test_the_app_opens_offline_when_its_fonts_did_not_come(self):
+        self.write_style("dotted")
+        self.release()
         for case, prepare in [
             ("refused", self.answering.set),
             ("hangs", self.answering.clear),
@@ -305,7 +307,7 @@ class HashedNamesTest(PhoneWithFiles):
                 self.cut_the_network()
                 self.open("/")
                 expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
-                self.expect_style("none")
+                self.expect_style("dotted")
                 self.assertEqual(self.kept([STYLE, SCRIPT, *FONTS]), [STYLE, SCRIPT])
                 self.bring_the_network_back()
 
