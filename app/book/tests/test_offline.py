@@ -176,6 +176,9 @@ class Phone(StaticLiveServerTestCase):
     def summary(self, name):
         return self.page.locator("[data-name] summary", has_text=name)
 
+    def close_customer(self):
+        self.page.locator("details[open] .back").tap()
+
     def look_again(self):
         """The phone was in the pocket, and comes out."""
         self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -690,13 +693,15 @@ class OfflineTest(Phone):
             Customer.objects.create(name=name, phone="9613000002")
         self.page.reload()
         self.until("document.querySelectorAll('[data-name]').length === 6")
-        self.find("i")  # and the bottom bar must not slip under the second tap
+        self.find("i")
         for name in ["Karim", "Samir"]:
-            self.page.locator("[data-name] summary", has_text=name).tap()
-            form = self.page.locator("details[open]")
+            if name == "Samir":
+                self.close_customer()
             expect(self.page.get_by_role("link", name="New sale")).to_be_in_viewport(
                 ratio=1
             )
+            self.page.locator("[data-name] summary", has_text=name).tap()
+            form = self.page.locator("details[open]")
             self.until("""document.querySelector('.payment button').getBoundingClientRect().bottom
                 <= document.querySelector('footer').getBoundingClientRect().top""")  # not under the bottom bar
             expect(form.get_by_label("Payment")).to_have_value("")
@@ -706,29 +711,6 @@ class OfflineTest(Phone):
         ).tap()
         expect(self.said).to_contain_text("Samir")
         self.assertEqual(Entry.objects.get().customer.name, "Samir")
-
-    def test_the_name_stays_above_the_payment_form(self):
-        """The customer above closes at the same tap, and the whole list goes up."""
-        for n in range(30):
-            self.debt(f"Customer {n:02}")
-        self.open_a_new_copy()
-        self.open("Customer 05")
-        for name in ["Customer 06", "Customer 07"]:
-            top = self.summary(name).evaluate(
-                "(row) => { scrollBy(0, row.getBoundingClientRect().top - 90); return row.getBoundingClientRect().top; }"
-            )
-            self.assertAlmostEqual(
-                top, 90, delta=1
-            )  # near the top: once the other one is closed, it would be far above
-            self.summary(name).tap()
-            self.until(
-                "document.querySelector('.rows details[open]').getBoundingClientRect().top >= -1"
-            )
-            expect(self.summary(name)).to_be_in_viewport(ratio=1)
-            expect(self.page.get_by_label("Payment")).to_be_in_viewport(ratio=1)
-        self.page.get_by_label("Payment").fill("5")
-        self.page.evaluate("scrollBy(0, 100)")
-        expect(self.summary("Customer 07")).to_be_in_viewport(ratio=1)
 
     # One payment form serves everybody: it must never pay for the customer who was opened before.
 
@@ -749,6 +731,7 @@ class OfflineTest(Phone):
     def test_a_payment_is_for_the_last_customer_opened(self):
         self.two_customers()
         self.open("Karim")
+        self.close_customer()
         self.open("Samir")
         self.pay("50")
         expect(self.said).to_contain_text("Samir")
@@ -758,6 +741,7 @@ class OfflineTest(Phone):
         self.two_customers()
         self.cut_the_network()
         self.open("Karim")
+        self.close_customer()
         self.open("Samir")
         self.pay("50")
         expect(self.waiting).to_contain_text("Samir")
@@ -768,6 +752,7 @@ class OfflineTest(Phone):
     def test_a_payment_of_somebody_new_is_not_for_the_customer_opened_before(self):
         self.two_customers()
         self.open("Karim")
+        self.close_customer()
         self.find("Nadia")
         self.page.get_by_text("Payment from a new customer: Nadia").tap()
         self.pay("50")
@@ -798,6 +783,7 @@ class OfflineTest(Phone):
             expect(
                 self.page.get_by_label("$1 in LBP today")
             ).to_be_hidden()  # no rate: the same currency
+            self.close_customer()
 
     def test_a_return_shows_the_rate_for_a_sale_in_the_other_currency_or_another_customer(
         self,
@@ -1393,6 +1379,7 @@ class OfflineTest(Phone):
         expect(self.page.locator("[data-name=Karim] nav")).to_have_attribute(
             "data-unsent", "Not sent yet: Payment, 1.5000, $"
         )
+        self.close_customer()
         self.open("Samir")
         self.expect_statement("details[open]", "Total: $70")
         self.pay("20")
@@ -1475,6 +1462,7 @@ class OfflineTest(Phone):
             f"**/customer/{self.karim.pk}/statement/", lambda route: held.append(route)
         )
         self.open("Karim")
+        self.close_customer()
         self.open("Samir")
         self.expect_statement("details[open]", "Hello Samir,", "Total: $70")
         held[0].continue_()
@@ -1684,6 +1672,7 @@ class OfflineTest(Phone):
         expect(
             self.page.locator("[data-name] summary", has_text="Karim")
         ).to_contain_text("$123")
+        self.close_customer()
         self.open("Samir")
         self.pay("50")
         expect(self.said).to_contain_text("Samir")
@@ -1950,29 +1939,42 @@ class OfflineTest(Phone):
         )
 
     def test_a_payment_can_be_saved_with_the_keyboard_open_even_with_a_rate(self):
+        """The field in use is never under the name. In the largest text, "Save payment" may be cut."""
+        self.karim.name = "Abou Mohammad El Khoury"
+        self.karim.save()
         for amount, currency in [(5000, "USD"), (98765432100, "LBP")]:
-            Entry.objects.create(
-                kind="old",
-                customer=self.karim,
-                amount=amount,
-                currency=currency,
-                day="2026-01-01",
+            self.debt(self.karim.name, amount, currency)
+        self.open_a_new_copy()
+        form = self.page.locator(".rows > details[open]")
+        name = form.locator("summary bdi").first
+        top = "(it) => it.getBoundingClientRect().top"
+        bottom = "(it) => it.getBoundingClientRect().bottom"
+        for size, button_in_sight in [("100%", 1), ("200%", 0)]:
+            self.page.set_viewport_size({"width": 320, "height": 568})
+            self.page.goto(self.live_server_url)
+            self.page.evaluate(f"document.documentElement.style.fontSize = '{size}'")
+            self.assertTrue(
+                self.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             )
-        self.page.set_viewport_size({"width": 320, "height": 330})
-        self.page.reload()
-        self.until(
-            "document.querySelector('.totals').innerText.includes('98,765,432,100')"
-        )
-        self.assertTrue(
-            self.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        )
-        self.page.locator("[data-name] summary").tap()
-        form = self.page.locator("details[open]")
-        form.get_by_label("Payment").focus()
-        expect(form.get_by_label("$1 in LBP today")).to_be_visible()
-        expect(form.get_by_role("button", name="Save payment")).to_be_in_viewport(
-            ratio=1
-        )
+            self.summary("Abou").tap()
+            form.get_by_label("Payment").tap()
+            self.page.set_viewport_size({"width": 320, "height": 330})  # the keyboard
+            for label in ["Payment", "$1 in LBP today"]:
+                with self.subTest(size=size, field=label):
+                    field = form.get_by_label(label)
+                    field.tap()
+                    self.page.wait_for_timeout(100)
+                    header = form.locator("summary").first.evaluate(bottom)
+                    self.assertGreaterEqual(field.evaluate(top), header - 1)
+                    expect(field).to_be_in_viewport(ratio=1)
+                    expect(name).to_be_in_viewport()
+                    if button_in_sight:
+                        expect(
+                            form.get_by_role("button", name="Save payment")
+                        ).to_be_in_viewport(ratio=0.99)
+            form.evaluate("(it) => it.scrollTo(0, 999)")
+            expect(field).not_to_be_in_viewport()
+            expect(name).to_be_in_viewport()  # it stays above what scrolls
 
     def test_the_bottom_bar_leaves_room_for_the_list_in_large_text_too(self):
         """No network, a refused entry, two that wait, and the yellow line: all at once, on the smallest phone."""
@@ -2009,9 +2011,13 @@ class OfflineTest(Phone):
         self.debt("Karim", 5000)
         self.open_a_new_copy()
         self.open("Karim")
-        new_sale = self.page.get_by_role("link", name="New sale")
+        age = self.page.locator("#age")
+        self.page.evaluate("showAge('#age')")
+        self.page.locator(".rows > details[open]").evaluate(
+            "(it) => it.scrollTo(0, 999)"
+        )
         for close in [
-            lambda: self.page.locator(".cloth h1").tap(),  # a tap on an empty place
+            lambda: self.page.touchscreen.tap(188, 320),  # a tap on an empty place
             lambda: self.page.set_viewport_size(
                 {"width": 375, "height": 667}
             ),  # the arrow of the phone: the field keeps the focus
@@ -2020,9 +2026,9 @@ class OfflineTest(Phone):
             self.page.get_by_label("Payment").tap()
             self.page.set_viewport_size({"width": 375, "height": 380})
             self.until("least === 380")  # the page has seen the keyboard
-            expect(new_sale).to_be_hidden()
+            expect(age).to_be_hidden()
             close()
-            expect(new_sale).to_be_visible()
+            expect(age).to_be_visible()
 
     def test_signing_out_with_something_waiting_shows_what_waits(self):
         self.cut_the_network()

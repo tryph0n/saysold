@@ -447,8 +447,9 @@ addEventListener("input", (event) => {
   filter(true);
 });
 
-// One payment form for everybody, and one statement. They go under the customer who is tapped, with what the server wrote
-// on that row. The statement is asked now: the page does not hold those of a thousand customers.
+// One payment form for everybody, and one statement. They go to the customer who is tapped, with what the server wrote
+// on that row. He opens over the list (style.css). The statement is asked now: the page does not hold those of a
+// thousand customers.
 function payFor(account) {
   const form = $(".payment"), box = $("main .send"), { key = "", currency, same, name = $("[data-search]").value.trim() } = account.dataset;
   form.reset(); // a sum typed for somebody else must not stay
@@ -457,6 +458,12 @@ function payFor(account) {
   form.className = `payment ${same}`;
   $(`[name=currency][value=${currency}]`, form).checked = true;
   $("summary", account).after(form);
+  account.classList.remove("tight");
+  header.disconnect();
+  header.observe($("summary", account));
+  $("[data-search]").blur(); // or the keyboard would stay open over him
+  place.style.blockSize = `${account.offsetHeight}px`;
+  account.before(place);
   if (key) {
     $("nav", account).prepend(box);
     $("bdi", box).textContent = name;
@@ -467,11 +474,41 @@ function payFor(account) {
       if (box.dataset.customer === key && ("old" in box.dataset || !$("#offline").hidden)) exchange();
     }, exchange);
   }
-  requestAnimationFrame(() => { // it is open now, and the one above may have closed: the name first, then the form above the bottom bar
-    const { top, bottom } = account.getBoundingClientRect();
-    scrollBy(0, top < 0 ? top : Math.max(0, Math.min(top, bottom - $("footer").getBoundingClientRect().top)));
-  });
 }
+// It holds the place of his row in the list while he is open: at the end of the list, a shorter page would move the rows.
+const place = Object.assign(document.createElement("div"), { className: "place" });
+
+// His name stays above what scrolls, on one line or on five. Its height is told to the browser, which then stops each
+// field that takes the focus under it, and not behind it.
+const header = new ResizeObserver(([{ target }]) => {
+  target.parentElement.style.scrollPaddingBlockStart = `${target.offsetHeight}px`;
+  showField();
+});
+// Above the keyboard, the field where somebody types goes first, then the name on one line, then "Save payment". After
+// a tap, never before its end: the page would move under the finger.
+function showField() {
+  const field = document.activeElement;
+  if (!field.matches(".rows .payment input")) return;
+  const account = field.closest("details"), button = $("button", field.form);
+  const needed = $("summary", account).offsetHeight + button.getBoundingClientRect().bottom - field.getBoundingClientRect().top;
+  if (needed > height()) account.classList.add("tight"); // until the keyboard closes: it changes the height of his name
+  for (const it of [button, field]) it.scrollIntoView({ block: "nearest" });
+}
+addEventListener("click", showField);
+
+// What opens stands under the finger, and the list too when it is back. So the second of two quick taps at one place does
+// nothing, but in a field, where it only starts to type. A tap elsewhere, or after something was typed, always counts.
+let toggled; // the tap that has just opened or closed a customer
+addEventListener("click", (event) => {
+  const { clientX: x, clientY: y, timeStamp: at, target } = event;
+  const second = toggled && at - toggled.at < 500 && Math.hypot(x - toggled.x, y - toggled.y) < 48; // half a second, and a finger
+  toggled = (second || target.closest(".rows > details > summary")) && { x, y, at };
+  if (!second || target.matches("[inputmode]")) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (document.activeElement.matches("input")) document.activeElement.blur(); // a currency: it would hide the bottom bar
+}, true);
+for (const type of ["input", "keydown"]) addEventListener(type, () => (toggled = null));
 
 addEventListener("click", (event) => {
   const account = event.target.closest("[data-currency] > summary")?.parentElement;
@@ -509,10 +546,12 @@ addEventListener("keyup", (event) => event.key === " " && event.target.matches("
 const height = () => visualViewport.height * visualViewport.scale; // zooming in or out changes nothing
 let least = visualViewport && height();
 visualViewport?.addEventListener("resize", () => {
+  if (height() < least) showField(); // a keyboard that opens
   least = Math.min(least, height());
   if (height() - least < 120) return; // an address bar that folds, not a keyboard that closes
   least = height();
   document.activeElement.blur();
+  $(".rows > .tight")?.classList.remove("tight");
 });
 addEventListener("pointerup", ({ target }) => target.closest("a, button, summary, label, input, select") || document.activeElement.blur());
 
