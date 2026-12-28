@@ -9,7 +9,6 @@ app/      the tool, in Django: sales, payments, who owes what, and a statement f
           or English, that you send yourself on WhatsApp. The tool keeps what is typed without
           network, and sends it later
 deploy/   the server: one install script, one "saysold" command in Python, systemd units, Caddyfile
-GUIDE.md  from this folder to a phone: try it, put it on a server, update, back up, restore
 docs/     the public page (GitHub Pages serves this folder). Written by the build: never edit it
 site/     the source of the public page, and what is left to do in Arabic (TODO-arabic.md)
 ```
@@ -28,7 +27,7 @@ uv run python manage.py migrate && uv run python manage.py demo && uv run python
 uv run python manage.py runserver
 ```
 
-Then open http://localhost:8000. The rest is in [GUIDE.md](GUIDE.md).
+Then open http://localhost:8000.
 
 `uv sync` installs the app, the public page build, the browser tests and ruff. A server needs only the app: `uv sync --frozen --no-dev`.
 
