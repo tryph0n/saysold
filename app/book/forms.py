@@ -500,11 +500,6 @@ class DetailsForm(EntryForm):
             return
         self.ask(question % {"typed": show_amount(paid, currency)}, "paid")
 
-    def save(self):
-        if self.instance.kind == Entry.Kind.SALE:
-            self.instance.paid_currency = self.instance.currency
-        return super().save()
-
 
 class NewCustomerMixin(forms.Form):
     """The customer is chosen in the list, or the name is typed and the customer is new."""
@@ -664,12 +659,7 @@ class CorrectionForm(DetailsForm):
         self.was = self.initial | {
             "amount": self.instance.amount,
             "paid": self.instance.paid,
-            "paid_currency": self.instance.paid_currency,
         }
-        if self.instance.paid:  # an older sale may hold it in another currency: its digits stay as they were typed
-            self.initial["paid"] = plain_amount(
-                self.instance.paid, self.instance.paid_currency
-            )
         for name in set(self.kept["sale"]) - set(self.kept.get(self.instance.kind, [])):
             del self.fields[name]
         if self.instance.sale:
@@ -746,7 +736,7 @@ class CorrectionForm(DetailsForm):
             self.question_the_returns()
         total, paid = (data["amount"], currency), (data["paid"], currency)
         old_total = (self.was["amount"], self.was["currency"])
-        old_paid = (self.was["paid"], self.was["paid_currency"])
+        old_paid = (self.was["paid"], self.was["currency"])
         if data["paid"] and paid == in_the_other(*old_paid):
             self.ask(
                 _("The part paid was %(old)s. Is it now %(new)s?")

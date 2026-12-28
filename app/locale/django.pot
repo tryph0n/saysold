@@ -253,10 +253,6 @@ msgstr ""
 msgid "paid now"
 msgstr ""
 
-#: book/models.py:53
-msgid "rate"
-msgstr ""
-
 #: book/models.py:54
 msgid "model"
 msgstr ""

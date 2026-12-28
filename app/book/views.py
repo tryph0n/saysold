@@ -410,7 +410,7 @@ def in_words(entry):
     return {
         "name": f"\u2068{customer_of(entry)}\u2069",
         "amount": show_amount(entry.amount, entry.currency),
-        "paid": show_amount(entry.paid, entry.paid_currency),
+        "paid": show_amount(entry.paid, entry.currency),
     }
 
 
@@ -418,10 +418,7 @@ def written(entry):
     """The customer first: this is what a hurried person must check."""
     if entry.kind == "sale" and not entry.paid:
         text = _("Sale written: %(name)s, %(amount)s, on credit")
-    elif entry.kind == "sale" and (entry.paid, entry.paid_currency) == (
-        entry.amount,
-        entry.currency,
-    ):
+    elif entry.kind == "sale" and entry.paid == entry.amount:
         text = _("Sale written: %(name)s, %(amount)s, paid")
     elif entry.kind == "sale":
         text = _("Sale written: %(name)s, %(amount)s, %(paid)s paid now")

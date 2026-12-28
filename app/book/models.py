@@ -58,13 +58,9 @@ class Entry(models.Model):
     currency = models.CharField(
         _("currency"), max_length=3, choices=Currency, default=Currency.USD
     )
-    paid = models.PositiveBigIntegerField(_("paid now"), default=0)
-    paid_currency = models.CharField(
-        max_length=3, choices=Currency, default=Currency.USD
-    )
-    rate = models.PositiveIntegerField(
-        _("rate"), null=True, blank=True
-    )  # LBP for 1 USD, only when it was typed
+    paid = models.PositiveBigIntegerField(
+        _("paid now"), default=0
+    )  # in the currency of the sale
     model = models.CharField(_("model"), max_length=80, blank=True)
     packs = models.PositiveIntegerField(_("packs"), null=True, blank=True)
     pack_price = models.PositiveBigIntegerField(

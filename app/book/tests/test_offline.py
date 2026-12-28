@@ -614,9 +614,7 @@ class OfflineTest(Phone):
         expect(self.said).to_contain_text("$50 paid now")
         expect(self.waiting).to_have_count(0)
         sale = Entry.objects.get()
-        self.assertEqual(
-            (sale.amount, sale.paid, sale.paid_currency), (18000, 5000, "USD")
-        )
+        self.assertEqual((sale.amount, sale.currency, sale.paid), (18000, "USD", 5000))
 
     def test_two_things_to_say_about_one_entry_are_two_sentences(self):
         self.sell(

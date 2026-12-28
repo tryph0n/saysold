@@ -85,7 +85,7 @@ def write_xlsx(file):
             "yes" if entry.id in counting else "no",
             (entry.amount, entry.currency),
             entry.currency,
-            (entry.paid, entry.paid_currency),
+            (entry.paid, entry.currency),
             entry.model,
             entry.packs,
             entry.pack_price and (entry.pack_price, entry.currency),

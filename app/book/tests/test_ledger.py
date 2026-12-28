@@ -256,15 +256,6 @@ class LedgerTest(SimpleTestCase):
         self.correct(sale, amount=16110000, currency="LBP", day=1)
         self.assertAccount(lbp=16110000, advance_usd=3000)
 
-    def test_a_part_paid_in_the_other_currency_by_an_older_version_counts_in_that_one(
-        self,
-    ):
-        """No page writes such a sale now, but a notebook may hold one, with its rate."""
-        self.write("old", 500000, "LBP", day=1)
-        self.write("sale", 18000, paid=895000, paid_currency="LBP", rate=89500, day=2)
-        self.assertAccount(usd=18000, advance_lbp=395000)
-        self.assertEqual(self.account().lines[0].beyond, 895000)
-
     def random_book(self, draw, kinds):
         """The entries of one customer, in any order, then what cancels some of them."""
         book, sales = Notebook(), []
@@ -277,7 +268,6 @@ class LedgerTest(SimpleTestCase):
                 currency,
                 day=draw.randint(1, 9),
                 paid=draw.randint(0, amount) if kind == "sale" else 0,
-                paid_currency=currency,
                 sale=draw.choice([None, *sales]) if kind == "return" else None,
                 id=UUID(int=draw.getrandbits(128)),
             )
@@ -349,7 +339,7 @@ class LedgerTest(SimpleTestCase):
         """In its own currency only."""
         sale = self.write("sale", 30000, paid=30000, day=1)
         self.write("old", 20000, day=1)
-        self.write("sale", 8950000, "LBP", paid=8950000, paid_currency="LBP", day=1)
+        self.write("sale", 8950000, "LBP", paid=8950000, day=1)
         # a return that names a sale counts too
         self.write("return", 10000, sale=sale.id, day=2)
         self.write("return", 5000, day=3)

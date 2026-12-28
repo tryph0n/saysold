@@ -149,17 +149,18 @@ def settle(lines: list[Line]) -> dict[str, int]:
     advance = dict.fromkeys(CURRENCIES, 0)
     for line in sorted(lines, key=turn):
         record = line.record
+        currency = record.currency
         if line.is_debt:
             line.left = record.amount
-            debts[record.currency].append(line)
-            own, money, currency = line.root, record.paid, record.paid_currency
+            debts[currency].append(line)
+            own, money = line.root, record.paid
         else:
-            own, money, currency = record.sale, record.amount, record.currency
+            own, money = record.sale, record.amount
         # Nothing is found here when that sale is in the other currency: the money is then like any other.
         money = pay([debt for debt in debts[currency] if debt.root == own], money)
         if line.is_debt:
             line.beyond = money
-            advance[record.currency] = pay([line], advance[record.currency])
+            advance[currency] = pay([line], advance[currency])
         money = pay(debts[currency], money)
         if record.kind != "discount":
             advance[currency] += money

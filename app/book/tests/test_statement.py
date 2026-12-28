@@ -256,9 +256,7 @@ class StatementTest(SimpleTestCase):
                 )
                 currency, unit = draw.choice([("USD", 1), ("USD", 1), ("LBP", 895)])
                 more = (
-                    {"paid": draw.randint(0, 120000) * unit, "paid_currency": currency}
-                    if kind == "sale"
-                    else {}
+                    {"paid": draw.randint(0, 120000) * unit} if kind == "sale" else {}
                 )
                 self.write(
                     kind,
@@ -313,7 +311,7 @@ class StatementTest(SimpleTestCase):
                     money = [
                         (line.record.day, line.record.currency, line.record.amount)
                         if line.record.kind == "payment"
-                        else (line.record.day, line.record.paid_currency, line.beyond)
+                        else (line.record.day, line.record.currency, line.beyond)
                         for line in reversed(account.lines)
                         if line.record.kind == "payment" or line.beyond
                     ]

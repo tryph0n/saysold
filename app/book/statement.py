@@ -64,16 +64,15 @@ def write_statement(customer: Customer, account: Account, mark: str) -> str:
         paid = line.record
         if paid.day != last_day:
             continue
-        amount, currency = (
-            (line.beyond, paid.paid_currency)
-            if line.beyond
-            else (paid.amount, paid.currency)
-        )
         sentence = pgettext("statement", "Received on %(day)s: %(sum)s")
         if last_day == today:
             sentence = pgettext("statement", "Received today: %(sum)s")
         text.append(
-            sentence % {"day": show_day(last_day), "sum": show_sum(amount, currency)}
+            sentence
+            % {
+                "day": show_day(last_day),
+                "sum": show_sum(line.beyond or paid.amount, paid.currency),
+            }
         )
         if line.beyond:
             text[-1] += " " + pgettext("statement", "(on top of the sale)")
