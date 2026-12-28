@@ -1637,6 +1637,59 @@ class EntriesTest(TestCase):
         self.assertEqual(self.account().owes, {"USD": 15000, "LBP": 0})
         self.assertEqual(self.account().advance, {"USD": 0, "LBP": 0})
 
+    def test_a_return_in_the_other_currency_is_compared_with_its_sale_at_its_rate(self):
+        """The first rate of a notebook has its own question: one page asks both."""
+        sale = self.take(20000)
+        page = self.bring_pounds("44,750,000", rate="89,500", sale=sale.id)
+        self.assertEqual(
+            self.asked(page),
+            [
+                "LBP\u00a044,750,000 at 89,500 is worth $500. Right?",
+                "Goods brought back: LBP\u00a044,750,000 at 89,500 is worth $500. This is more than can still come back from the sale of 1 Jan 2025 ($200). Right?",
+            ],
+        )
+        whole = self.bring_pounds("17,900,000", rate="89,500", sale=sale.id)
+        self.assertEqual(
+            self.asked(whole), ["LBP\u00a017,900,000 at 89,500 is worth $200. Right?"]
+        )
+        self.assertEqual(self.answer(page).status_code, 302)
+
+    def test_a_return_with_no_sale_is_compared_with_all_that_was_taken_at_its_rate(
+        self,
+    ):
+        self.sell("200")
+        self.somebody_else_brings_a_rate(89500)
+        page = self.bring_pounds()
+        self.assertEqual(list(page.context["form"].errors), ["rate"])
+        self.assertEqual(self.asked(page), [])  # its worth is not known yet
+        self.assertEqual(self.answer(page, rate="89,500").status_code, 302)
+        self.assertEqual(self.account().owes, {"USD": 15000, "LBP": 0})
+        self.assertEqual(
+            self.asked(self.bring_pounds("17,900,000", rate="89,500")),
+            [
+                "Goods brought back: LBP\u00a017,900,000 is more than \u2068Karim\u2069 took in all (LBP\u00a013,425,000 at 89,500). Right?"
+            ],
+        )
+
+    def test_a_return_is_compared_again_when_its_rate_is_corrected(self):
+        self.somebody_else_brings_a_rate(89500)
+        back = Entry.objects.create(
+            kind="return",
+            customer=self.karim,
+            amount=44750000,
+            currency="LBP",
+            rate=895000,  # one zero too many: it was worth $50
+            sale=self.take(20000).id,
+            day="2025-12-01",
+        )
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(
+            self.asked(self.answer(page, rate="89,500")),
+            [
+                "Goods brought back: LBP\u00a044,750,000 at 89,500 is worth $500. This is more than can still come back from the sale of 1 Jan 2025 ($200). Right?"
+            ],
+        )
+
     def test_the_correction_of_a_return_shows_its_rate_and_keeps_it(self):
         sale = self.take(20000)
         back = Entry.objects.create(

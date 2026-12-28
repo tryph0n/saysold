@@ -282,10 +282,14 @@ class LedgerTest(SimpleTestCase):
         self.write("return", 7000, day=2)  # names no sale: not counted here
         self.write("return", 8950000, "LBP", rate=RATE, sale=sale.id, day=3)
         self.write("return", 8950000, "LBP", sale=sale.id, day=3)
-        limit = most_to_bring_back(self.account(), "USD", sale.id)
-        self.assertEqual(limit, 50000 - 10000 - 10000)  # 8,950,000 at 89,500 is $100
+        # 8,950,000 at 89,500 is $100, whatever the currency and the rate of the return that is typed now
+        limit = (50000 - 10000 - 10000, "USD")
+        self.assertEqual(most_to_bring_back(self.account(), "USD", sale.id), limit)
+        self.assertEqual(
+            most_to_bring_back(self.account(), "LBP", sale.id, 2 * RATE), limit
+        )
 
-    def test_a_return_is_not_compared_with_a_sale_that_is_in_another_currency_or_gone(
+    def test_a_return_that_misses_its_rate_or_whose_sale_is_cancelled_is_not_compared(
         self,
     ):
         sale = self.write("sale", 50000, day=1)
@@ -298,14 +302,26 @@ class LedgerTest(SimpleTestCase):
     ):
         sale = self.write("sale", 30000, paid=30000, day=1)
         self.write("old", 20000, day=1)
-        self.write("sale", 9000000, "LBP", day=1)  # the other currency: not counted yet
+        self.write("sale", 8950000, "LBP", paid=8950000, paid_currency="LBP", day=1)
         self.write(
             "return", 10000, sale=sale.id, day=2
         )  # a return that names a sale counts too
         self.write("return", 8950000, "LBP", rate=RATE, day=3)  # $100
         self.write("return", 8950000, "LBP", day=3)  # no rate: left out
+        dollars = 30000 + 20000 - 10000 - 10000
+        self.assertEqual(most_to_bring_back(self.account(), "USD"), (dollars, "USD"))
+
+    def test_with_no_sale_the_other_currency_counts_at_the_rate_of_the_return_that_is_typed(
+        self,
+    ):
+        self.write("sale", 20000, day=1)
+        self.write("return", 15000, day=2)  # no rate: it closed dollars with dollars
         self.assertEqual(
-            most_to_bring_back(self.account(), "USD"), 30000 + 20000 - 10000 - 10000
+            most_to_bring_back(self.account(), "LBP", rate=RATE), (4475000, "LBP")
+        )
+        self.write("return", 1000, day=3, rate=2 * RATE)  # keeps its own: 1,790,000
+        self.assertEqual(
+            most_to_bring_back(self.account(), "LBP", rate=RATE), (2685000, "LBP")
         )
 
     def without(self, entry, customer=KARIM):

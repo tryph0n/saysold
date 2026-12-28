@@ -173,7 +173,7 @@ class CustomerForm(SecondLook, forms.ModelForm):
 
 
 class EntryForm(SecondLook, forms.ModelForm):
-    """What every line has: a sum, its currency, a day. Enough for a discount or money given back.
+    """What every line has: a sum, its currency, a day. Enough for a discount.
 
     Sums stay as they were typed until clean(): how to read them depends on the currency.
     """
@@ -239,13 +239,6 @@ class EntryForm(SecondLook, forms.ModelForm):
             Entry.Kind.RETURN,
         ) and self.is_new("amount", data):
             self.question_the_amount(data)
-        if (
-            self.instance.kind in (Entry.Kind.RETURN, Entry.Kind.REFUND)
-            and data["amount"]
-            and data.get("currency")  # refused: nobody knows what to compare with
-            and (self.is_new("amount", data) or self.moved(data))
-        ):
-            self.question_the_value(data)
         return data
 
     def missing_amount(self, data):
@@ -264,45 +257,60 @@ class EntryForm(SecondLook, forms.ModelForm):
         """The customer that a return or a refund will have."""
         return self.instance.customer
 
-    def account_for(self, data):
-        """The account that it is compared with: the one of that customer."""
-        return self.account
-
-    def question_the_value(self, data):
+    def question_the_value(self, data, account):
         """More goods than were taken, or more money than the advance: a slip of a digit, or a wrong customer.
 
-        The words name the customer and the currency, or the day of the sale that is named: a "yes" holds for
-        these words only.
+        It comes last in clean(), because the rate decides what a return is worth. `account` is the one of that
+        customer, without this line. The words name the customer and the currency, or the day of the sale that is
+        named, and the rate that was used: a "yes" holds for these words only.
         """
-        amount, currency = data["amount"], data.get("currency")
-        customer, account = self.customer_for(data), self.account_for(data)
+        amount, currency, rate = data["amount"], data.get("currency"), data.get("rate")
+        if (
+            not amount
+            or not currency  # refused: nobody knows what to compare with
+            or not (
+                self.is_new("amount", data)
+                or self.is_new("rate", data)
+                or self.moved(data)
+            )
+        ):
+            return
         words = {
             "typed": show_amount(amount, currency),
-            "name": f"\u2068{customer}\u2069",
+            "name": f"\u2068{self.customer_for(data)}\u2069",
             "currency": currency,
         }
         if self.instance.kind == Entry.Kind.REFUND:
-            limit = account.advance[currency]
+            limit, counted_in = account.advance[currency], currency
             question = _(
                 "Money given back: %(typed)s is more than the advance of %(name)s in %(currency)s (%(limit)s). Right?"
             )
         else:
             sale = data.get("sale") or self.instance.sale
-            limit = most_to_bring_back(account, currency, sale)
-            if (
-                limit is None
-            ):  # a sale in the other currency, or a cancelled one: nothing to compare with
+            most = most_to_bring_back(account, currency, sale, rate)
+            if not most:
                 return
+            limit, counted_in = most
             question = _(
                 "Goods brought back: %(typed)s is more than %(name)s took in %(currency)s (%(limit)s). Right?"
             )
+            if rate:
+                words["rate"] = plain_amount(rate, "LBP")
+                question = _(
+                    "Goods brought back: %(typed)s is more than %(name)s took in all (%(limit)s at %(rate)s). Right?"
+                )
             if sale:
                 words["day"] = show_day(line_of(account, sale).record.day)
                 question = _(
                     "Goods brought back: %(typed)s is more than can still come back from the sale of %(day)s (%(limit)s). Right?"
                 )
-        if amount > limit:
-            words["limit"] = show_amount(max(limit, 0), currency)
+            if counted_in != currency:
+                words["worth"] = show_worth(amount, currency, rate)
+                question = _(
+                    "Goods brought back: %(typed)s at %(rate)s is worth %(worth)s. This is more than can still come back from the sale of %(day)s (%(limit)s). Right?"
+                )
+        if convert(amount, currency, counted_in, rate) > limit:
+            words["limit"] = show_amount(max(limit, 0), counted_in)
             self.ask(question % words)
 
     def tick(self, data, name, amount, currency):
@@ -365,6 +373,7 @@ class RateMixin:
                 },
                 "rate",
             )
+        data["rate"] = rate  # a question took it out, and a return is compared at it
 
 
 class DetailsForm(RateMixin, EntryForm):
@@ -603,6 +612,16 @@ class ReturnForm(RateMixin, EntryForm):
             data,
             needed=needs_rate(self.account, data.get("currency"), data.get("sale")),
         )
+        self.question_the_value(data, self.account)
+        return data
+
+
+class RefundForm(EntryForm):
+    """Money given back, from the advance of the customer."""
+
+    def clean(self):
+        data = super().clean()
+        self.question_the_value(data, self.account)
         return data
 
 
@@ -683,6 +702,9 @@ class CorrectionForm(DetailsForm):
 
     def clean(self):
         data, was = super().clean(), self.was
+        account = None  # only for the lines that are compared with it: it is long
+        if self.instance.kind in ("return", "refund"):
+            account = self.account_for(data)
         money = "amount"
         if self.instance.kind == "sale":
             changed = self.is_new("amount", data)
@@ -702,8 +724,8 @@ class CorrectionForm(DetailsForm):
         if "rate" in self.fields:
             needed = data.get("currency") != was["currency"] or money == "paid"
             if self.instance.kind == "return":
-                needed = needs_rate(
-                    self.account_for(data), data.get("currency"), self.instance.sale
-                )
+                needed = needs_rate(account, data.get("currency"), self.instance.sale)
             self.check_rate(data, needed=needed or was["rate"], money=money)
+        if account:
+            self.question_the_value(data, account)
         return data

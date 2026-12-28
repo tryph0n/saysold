@@ -235,48 +235,58 @@ def needs_rate(account: Account, currency: str, sale: UUID | None = None) -> boo
     return any(left and other != currency for other, left in account.owes.items())
 
 
-def worth_of_return(line: Line, currency: str) -> int:
-    """What a return is worth in `currency`, at its own rate. Nothing when it has none: nobody knows."""
+def worth_of_return(line: Line, currency: str, rate: int | None = None) -> int:
+    """What a return is worth in `currency`, at its own rate, or at `rate` when it has none.
+
+    Nothing when both are missing: nobody knows what it is worth.
+    """
     record = line.record
     if record.currency == currency:
         return record.amount
-    return (
-        convert(record.amount, record.currency, currency, record.rate)
-        if record.rate
-        else 0
-    )
+    rate = record.rate or rate
+    return convert(record.amount, record.currency, currency, rate) if rate else 0
 
 
 def most_to_bring_back(
-    account: Account, currency: str, sale: UUID | None = None
-) -> int | None:
-    """The most that a return in `currency` can be worth, or None when it is not compared.
+    account: Account, currency: str, sale: UUID | None = None, rate: int | None = None
+) -> tuple[int, str] | None:
+    """The most that a return in `currency` at `rate` can be worth, and the currency of this limit.
 
-    With a sale named: the value of that sale less its other returns. It is not compared with a sale in the
-    other currency, or with one that is not in the account (a cancelled sale). With no sale named: all the sales
-    and old debts of the customer in `currency`, less all his other returns. What is left to pay does not count,
-    because goods that were already paid may come back. A return that is corrected must not be in the account:
-    see without_line.
+    With a sale named: the value of that sale less its other returns, in the currency of the sale. Two returns at
+    two rates then add up to the sale, and the last one gets no false question. Each return in the other currency
+    counts at its own rate, and not at all without one: `rate` says nothing about the day it came back.
+
+    With no sale named: all the sales and old debts of the customer less all the returns, in `currency`. Those in
+    the other currency count at `rate`, and not at all without it. A return that has its own rate keeps it.
+
+    What is left to pay does not matter, because goods that were already paid may come back.
+
+    A return that is corrected must not be in the account: see without_line.
+
+    Returns:
+        None when there is nothing to compare with: the rate that it needs is missing, or its sale is cancelled.
     """
-    others = [
-        line
+    if needs_rate(account, currency, sale) and not rate:
+        return None
+    if sale:
+        line = line_of(account, sale)
+        if not line:
+            return None
+        took, currency = line.record.amount, line.record.currency
+    else:
+        took = sum(
+            convert(line.record.amount, line.record.currency, currency, rate)
+            for line in account.lines
+            if line.record.kind in (Entry.Kind.SALE, Entry.Kind.OLD)
+            and (rate or line.record.currency == currency)
+        )
+    back = sum(
+        worth_of_return(line, currency, None if sale else rate)
         for line in account.lines
         if line.record.kind == Entry.Kind.RETURN
         and (not sale or line.record.sale == sale)
-    ]
-    if sale:
-        line = line_of(account, sale)
-        if not line or line.record.currency != currency:
-            return None
-        took = line.record.amount
-    else:
-        took = sum(
-            line.record.amount
-            for line in account.lines
-            if line.record.kind in (Entry.Kind.SALE, Entry.Kind.OLD)
-            and line.record.currency == currency
-        )
-    return took - sum(worth_of_return(line, currency) for line in others)
+    )
+    return took - back, currency
 
 
 def line_of(account: Account, root: UUID) -> Line | None:

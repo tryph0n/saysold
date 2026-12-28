@@ -31,7 +31,7 @@ FORMS = {
     "old": forms.OldDebtForm,
     "return": forms.ReturnForm,
     "discount": forms.EntryForm,
-    "refund": forms.EntryForm,
+    "refund": forms.RefundForm,
 }
 CANCEL = {
     "sale": gettext_lazy("Cancel this sale"),

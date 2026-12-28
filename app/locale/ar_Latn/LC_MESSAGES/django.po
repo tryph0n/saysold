@@ -150,6 +150,20 @@ msgid ""
 "of %(day)s (%(limit)s). Right?"
 msgstr ""
 
+#: book/forms.py:300
+#, python-format
+msgid ""
+"Goods brought back: %(typed)s is more than %(name)s took in all (%(limit)s "
+"at %(rate)s). Right?"
+msgstr ""
+
+#: book/forms.py:310
+#, python-format
+msgid ""
+"Goods brought back: %(typed)s at %(rate)s is worth %(worth)s. This is more "
+"than can still come back from the sale of %(day)s (%(limit)s). Right?"
+msgstr ""
+
 #: book/forms.py:316
 msgid "Since when? Choose the date."
 msgstr ""
