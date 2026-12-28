@@ -541,6 +541,8 @@ class OfflineTest(Phone):
             "#waiting .refused",
             has_text="LBP\u00a0895,000 at 89,500 is worth $10. Right?",
         )
+        # With two questions the bottom bar is full: they move up when "No network" goes away, and a tap can miss.
+        expect(self.page.locator("#offline")).to_be_hidden()
         question.get_by_role("button", name="Correct it").tap()
         expect(self.page.get_by_label("Sum")).to_have_value("895,000")
         expect(self.page.locator("[name=currency][value=LBP]")).to_be_checked()
