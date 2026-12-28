@@ -245,6 +245,24 @@ class HashedNamesTest(PhoneWithFiles):
             worker.evaluate("self.written"), [self.live_server_url + static(STYLE)]
         )
 
+    def test_a_file_whose_answer_hangs_is_asked_for_once(self):
+        slow, other = "/static/book/slow.css", "/static/book/other.css"
+        self.broken.add(slow + "?")
+        self.answering.clear()
+        self.page.evaluate(
+            """async ([slow, other]) => {
+              window.answers = Promise.all([fetch(slow), fetch(slow), fetch(slow)]);
+              await fetch(other);  // comes after them, and is not held up
+            }""",
+            [slow, other],
+        )
+        self.answering.set()
+        self.assertEqual(
+            self.page.evaluate("async () => (await answers).map((a) => a.status)"),
+            [503] * 3,
+        )
+        self.assertEqual(self.asked.count(slow + "?"), 1)
+
     def test_the_service_worker_brings_the_fonts(self):
         self.start_again()
         self.wait_for(lambda: self.kept(FONTS) == FONTS, "sw.js keeps the fonts")

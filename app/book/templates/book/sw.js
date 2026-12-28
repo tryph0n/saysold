@@ -71,10 +71,19 @@ async function file(event) {
 
 // The whole answer, or an error when it is cut short. "no-cache": the browser's own cache may hold an old one.
 // A server for development says nothing about it. The next page would then take the old style from memory, and not ask here.
-async function ask(url) {
+async function wholeOf(url) {
   const answer = await fetch(url, { cache: "no-cache" }), whole = new Response(await answer.blob(), answer);
   if (!whole.headers.has("Cache-Control")) whole.headers.set("Cache-Control", "no-cache");
   return whole;
+}
+
+// One request at a time for each file. On a weak network an answer may hang, and each page asks for its files again:
+// a browser has few connections to one server, and what waits to be sent needs one.
+const pending = new Map();
+function ask(url) {
+  const { href } = new URL(url, location);
+  if (!pending.has(href)) pending.set(href, wholeOf(href).finally(() => pending.delete(href)));
+  return pending.get(href).then((answer) => answer.clone());
 }
 
 // Two pages may ask for the same file together, and queue.js writes too, under the same lock: the first one is enough.
