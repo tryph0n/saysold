@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
 from django.utils.translation import pgettext
 
-from .amounts import show_amount, show_worth
+from .amounts import show_amount
 from .ledger import CURRENCIES, Account
 from .models import Customer
 from .store import load_book
@@ -73,13 +73,12 @@ def write_statement(customer: Customer, account: Account, mark: str) -> str:
             if line.beyond
             else (paid.amount, paid.currency)
         )
-        shown = show_amount(amount, currency)
-        if line.rate_used:
-            shown += f" (= {show_worth(amount, currency, line.rate_used)})"
         sentence = pgettext("statement", "Received on %(day)s: %(sum)s")
         if last_day == today:
             sentence = pgettext("statement", "Received today: %(sum)s")
-        text.append(sentence % {"day": show_day(last_day), "sum": apart(shown)})
+        text.append(
+            sentence % {"day": show_day(last_day), "sum": show_sum(amount, currency)}
+        )
         if line.beyond:
             text[-1] += " " + pgettext("statement", "(on top of the sale)")
 

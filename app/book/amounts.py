@@ -9,8 +9,6 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
-from .ledger import convert
-
 LARGEST = 10**13
 # 1500 or 1,500 or 1 500 000, then cents if any. In Python, \d and int() know the Arabic digits too.
 SUM = re.compile(
@@ -79,12 +77,6 @@ def show_sums(sums: dict[str, int]) -> str:
             "pounds": shown[1],
         }
     return "".join(shown)
-
-
-def show_worth(amount: int, currency: str, rate: int) -> str:
-    """The same sum in the other currency."""
-    other = "LBP" if currency == "USD" else "USD"
-    return show_amount(convert(amount, currency, other, rate), other)
 
 
 def show_day(day: date) -> str:

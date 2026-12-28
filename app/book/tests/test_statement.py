@@ -17,7 +17,6 @@ from book.ledger import make_book
 from book.models import Customer, Entry
 
 TODAY = date(2026, 12, 26)
-RATE = 89500
 WRITINGS = ("ar", "ar-latn", "en")
 
 
@@ -156,35 +155,19 @@ class StatementTest(SimpleTestCase):
         self.assertIn("Received today: $10\n", read)
         self.assertIn("Received today: $30 (on top of the sale)\n", read)
 
-    def test_the_other_sum_of_what_is_paid_beyond_a_sale_is_only_for_the_other_debts(
-        self,
-    ):
-        self.write(
-            "sale", 5000, paid=895000 * 6, paid_currency="LBP", rate=RATE
-        )  # $60 for a sale of $50
-        self.assertIn(
-            "Received today: LBP\u00a0895,000 (on top of the sale)\n",
-            without_marks(self.texts()["en"]),
-        )  # it waits
-        self.write("sale", 10000, on=day(12, 17))
-        self.assertIn(
-            "Received today: LBP\u00a0895,000 (= $10) (on top of the sale)\n",
-            without_marks(self.texts()["en"]),
-        )
-
     def test_two_currencies_two_payments_the_same_day_and_a_debt_of_another_year(self):
         self.write("old", 8400000, "LBP", on=day(11, 21, 2025))
         self.write("sale", 51000, on=day(9, 14))
-        # The first one pays the pounds: no other currency to speak of. The ids say which one counts first in the ledger.
-        self.write("payment", 8400000, "LBP", on=day(12, 3), rate=RATE, id=UUID(int=1))
-        self.write("payment", 895000, "LBP", on=day(12, 3), rate=RATE, id=UUID(int=2))
+        # The ids say which one comes first in the ledger.
+        self.write("payment", 8400000, "LBP", on=day(12, 3), id=UUID(int=1))
+        self.write("payment", 1000, on=day(12, 3), id=UUID(int=2))
         self.write("sale", 2000000, "LBP", on=day(12, 5))
         self.assertReads(
-            "مرحبا Hadi،\nحسابك عند Shop One، 26/12\n\nوصلنا بتاريخ 3/12: LBP 8,400,000\nوصلنا بتاريخ 3/12: LBP 895,000 (= $10)\n\n"
+            "مرحبا Hadi،\nحسابك عند Shop One، 26/12\n\nوصلنا بتاريخ 3/12: LBP 8,400,000\nوصلنا بتاريخ 3/12: $10\n\n"
             "الباقي عليك:\n14/9: $500 (من $510)\n5/12: LBP 2,000,000\nالمجموع: $500\nالمجموع: LBP 2,000,000\n\nشكرًا",
-            "Mar7aba Hadi,\n7sebak 3and Shop One, 26/12\n\nWasalna bi 3/12: LBP 8,400,000\nWasalna bi 3/12: LBP 895,000 (= $10)\n\n"
+            "Mar7aba Hadi,\n7sebak 3and Shop One, 26/12\n\nWasalna bi 3/12: LBP 8,400,000\nWasalna bi 3/12: $10\n\n"
             "El be2e 3lek:\n14/9: $500 (men $510)\n5/12: LBP 2,000,000\nEl majmou3: $500\nEl majmou3: LBP 2,000,000\n\nShukran",
-            "Hello Hadi,\nYour account with Shop One, 26/12\n\nReceived on 3/12: LBP 8,400,000\nReceived on 3/12: LBP 895,000 (= $10)\n\n"
+            "Hello Hadi,\nYour account with Shop One, 26/12\n\nReceived on 3/12: LBP 8,400,000\nReceived on 3/12: $10\n\n"
             "Still to pay:\n14/9: $500 (of $510)\n5/12: LBP 2,000,000\nTotal: $500\nTotal: LBP 2,000,000\n\nThank you.",
         )
         self.entries.clear()
@@ -245,29 +228,6 @@ class StatementTest(SimpleTestCase):
             without_marks(self.texts()["en"]),
         )
 
-    def test_both_sums_only_when_the_money_has_paid_a_debt_in_the_other_currency(self):
-        advance = self.write(
-            "payment", 8950000, "LBP", on=day(12, 1)
-        )  # before any debt: no rate was typed
-        self.assertIn(
-            "Received on 1/12: LBP\u00a08,950,000\n", without_marks(self.texts()["en"])
-        )
-        self.write("sale", 12000, on=day(12, 3), rate=RATE)
-        self.assertIn(
-            "Received on 1/12: LBP\u00a08,950,000 (= $100)\n",
-            without_marks(self.texts()["en"]),
-        )
-        self.assertIn("\n3/12: $20 (of $120)\n", without_marks(self.texts()["en"]))
-        self.entries.remove(advance)
-        self.write("sale", 895000, "LBP", on=day(12, 2))
-        self.write(
-            "payment", 3000
-        )  # the older debt first: ten dollars of it are for the pounds
-        self.assertIn(
-            "Received today: $30 (= LBP\u00a02,685,000)\n",
-            without_marks(self.texts()["en"]),
-        )
-
     def test_just_after_midnight_the_phone_is_one_day_ahead_of_the_server(self):
         self.write("sale", 51000, on=day(12, 6))
         self.write("payment", 11000, on=day(12, 27))
@@ -295,9 +255,8 @@ class StatementTest(SimpleTestCase):
                     ]
                 )
                 currency, unit = draw.choice([("USD", 1), ("USD", 1), ("LBP", 895)])
-                paid, paid_unit = draw.choice([("USD", 1), ("LBP", 895)])
                 more = (
-                    {"paid": draw.randint(0, 120000) * paid_unit, "paid_currency": paid}
+                    {"paid": draw.randint(0, 120000) * unit, "paid_currency": currency}
                     if kind == "sale"
                     else {}
                 )
@@ -306,7 +265,6 @@ class StatementTest(SimpleTestCase):
                     draw.randint(1, 90000) * unit,
                     currency,
                     on=TODAY - timedelta(days=draw.randint(0, 500)),
-                    rate=draw.choice([None, RATE]),
                     id=UUID(int=draw.getrandbits(128)),
                     **more,
                 )
@@ -376,7 +334,8 @@ class StatementTest(SimpleTestCase):
     def test_the_invisible_marks_that_keep_the_order_of_the_words(self):
         self.customer.name = "Rana (old market)"
         self.write("sale", 51000, on=day(9, 14))
-        self.write("payment", 895000, "LBP", rate=RATE)
+        self.write("payment", 1000)
+        self.write("payment", 895000, "LBP")
         texts = self.texts()
         for language, side in [
             ("ar", "\u200f"),
@@ -388,7 +347,7 @@ class StatementTest(SimpleTestCase):
             )  # a line without any word: its side is said
             self.assertIn("\u2068Rana (old market)\u2069", texts[language])
             self.assertIn("\u2068Shop One\u2069", texts[language])
-            self.assertIn("\u2068LBP\u00a0895,000 (= $10)\u2069", texts[language])
+            self.assertIn("\u2068LBP\u00a0895,000\u2069", texts[language])
             self.assertFalse(
                 re.search("[٠-٩۰-۹]", texts[language])
             )  # digits 0 to 9, on every phone
