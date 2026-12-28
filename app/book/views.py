@@ -23,6 +23,7 @@ from .export import write_xlsx
 from .ledger import CURRENCIES, live_lines
 from .models import Customer, Entry
 from .names import plain
+from .sign_in import SignInForm
 from .statement import NO_LINE, send_box, write_links
 from .store import customer_of, load_book, usual_currency
 
@@ -45,7 +46,7 @@ CANCEL = {
 
 class SignIn(LoginView):
     template_name = "book/login.html"
-    form_class = forms.SignInForm
+    form_class = SignInForm
 
 
 # What people see

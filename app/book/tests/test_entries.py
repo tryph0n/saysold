@@ -24,10 +24,10 @@ from django.utils.datastructures import MultiValueDict
 from openpyxl import load_workbook
 
 from book.amounts import without_marks
-from book.forms import SignInForm
 from book.ledger import make_book
 from book.models import Customer, Entry
 from book.names import plain
+from book.sign_in import SignInForm
 from book.views import EXPORTING
 
 from .names import DIFFERENT, SAME

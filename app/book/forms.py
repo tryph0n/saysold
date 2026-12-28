@@ -1,12 +1,8 @@
 from functools import cached_property
-from hashlib import sha256
 from uuid import UUID
 
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.auth.models import User
-from django.core.cache import cache
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -101,39 +97,6 @@ def customers_called(name):
         if plain(customer.name) == plain(name)
     ]
     return sorted(same, key=lambda customer: customer.name != name)
-
-
-class SignInForm(AuthenticationForm):
-    """Ten wrong passwords for a name, and this name waits a quarter of an hour."""
-
-    error_messages = AuthenticationForm.error_messages | {
-        "invalid_login": _("The name or the password is wrong.")
-    }
-
-    def clean_username(
-        self,
-    ):  # the keyboard of a phone likes to start with a capital letter
-        typed = self.cleaned_data["username"]
-        return (
-            User.objects.filter(username__iexact=typed)
-            .values_list("username", flat=True)
-            .first()
-            or typed
-        )
-
-    def clean(self):
-        name = self.cleaned_data.get("username", "").lower()
-        key = "wrong-" + sha256(name.encode()).hexdigest()
-        cache.add(key, 0, timeout=15 * 60)
-        if cache.get(key, 0) >= 10:
-            raise forms.ValidationError(
-                _("Too many wrong passwords. Try again in 15 minutes.")
-            )
-        try:
-            return super().clean()
-        except forms.ValidationError:
-            cache.incr(key)
-            raise
 
 
 class SecondLook:
