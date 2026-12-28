@@ -540,11 +540,11 @@ class OfflineTest(Phone):
         self.page.clock.set_system_time(datetime.now())
         self.bring_the_network_back()
         self.page.evaluate("dispatchEvent(new Event('online'))")
-        expect(self.page.locator("#waiting .refused")).to_have_count(
+        expect(self.page.locator("#waiting .asked")).to_have_count(
             2
         )  # the first rate ever typed: two questions
         question = self.page.locator(
-            "#waiting .refused",
+            "#waiting .asked",
             has_text="LBP\u00a0895,000 at 89,500 is worth $10. Right?",
         )
         # With two questions the bottom bar is full: they move up when "No network" goes away, and a tap can miss.
@@ -555,7 +555,7 @@ class OfflineTest(Phone):
         expect(self.page.get_by_label("$1 in LBP today")).to_have_value("89,500")
         self.page.get_by_role("button", name="Yes, save").tap()
         expect(self.said).to_contain_text("worth $10")
-        expect(self.page.locator("#waiting .refused")).to_have_count(
+        expect(self.page.locator("#waiting .asked")).to_have_count(
             1
         )  # the other one still asks
         payment = Entry.objects.get(kind="payment")
@@ -608,8 +608,52 @@ class OfflineTest(Phone):
             ),
         )
         expect(self.waiting.locator(".reason")).to_have_text(
-            "“1.5000” is not clear. Write it like 1500 or 1,500.50. Paid now: $500,000 is a lot of money. Is it LBP\u00a0500,000? "
-            "How many LBP for $1 today? Type it like 89,500."
+            "“1.5000” is not clear. Write it like 1500 or 1,500.50. How many LBP for $1 today? Type it like 89,500. "
+            "Paid now: $500,000 is a lot of money. Is it LBP\u00a0500,000?"
+        )
+        self.assertTrue(self.looks_wrong(self.waiting))  # one of them is a refusal
+
+    def looks_wrong(self, place):
+        """It has the colour of an error, on its edge or in its words."""
+        return place.evaluate("""(place) => {
+            const probe = document.body.appendChild(document.createElement("i"));
+            probe.style.color = "var(--alert)";
+            const alert = getComputedStyle(probe).color;
+            probe.remove();
+            return [place, ...place.querySelectorAll("p")].some((one) => {
+                const { color, borderInlineStartColor } = getComputedStyle(one);
+                return [color, borderInlineStartColor].includes(alert);
+            });
+        }""")
+
+    def test_a_question_does_not_look_like_an_error_and_a_refusal_does(self):
+        for amount, words, wrong in [
+            ("200,000", "Is it LBP\u00a0200,000?", False),
+            ("1.5000", "is not clear", True),
+        ]:
+            with self.subTest(amount):
+                self.sell(amount)
+                expect(self.waiting).to_contain_text(words)
+                self.assertEqual(self.looks_wrong(self.waiting), wrong)
+                self.page.get_by_role("button", name="Correct it").tap()
+                message = self.page.get_by_role("alert")
+                expect(message).to_contain_text(words)
+                self.assertEqual(self.looks_wrong(message), wrong)
+                self.page.goto(self.live_server_url)
+                self.page.get_by_role("button", name="Remove").tap()
+                expect(self.waiting).to_have_count(0)
+
+    def test_a_question_far_down_a_form_comes_into_sight(self):
+        sale = Entry.objects.create(
+            kind="sale", customer=self.karim, amount=18000, paid=18000, day="2026-01-01"
+        )
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        self.page.goto(f"{self.live_server_url}/line/{sale.id}/")
+        self.page.evaluate("document.documentElement.style.fontSize = '200%'")
+        self.page.get_by_label("Sum").fill("170")
+        self.page.get_by_role("button", name="Save").tap()
+        expect(self.page.get_by_text("Was $180 really paid?")).to_be_in_viewport(
+            ratio=1
         )
 
     def test_several_entries_that_leave_together_are_counted(self):

@@ -142,6 +142,7 @@ function show(main) {
   dropTokens(main);
   $("main").replaceWith(main);
   scrollTo(0, 0);
+  $(".problem", main)?.scrollIntoView({ block: "nearest" }); // a question is beside its field, maybe far down
 }
 
 // ---------- Sending, and renewing the pages
@@ -153,7 +154,7 @@ async function exchange() {
   clearTimeout(timer);
   let written = 0, gone; // `gone`: left the phone, no answer yet
   try {
-    for (const item of (await waiting()).filter((item) => !item.html)) { // a refused one waits for the person
+    for (const item of (await waiting()).filter((item) => !item.html)) { // a refused one, or one with a question, waits for the person
       const body = new URLSearchParams(item.fields);
       const more = { id: item.id, answer: "message", nth: written + 1, csrfmiddlewaretoken: token() };
       for (const [name, value] of Object.entries(more)) body.set(name, value);
@@ -165,7 +166,7 @@ async function exchange() {
       // An entry leaves the phone only when Django names it as done. Whatever else comes back (404, 403,
       // 500, the page of a hotel Wi-Fi), it stays, and it will be sent again.
       if (page.body.dataset.done === item.id) await forget(item.id);
-      else if (reason) await note(item.id, { reason, html: page.documentElement.outerHTML });
+      else if (reason) await note(item.id, { reason, asks: !$(".problem:not(.question)", page), html: page.documentElement.outerHTML });
       await showWaiting(); // before the message: never "Not sent yet" beside "Sale written"
       if (say(page) && !item.removed) written += 1;
     }
@@ -365,7 +366,7 @@ async function showWaiting() {
 function row(item) {
   const row = $("#waiting template").content.firstElementChild.cloneNode(true), reason = $(".reason", row);
   const [open, remove] = row.querySelectorAll("button");
-  row.className = item.html ? "refused" : item.removed ? "removed" : "";
+  row.className = item.asks ? "asked" : item.html ? "refused" : item.removed ? "removed" : "";
   $(".typed", row).append(...item.typed.map((word) => Object.assign(document.createElement("bdi"), { textContent: word })));
   reason.textContent = item.html ? item.reason : item.noAnswer ? reason.dataset.noAnswer : reason.textContent;
   open.onclick = () => reopen(item);

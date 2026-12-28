@@ -9,3 +9,4 @@
     <label><input type="radio" name="{{ currency_name }}" value="LBP" data-typed="LBP" {% if currency == "LBP" %}checked{% endif %}><span>LBP</span></label>
   </fieldset>
 </div>
+{% include "book/question.html" with field=name %}

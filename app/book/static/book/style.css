@@ -125,13 +125,14 @@ main > h2 { padding-block: 16px 6px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .two .other { min-block-size: 56px; font-size: 1.1875rem; }
 .note { font-size: .9375rem; color: var(--soft); }
-.problem { padding: 10px 12px; border-inline-start: 5px solid var(--alert); background: var(--cloth); font-weight: 600; }
+.problem { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
+.problem:not(.question) { border-inline-start: 5px solid var(--alert); }
 
 /* The rate is asked only when the money and the debt are not in the same currency. The debts of another customer are
    not on the page: ask. A return may be worth more than what is left on its sale, and the sum cannot be read here: the
-   rate shows when another debt may take the rest. The server drops it when no debt does. */
-.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, option[data-currency="LBP"]:checked, [data-debts] option:checked:not([selected]))) .rate,
-.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, option[data-currency="USD"]:checked, [data-debts] option:checked:not([selected]))) .rate { display: none; }
+   rate shows when another debt may take the rest. The server drops it when no debt does. A question about it goes with it. */
+.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, option[data-currency="LBP"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
+.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, option[data-currency="USD"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
 
 /* The part paid now has the currency of the sale: say which one. */
 .paid { position: relative; }
@@ -209,9 +210,10 @@ nav[data-unsent]::after { order: -1; }
 #waiting li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-block: 6px; padding-inline-start: 12px; border-inline-start: 4px dashed var(--soft); }
 #waiting .refused { border-inline-start: 4px solid var(--alert); }
 #waiting .removed .typed { text-decoration: line-through; }
-#waiting .removed :is(button, .reason), #waiting li:not(.refused) [data-do="open"] { display: none; }
+#waiting .removed :is(button, .reason), #waiting li:not(.refused, .asked) [data-do="open"] { display: none; }
 #waiting button { text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
 .typed { display: flex; flex-wrap: wrap; flex: 1; gap: 0 8px; overflow-wrap: anywhere; }
 .typed :first-child { font-weight: 600; }
 .reason { order: 3; flex-basis: 100%; color: var(--soft); }
 .refused .reason { color: var(--alert); font-weight: 600; }
+.asked .reason { color: inherit; font-weight: 600; }
