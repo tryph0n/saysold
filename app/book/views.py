@@ -520,8 +520,8 @@ def manifest(request):
             "short_name": settings.SAYSOLD_NAME,
             "start_url": "/",
             "display": "standalone",
-            "background_color": "#d3e5c9",
-            "theme_color": "#d3e5c9",
+            "background_color": "#8fd0ff",
+            "theme_color": "#8fd0ff",
             "icons": [
                 {
                     "src": static("book/icon.svg"),

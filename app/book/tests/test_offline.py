@@ -2110,6 +2110,27 @@ class OfflineTest(Phone):
                 ]:
                     expect(it).to_be_in_viewport(ratio=0.99)
 
+    def test_the_bar_of_the_phone_has_the_colour_of_the_ground(self):
+        self.page.goto(self.live_server_url)
+        manifest = self.page.evaluate(
+            "async () => (await fetch(document.querySelector('[rel=manifest]').href)).json()"
+        )
+        grounds = {}
+        for scheme in ["dark", "light"]:
+            with self.subTest(scheme):
+                self.page.emulate_media(color_scheme=scheme)
+                bar, grounds[scheme] = self.page.evaluate(
+                    """() => [
+                        [...document.querySelectorAll('[name="theme-color"]')].find((meta) => matchMedia(meta.media).matches).content,
+                        getComputedStyle(document.documentElement).getPropertyValue("--ground").trim(),
+                    ]"""
+                )
+                self.assertEqual(bar, grounds[scheme])
+        self.assertNotEqual(grounds["dark"], grounds["light"])
+        # A manifest has one colour only: that of the day.
+        self.assertEqual(manifest["theme_color"], grounds["light"])
+        self.assertEqual(manifest["background_color"], grounds["light"])
+
     def test_the_bottom_bar_leaves_room_for_the_list_in_large_text_too(self):
         """No network, a refused entry, two that wait, and the yellow line: all at once, on the smallest phone."""
         self.debt("Karim", 5000)

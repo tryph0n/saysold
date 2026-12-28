@@ -18,7 +18,7 @@
   color-scheme: light dark;
 
   /* Colours. Each one has one job. */
-  --ground: #8fd0ff; /* behind everything. */
+  --ground: #8fd0ff; /* behind everything. The bar of the browser (base.html, views.py) and the icon repeat it */
   --card: #ffffff; /* what is written lies on a card */
   --inset: #e3f3ff; /* a quiet part inside a card */
   --ink: #0a1a33; /* text */
