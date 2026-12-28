@@ -235,6 +235,7 @@ class EntryForm(SecondLook, forms.ModelForm):
         if (
             self.instance.kind in (Entry.Kind.RETURN, Entry.Kind.REFUND)
             and data["amount"]
+            and data.get("currency")  # refused: nobody knows what to compare with
             and (self.is_new("amount", data) or self.moved(data))
         ):
             self.question_the_value(data)

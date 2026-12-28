@@ -1592,6 +1592,16 @@ class EntriesTest(TestCase):
             (saved.kind, saved.amount, saved.currency), ("refund", 50000, "USD")
         )
 
+    def test_a_return_or_a_refund_in_an_unknown_currency_is_refused_and_not_compared(
+        self,
+    ):
+        self.take()
+        for kind in ("return", "refund"):
+            with self.subTest(kind):
+                page = self.give(kind, amount="60,000", currency="EUR")
+                self.assertEqual(page.status_code, 422)
+                self.assertEqual(list(page.context["form"].errors), ["currency"])
+
     def test_the_buttons_that_forget_the_rest_and_give_the_advance_back_save_with_one_tap(
         self,
     ):
