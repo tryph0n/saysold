@@ -7,9 +7,10 @@ know what it is worth.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from functools import cached_property
+from typing import NamedTuple
 from uuid import UUID
 
 from .models import Entry
@@ -31,10 +32,25 @@ class Line:
     customer: UUID
     left: int = 0  # still to pay, when it is a debt
     beyond: int = 0  # paid with a sale, more than this sale: it goes to the other debts, like a payment
+    unused: int = 0  # of the money that it brings: it waits as an advance
+    # What lowered it, when it is a debt, in the order of use. Not compared: a sale can be in its own list.
+    paid_by: list["Share"] = field(default_factory=list, repr=False, compare=False)
 
     @property
     def is_debt(self) -> bool:
         return self.record.kind in DEBTS
+
+    @property
+    def money(self) -> int:
+        """What it brings to pay debts: the part paid at once of a sale, or all of a payment, return or discount."""
+        return self.record.paid if self.is_debt else self.record.amount
+
+
+class Share(NamedTuple):
+    """The part of the money of one line that paid one debt."""
+
+    source: Line  # the debt itself, for what was paid at once
+    amount: int
 
 
 @dataclass
@@ -130,41 +146,49 @@ def turn(line: Line) -> tuple:
     return record.day, rank, line.root
 
 
-def pay(debts: list[Line], money: int) -> int:
-    """Use money on these debts, in their order. Returns what is left of it."""
+def pay(debts: list[Line], source: Line) -> None:
+    """Use the money that a line still has on these debts, in their order."""
     for debt in debts:
-        used = min(debt.left, money)
-        debt.left -= used
-        money -= used
-    return money
+        if used := min(debt.left, source.unused):
+            debt.left -= used
+            source.unused -= used
+            debt.paid_by.append(Share(source, used))
 
 
 def settle(lines: list[Line]) -> dict[str, int]:
-    """Write on each debt of one customer what is left to pay, and return his advance.
+    """Write on each line of one customer what is left to pay, what paid it and what it did not use. Return his advance.
 
     Money covers its own sale first, then the oldest debt in its currency, then waits as an advance for the next one
     in this currency. A discount never makes an advance: what is more than the debts is dropped.
     """
-    debts = {currency: [] for currency in CURRENCIES}
-    advance = dict.fromkeys(CURRENCIES, 0)
+    # Both the oldest first: the debts with something left, and the lines whose money waits as an advance.
+    unpaid = {currency: [] for currency in CURRENCIES}
+    waiting = {currency: [] for currency in CURRENCIES}
     for line in sorted(lines, key=turn):
         record = line.record
         currency = record.currency
+        # A new list each time: the copy of a line shares the one of the book.
+        line.unused, line.paid_by = line.money, []
+        own = record.sale
         if line.is_debt:
-            line.left = record.amount
-            debts[currency].append(line)
-            own, money = line.root, record.paid
-        else:
-            own, money = record.sale, record.amount
+            line.left, own = record.amount, line.root
+            unpaid[currency].append(line)
         # Nothing is found here when that sale is in the other currency: the money is then like any other.
-        money = pay([debt for debt in debts[currency] if debt.root == own], money)
+        pay([debt for debt in unpaid[currency] if debt.root == own], line)
         if line.is_debt:
-            line.beyond = money
-            advance[currency] = pay([line], advance[currency])
-        money = pay(debts[currency], money)
-        if record.kind != "discount":
-            advance[currency] += money
-    return advance
+            line.beyond = line.unused
+            for source in waiting[currency]:
+                pay([line], source)
+        pay(unpaid[currency], line)
+        if record.kind == "discount":
+            line.unused = 0
+        waiting[currency].append(line)
+        unpaid[currency] = [debt for debt in unpaid[currency] if debt.left]
+        waiting[currency] = [source for source in waiting[currency] if source.unused]
+    return {
+        currency: sum(source.unused for source in sources)
+        for currency, sources in waiting.items()
+    }
 
 
 def most_to_bring_back(
