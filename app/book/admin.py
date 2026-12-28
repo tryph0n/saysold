@@ -1,11 +1,8 @@
-"""For the owner of the server: the people, and the notebook to read. Entries are written on the phones only."""
+"""For the owner of the server: the notebook to read. Entries are written on the phones only."""
 
 from django.contrib import admin
-from django.contrib.auth.models import Group
 
 from .models import Customer, Entry
-
-admin.site.unregister(Group)
 
 
 class ReadOnly(admin.ModelAdmin):

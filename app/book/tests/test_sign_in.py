@@ -4,8 +4,7 @@ from queue import Queue
 from threading import Barrier, BrokenBarrierError, Event
 from unittest import mock
 
-from django.contrib.auth import authenticate
-from django.contrib.auth.models import User
+from django.contrib.auth import authenticate, get_user_model
 from django.core.cache import cache
 from django.core.cache.backends.locmem import LocMemCache
 from django.db import OperationalError, connection
@@ -18,6 +17,7 @@ from django.test import (
 
 from book.sign_in import Attempt, SignInForm, address_of
 
+User = get_user_model()
 RIGHT = "cotton-and-linen"
 QUARTER = 15 * 60
 

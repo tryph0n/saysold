@@ -6,8 +6,8 @@ from ipaddress import IPv6Network, ip_address
 from threading import Lock
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.utils.translation import gettext_lazy as _
 
@@ -116,7 +116,8 @@ class SignInForm(AuthenticationForm):
     ):  # the keyboard of a phone likes to start with a capital letter
         typed = self.cleaned_data["username"]
         return (
-            User.objects.filter(username__iexact=typed)
+            get_user_model()
+            .objects.filter(username__iexact=typed)
             .values_list("username", flat=True)
             .first()
             or typed
