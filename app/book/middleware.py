@@ -15,7 +15,8 @@ def strict_headers(get_response):
     """Nothing from outside may run in the pages, and the browser's own cache keeps no answer of the app.
 
     The app itself keeps copies of its pages in the phone, for use without network: queue.js writes them in the
-    Cache API, which is not that cache, and deletes them when somebody signs out.
+    Cache API, which is not that cache, and deletes them when somebody signs out. Only the pages of offline.html stay
+    there, written by sw.js: they hold nothing of the accounts.
     """
 
     def middleware(request):

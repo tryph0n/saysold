@@ -518,11 +518,15 @@ def health(request):
 
 
 def offline(request):
-    """Kept in the phone by the service worker, one for each case. Without a user: no sum on it, and nothing to renew."""
+    """Kept in the phone by the service worker, one for each case, also after somebody has signed out.
+
+    Without a user: no sum on it, and nothing to renew. Without messages: they name a customer and a sum, and wait for
+    the next page that is shown.
+    """
     return render(
         request,
         "book/offline.html",
-        {"case": next(iter(request.GET), ""), "user": None},
+        {"case": next(iter(request.GET), ""), "user": None, "messages": []},
     )
 
 

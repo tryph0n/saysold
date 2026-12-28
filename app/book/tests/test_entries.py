@@ -1104,6 +1104,14 @@ class EntriesTest(TestCase):
         self.assertNotContains(self.sell(id=uuid4(), answer="done"), "Sale written")
         self.assertContains(self.client.get("/"), "Sale written", count=1)
 
+    def test_a_page_for_no_network_does_not_take_what_waits_to_be_said(self):
+        """The phone keeps it after somebody has signed out."""
+        self.sell(id=uuid4(), answer="done")
+        kept = self.client.get(reverse("offline"))
+        self.assertNotContains(kept, "Karim")
+        self.assertNotContains(kept, "$180")
+        self.assertContains(self.client.get("/"), "Sale written", count=1)
+
     def test_several_entries_sent_together_are_counted_in_one_sentence(self):
         for nth in range(1, 4):
             page = self.sell(id=uuid4(), answer="message", nth=nth)
