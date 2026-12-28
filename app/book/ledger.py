@@ -223,6 +223,18 @@ def settle(lines: list[Line]) -> dict[str, int]:
     }
 
 
+def needs_rate(account: Account, currency: str, sale: UUID | None = None) -> bool:
+    """Does money or a return in `currency` meet a debt in the other one, where only a rate can compare them?
+
+    A return that names its sale meets this sale, also when it is paid, and nothing when it is cancelled. Anything
+    else meets what the customer still owes.
+    """
+    if sale:
+        line = line_of(account, sale)
+        return bool(line) and line.record.currency != currency
+    return any(left and other != currency for other, left in account.owes.items())
+
+
 def worth_of_return(line: Line, currency: str) -> int:
     """What a return is worth in `currency`, at its own rate. Nothing when it has none: nobody knows."""
     record = line.record

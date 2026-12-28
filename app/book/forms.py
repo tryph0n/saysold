@@ -20,7 +20,14 @@ from .amounts import (
     show_worth,
     without_marks,
 )
-from .ledger import convert, line_of, most_to_bring_back, without_line
+from .ledger import (
+    CURRENCIES,
+    convert,
+    line_of,
+    most_to_bring_back,
+    needs_rate,
+    without_line,
+)
 from .models import Customer, Entry
 from .names import plain
 from .store import customer_of
@@ -545,24 +552,36 @@ class PaymentForm(RateMixin, NewCustomerMixin, EntryForm):
         data = super().clean()
         customer = data.get("customer")
         account = self.accounts.get(customer.pk) if customer else None
-        owed = (
-            [currency for currency, left in account.owes.items() if left]
-            if account
-            else []
-        )
         self.check_rate(
-            data, needed=any(currency != data.get("currency") for currency in owed)
+            data, needed=account and needs_rate(account, data.get("currency"))
         )
         return data
 
 
-class ReturnForm(EntryForm):
+class SaleSelect(forms.Select):
+    """Each sale says its currency, for style.css: the rate shows when the goods are counted in the other one."""
+
+    currencies = {}
+
+    def create_option(self, name, value, *args, **kwargs):
+        option = super().create_option(name, value, *args, **kwargs)
+        if value in self.currencies:
+            option["attrs"]["data-currency"] = self.currencies[value]
+        return option
+
+
+class ReturnForm(RateMixin, EntryForm):
     sale = forms.TypedChoiceField(
-        coerce=UUID, required=False, empty_value=None, label=_("From which sale?")
+        coerce=UUID,
+        required=False,
+        empty_value=None,
+        label=_("From which sale?"),
+        widget=SaleSelect,
     )
+    rate = forms.CharField(required=False)
 
     class Meta(EntryForm.Meta):
-        fields = ["amount", "currency", "day", "sale"]
+        fields = ["amount", "currency", "day", "sale", "rate"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -574,6 +593,17 @@ class ReturnForm(EntryForm):
             )
             for line in sales
         ]
+        self.fields["sale"].widget.currencies = {
+            line.root: line.record.currency for line in sales
+        }
+
+    def clean(self):
+        data = super().clean()
+        self.check_rate(
+            data,
+            needed=needs_rate(self.account, data.get("currency"), data.get("sale")),
+        )
+        return data
 
 
 class CorrectionForm(DetailsForm):
@@ -591,7 +621,7 @@ class CorrectionForm(DetailsForm):
         ],
         "old": ["customer"],
         "payment": ["customer", "rate"],
-        "return": ["customer"],
+        "return": ["customer", "rate"],
     }
 
     class Meta(DetailsForm.Meta):
@@ -608,6 +638,9 @@ class CorrectionForm(DetailsForm):
             del self.fields[name]
         if self.instance.sale:
             del self.fields["customer"]  # a return follows its sale
+        elif self.instance.kind == "return":
+            # for style.css: the debts of another customer are not on the page, so the rate then shows
+            self.fields["customer"].widget.attrs["data-debts"] = ""
         self.sums = {
             name: currency
             for name, currency in self.sums.items()
@@ -637,6 +670,17 @@ class CorrectionForm(DetailsForm):
             self.accounts, self.customer_for(data).pk, self.instance.replaces
         )
 
+    @property
+    def same(self):
+        """The currencies in which this line needs no rate: style.css then hides the field."""
+        if self.was["rate"]:
+            return []
+        if self.instance.kind != "return":
+            return [self.was["currency"]]
+        account = self.account_for(self.cleaned_data if self.is_bound else {})
+        sale = self.instance.sale
+        return [c for c in CURRENCIES if not needs_rate(account, c, sale)]
+
     def clean(self):
         data, was = super().clean(), self.was
         money = "amount"
@@ -656,10 +700,10 @@ class CorrectionForm(DetailsForm):
             if data["paid"] and data["paid_currency"] != data.get("currency"):
                 money = "paid"
         if "rate" in self.fields:
-            needed = (
-                data.get("currency") != was["currency"]
-                or money == "paid"
-                or was["rate"]
-            )
-            self.check_rate(data, needed=needed, money=money)
+            needed = data.get("currency") != was["currency"] or money == "paid"
+            if self.instance.kind == "return":
+                needed = needs_rate(
+                    self.account_for(data), data.get("currency"), self.instance.sale
+                )
+            self.check_rate(data, needed=needed or was["rate"], money=money)
         return data

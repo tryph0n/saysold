@@ -11,6 +11,7 @@ from book.ledger import (
     Account,
     make_book,
     most_to_bring_back,
+    needs_rate,
     without_line,
 )
 from book.models import Entry
@@ -255,6 +256,23 @@ class LedgerTest(SimpleTestCase):
     def account(self):
         nothing = Account([], {"USD": 0, "LBP": 0})
         return make_book(self.book.entries)[0].get(KARIM, nothing)
+
+    def test_a_rate_is_needed_when_the_debt_or_the_sale_that_is_named_is_in_the_other_currency(
+        self,
+    ):
+        paid = self.write("sale", 20000, paid=20000, day=1)
+        cancelled = self.write("sale", 20000, day=1)
+        self.cancel(cancelled)
+        self.write("old", 8950000, "LBP", day=1)  # the only open debt
+        for currency, sale, needed in [
+            ("USD", None, True),
+            ("LBP", None, False),  # the sale in dollars is paid
+            ("LBP", paid.id, True),
+            ("USD", paid.id, False),  # and the open debt in pounds does not count
+            ("LBP", cancelled.id, False),
+        ]:
+            with self.subTest(currency=currency, sale=sale):
+                self.assertIs(needs_rate(self.account(), currency, sale), needed)
 
     def test_returns_are_limited_by_the_sale_they_name_less_the_other_returns(self):
         sale = self.write(

@@ -1608,6 +1608,73 @@ class EntriesTest(TestCase):
             ],
         )
 
+    def bring_pounds(self, amount="4,475,000", **data):
+        return self.give("return", amount=amount, currency="LBP", **data)
+
+    def somebody_else_brings_a_rate(self, rate):
+        nadia = Customer.objects.create(name="Nadia", phone="9613999999")
+        Entry.objects.create(
+            kind="payment", customer=nadia, amount=1, rate=rate, day="2026-01-01"
+        )
+
+    def test_a_return_in_the_other_currency_asks_for_its_rate_and_its_worth_never_changes(
+        self,
+    ):
+        self.sell("200")
+        page = self.bring_pounds(sale=Entry.objects.get().id)
+        self.assertEqual(
+            page.context["form"].errors["rate"],
+            ["How many LBP for $1 today? Type it like 89,500."],
+        )
+        page = self.answer(page, rate="89,500")  # the first rate of this notebook
+        self.assertEqual(
+            self.asked(page), ["LBP\u00a04,475,000 at 89,500 is worth $50. Right?"]
+        )
+        self.assertEqual(self.answer(page).status_code, 302)
+        self.assertEqual(self.account().owes, {"USD": 15000, "LBP": 0})
+
+        self.somebody_else_brings_a_rate(44750)
+        self.assertEqual(self.account().owes, {"USD": 15000, "LBP": 0})
+        self.assertEqual(self.account().advance, {"USD": 0, "LBP": 0})
+
+    def test_the_correction_of_a_return_shows_its_rate_and_keeps_it(self):
+        sale = self.take(20000)
+        back = Entry.objects.create(
+            kind="return",
+            customer=self.karim,
+            amount=4475000,
+            currency="LBP",
+            rate=89500,
+            sale=sale.id,
+            day="2026-01-02",
+        )
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(PageForm(page).fields["rate"], "89500")
+        self.assertEqual(page.context["form"].same, [])  # style.css hides nothing
+        self.assertEqual(self.answer(page, rate="").status_code, 422)
+        self.assertEqual(self.answer(page, amount="3,580,000").status_code, 302)
+        saved = Entry.objects.last()
+        self.assertEqual((saved.amount, saved.rate), (3580000, 89500))
+
+    def test_the_correction_of_a_return_with_no_rate_asks_for_it_when_the_debt_that_it_closed_needs_one(
+        self,
+    ):
+        self.sell("200")
+        back = Entry.objects.create(
+            kind="return",
+            customer=self.karim,
+            amount=17900000,
+            currency="LBP",
+            day=timezone.localdate(),
+        )
+        self.somebody_else_brings_a_rate(89500)
+        self.assertEqual(self.account().owes, {"USD": 0, "LBP": 0})
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(page.context["form"].same, ["USD"])
+        self.assertEqual(self.answer(page, rate="").status_code, 422)
+        self.assertEqual(self.answer(page).status_code, 302)  # the last rate, as shown
+        self.assertEqual(Entry.objects.last().rate, 89500)
+
     def test_a_return_or_a_refund_in_an_unknown_currency_is_refused_and_not_compared(
         self,
     ):
@@ -1759,6 +1826,28 @@ class EntriesTest(TestCase):
         Entry.objects.filter(customer=nadia).delete()
         self.take(customer=nadia)
         self.assertEqual(self.answer(page, customer=nadia.pk).status_code, 302)
+
+    def test_a_return_with_no_sale_moved_to_a_customer_who_owes_the_other_currency_asks_for_its_rate(
+        self,
+    ):
+        self.somebody_else_brings_a_rate(89500)
+        back = Entry.objects.create(
+            kind="return",
+            customer=self.karim,
+            amount=895000,
+            currency="LBP",
+            day="2026-01-02",
+        )
+        samir = Customer.objects.create(name="Samir", phone="9613888888")
+        in_pounds = {"currency": "LBP", "paid_currency": "LBP", "paid": 895000}
+        for goods in ({"amount": 895000} | in_pounds, {"amount": 10000}):
+            Entry.objects.create(kind="sale", customer=samir, day="2026-01-01", **goods)
+        page = self.client.get(reverse("correct", args=[back.id]))
+        page = self.answer(page, customer=samir.pk, rate="")
+        self.assertEqual(list(page.context["form"].errors), ["rate"])
+        self.assertEqual(self.answer(page, rate="89,500").status_code, 302)
+        self.assertEqual(Entry.objects.last().rate, 89500)
+        self.assertEqual(self.account(samir).owes, {"USD": 9000, "LBP": 0})
 
     def test_a_return_whose_sale_is_cancelled_is_corrected_with_no_question_on_its_value(
         self,

@@ -733,6 +733,34 @@ class OfflineTest(StaticLiveServerTestCase):
                 self.page.get_by_label("$1 in LBP today")
             ).to_be_hidden()  # no rate: the same currency
 
+    def test_a_return_shows_the_rate_for_a_sale_in_the_other_currency_or_another_customer(
+        self,
+    ):
+        samir = Customer.objects.create(name="Samir", phone="9613000002")
+        sale = Entry.objects.create(
+            kind="sale",
+            customer=self.karim,
+            amount=20000,
+            paid=20000,
+            day="2026-01-01",
+        )
+        rate = self.page.get_by_label("$1 in LBP today")
+        self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
+        self.page.locator(".sum label", has_text="LBP").tap()
+        expect(rate).to_be_hidden()  # no sale named, and nothing is owed
+        self.page.get_by_label("From which sale?").select_option(str(sale.id))
+        expect(rate).to_be_visible()
+        self.page.locator(".sum label", has_text="$").tap()
+        expect(rate).to_be_hidden()
+
+        back = Entry.objects.create(
+            kind="return", customer=self.karim, amount=5000, day="2026-01-02"
+        )
+        self.page.goto(f"{self.live_server_url}/line/{back.id}/")
+        expect(rate).to_be_hidden()
+        self.page.get_by_label("Customer").select_option(str(samir.pk))
+        expect(rate).to_be_visible()  # what Samir owes is not on this page
+
     # What the phone shows, compared with what the server knows.
 
     def test_old_sums_say_their_age_until_the_new_ones_are_here(self):
