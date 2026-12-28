@@ -37,8 +37,15 @@ Then open http://localhost:8000. The rest is in [GUIDE.md](GUIDE.md).
 ```
 uv run ruff check
 uv run ruff format --check
-cd app && uv run python manage.py test            # the browser tests need: uv run playwright install chromium
+uv run python .github/check_catalogues.py         # each .mo says what its .po says
+cd app
+uv run python manage.py makemigrations --check --dry-run
+uv run python manage.py test --exclude-tag=browser
+uv run playwright install chromium               # once
+FONTCONFIG_FILE=$PWD/../.github/fonts.conf uv run python manage.py test --tag=browser
 ```
+
+The CI (`.github/workflows/ci.yml`) runs the same checks, the fast tests a second time with `SAYSOLD_DEBUG` off as a server runs them, and the build of the public page, which must change nothing in git. With the variable `CI` set, a missing Playwright or browser fails the browser tests instead of skipping them. They run with one font (`.github/fonts.conf`, which maps `system-ui` to Liberation Sans): with the font of another machine, a sum can be cut over two lines at 320 pixels and 200% text.
 
 ## Rebuild the public page
 
