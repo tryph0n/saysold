@@ -832,7 +832,44 @@ class OfflineTest(Phone):
             ).to_be_hidden()  # no rate: the same currency
             self.close_customer()
 
-    def test_a_return_shows_the_rate_for_a_sale_in_the_other_currency_or_another_customer(
+    def test_a_return_takes_the_currency_of_its_sale_and_is_refused_in_another_one(
+        self,
+    ):
+        sale = Entry.objects.create(
+            kind="sale",
+            customer=self.karim,
+            amount=17900000,
+            currency="LBP",
+            day="2026-01-01",
+        )
+        self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
+        dollars, pounds = (
+            self.page.locator(f"[name=currency][value={one}]") for one in ("USD", "LBP")
+        )
+        expect(dollars).to_be_checked()
+        self.page.get_by_label("From which sale?").select_option(str(sale.id))
+        expect(pounds).to_be_checked()
+
+        self.page.locator(".sum label", has_text="$").tap()
+        self.page.get_by_label("Sum").fill("50")
+        self.page.get_by_role("button", name="Save").tap()
+        expect(self.waiting.locator(".typed")).to_contain_text("50$")
+        expect(self.waiting.locator(".reason")).to_have_text(
+            "Write the goods brought back in LBP, the currency of their sale."
+        )
+        self.page.get_by_role("button", name="Correct it").tap()
+        expect(dollars).to_be_checked()  # as it was typed
+        self.page.locator(".sum label", has_text="LBP").tap()
+        self.page.get_by_label("Sum").fill("4,475,000")
+        self.page.get_by_role("button", name="Save").tap()
+        expect(self.said).to_contain_text("LBP\u00a04,475,000")
+        expect(self.waiting).to_have_count(0)
+        back = Entry.objects.get(kind="return")
+        self.assertEqual(
+            (back.amount, back.currency, back.sale), (4475000, "LBP", sale.id)
+        )
+
+    def test_a_return_shows_the_rate_for_another_customer_or_a_debt_beyond_its_sale(
         self,
     ):
         samir = Customer.objects.create(name="Samir", phone="9613000002")
@@ -844,14 +881,6 @@ class OfflineTest(Phone):
             day="2026-01-01",
         )
         rate = self.page.get_by_label("$1 in LBP today")
-        self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
-        self.page.locator(".sum label", has_text="LBP").tap()
-        expect(rate).to_be_hidden()  # no sale named, and nothing is owed
-        self.page.get_by_label("From which sale?").select_option(str(sale.id))
-        expect(rate).to_be_visible()
-        self.page.locator(".sum label", has_text="$").tap()
-        expect(rate).to_be_hidden()
-
         back = Entry.objects.create(
             kind="return", customer=self.karim, amount=5000, day="2026-01-02"
         )
@@ -869,7 +898,6 @@ class OfflineTest(Phone):
         )
         self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
         self.page.get_by_label("From which sale?").select_option(str(sale.id))
-        self.page.locator(".sum label", has_text="$").tap()
         expect(rate).to_be_visible()  # the sale is paid: the goods lower the debt
 
     # What the phone shows, compared with what the server knows.

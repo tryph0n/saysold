@@ -253,6 +253,15 @@ class EntryForm(SecondLook, forms.ModelForm):
                         )
                     self.add_error(name, advice % {"typed": typed})
             data[name] = amount
+        sale = self.named_sale(data)
+        if sale and data.get("currency") not in (None, sale.record.currency):
+            self.add_error(
+                "currency",
+                _(
+                    "Write the goods brought back in %(currency)s, the currency of their sale."
+                )
+                % {"currency": sale.record.currency},
+            )
         self.question_the_day(data)
         if not data["amount"] and "amount" not in self.errors:
             data["amount"] = self.missing_amount(data)
@@ -262,8 +271,12 @@ class EntryForm(SecondLook, forms.ModelForm):
             Entry.Kind.PAYMENT,
             Entry.Kind.RETURN,
         ) and self.is_new("amount", data):
-            self.question_the_amount(data)
+            self.question_the_amount(data, sale)
         return data
+
+    def named_sale(self, data):
+        """The line of the sale that a return names. None when it names none, or when that sale is cancelled."""
+        return None
 
     def missing_amount(self, data):
         self.add_error("amount", _("The sum is missing."))
@@ -321,7 +334,7 @@ class EntryForm(SecondLook, forms.ModelForm):
             "currency": currency,
         }
         if self.instance.kind == Entry.Kind.REFUND:
-            limit, counted_in = account.advance[currency], currency
+            limit = account.advance[currency]
             question = _(
                 "Money given back: %(typed)s is more than the advance of %(name)s in %(currency)s (%(limit)s). Right?"
             )
@@ -330,7 +343,7 @@ class EntryForm(SecondLook, forms.ModelForm):
             most = most_to_bring_back(account, currency, sale, rate)
             if not most:
                 return
-            limit, counted_in = most
+            limit = most[0]  # in `currency`: a sale in the other one is refused
             question = _(
                 "Goods brought back: %(typed)s is more than %(name)s took in %(currency)s (%(limit)s). Right?"
             )
@@ -344,13 +357,8 @@ class EntryForm(SecondLook, forms.ModelForm):
                 question = _(
                     "Goods brought back: %(typed)s is more than can still come back from the sale of %(day)s (%(limit)s). Right?"
                 )
-            if counted_in != currency:
-                words["worth"] = show_worth(amount, currency, rate)
-                question = _(
-                    "Goods brought back: %(typed)s at %(rate)s is worth %(worth)s. This is more than can still come back from the sale of %(day)s (%(limit)s). Right?"
-                )
-        if convert(amount, currency, counted_in, rate) > limit:
-            words["limit"] = show_amount(max(limit, 0), counted_in)
+        if amount > limit:
+            words["limit"] = show_amount(max(limit, 0), currency)
             self.ask(question % words, "amount")
 
     def tick(self, data, name, amount, currency):
@@ -360,10 +368,22 @@ class EntryForm(SecondLook, forms.ModelForm):
         self.data[field] = data[field] = currency
         data[name] = amount
 
-    def question_the_amount(self, data):
-        """180 while LBP is ticked, 25,000,000 while $ is: the other one was probably meant."""
+    def question_the_amount(self, data, sale):
+        """180 while LBP is ticked, 25,000,000 while $ is: the other one was probably meant.
+
+        Goods of a `sale` can only be in its currency, so no other sum is proposed. In dollars nothing is asked here:
+        question_the_value compares them with the sale.
+        """
         amount, currency = data["amount"], data.get("currency")
-        if not is_doubtful(amount, currency):
+        if not currency or not is_doubtful(amount, currency):
+            return
+        if sale:
+            if currency == "LBP":
+                self.ask(
+                    _("Goods brought back: %(typed)s is worth almost nothing. Right?")
+                    % {"typed": show_amount(amount, currency)},
+                    "amount",
+                )
             return
         other = in_the_other(amount, currency)
         question = _("%(typed)s is a lot of money. Is it %(other)s?")
@@ -608,7 +628,7 @@ class PaymentForm(RateMixin, NewCustomerMixin, EntryForm):
 
 
 class SaleSelect(forms.Select):
-    """Each sale says its currency, for style.css: the rate shows when the goods are counted in the other one."""
+    """Each sale says its currency: queue.js ticks it for the goods that come back."""
 
     currencies = {}
 
@@ -648,15 +668,21 @@ class ReturnForm(RateMixin, EntryForm):
 
     @cached_property
     def same(self):
-        """The currencies in which this return needs no rate. A sale in the other one shows the field by itself."""
+        """The currencies in which this return needs no rate."""
         data = self.cleaned_data if self.is_bound else {}
         day = data.get("day") or timezone.localdate()
         return same_for_goods(self.account, day, places_in_day(self.account, day))
 
+    def named_sale(self, data):
+        return line_of(self.account, data["sale"]) if data.get("sale") else None
+
     def clean(self):
         data = super().clean()
         back = goods_back(self.instance.id, data, data.get("sale"))
-        self.check_rate(data, needed=return_needs_rate(self.account, back))
+        self.check_rate(
+            data,
+            needed=data.get("currency") and return_needs_rate(self.account, back),
+        )
         self.question_the_value(data, self.account)
         return data
 
@@ -728,6 +754,10 @@ class CorrectionForm(DetailsForm):
         """The customer that the line will have: a return follows its sale."""
         return data.get("customer") or customer_of(self.instance)
 
+    def named_sale(self, data):
+        account = self.instance.sale and self.accounts.get(self.customer_for(data).pk)
+        return line_of(account, self.instance.sale) if account else None
+
     def account_for(self, data):
         """The one of that customer, without this line: it does not count against itself."""
         return without_line(
@@ -770,7 +800,7 @@ class CorrectionForm(DetailsForm):
             needed = data.get("currency") != was["currency"] or money == "paid"
             if self.instance.kind == "return":
                 back = goods_back(self.root, data, self.instance.sale)
-                needed = return_needs_rate(account, back)
+                needed = data.get("currency") and return_needs_rate(account, back)
             self.check_rate(data, needed=needed or was["rate"], money=money)
         if account:
             self.question_the_value(data, account)

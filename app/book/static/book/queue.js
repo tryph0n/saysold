@@ -400,6 +400,12 @@ function mark() {
   }
 }
 
+// Goods come back in the currency of their sale: Django refuses the other one.
+addEventListener("change", ({ target }) => {
+  const currency = target.matches("select[name=sale]") && target.selectedOptions[0].dataset.currency;
+  if (currency) $(`[name=currency][value=${currency}]`, target.form).checked = true;
+});
+
 // Django refused a form by sending it back with the reason and what was typed: show exactly that page.
 function reopen(item) {
   show($("main", parse(item.html)));

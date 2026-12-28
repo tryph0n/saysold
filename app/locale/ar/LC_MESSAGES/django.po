@@ -163,11 +163,15 @@ msgid ""
 "at %(rate)s). Right?"
 msgstr ""
 
-#: book/forms.py:310
+#: book/forms.py:383
+#, python-format
+msgid "Goods brought back: %(typed)s is worth almost nothing. Right?"
+msgstr ""
+
+#: book/forms.py:261
 #, python-format
 msgid ""
-"Goods brought back: %(typed)s at %(rate)s is worth %(worth)s. This is more "
-"than can still come back from the sale of %(day)s (%(limit)s). Right?"
+"Write the goods brought back in %(currency)s, the currency of their sale."
 msgstr ""
 
 #: book/forms.py:316

@@ -131,8 +131,8 @@ main > h2 { padding-block: 16px 6px; }
 /* The rate is asked only when the money and the debt are not in the same currency. The debts of another customer are
    not on the page: ask. A return may be worth more than what is left on its sale, and the sum cannot be read here: the
    rate shows when another debt may take the rest. The server drops it when no debt does. A question about it goes with it. */
-.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, option[data-currency="LBP"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
-.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, option[data-currency="USD"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
+.same-USD:has([name="currency"][value="USD"]:checked):not(:has([name="paid_currency"][value="LBP"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
+.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([name="paid_currency"][value="USD"]:checked, [data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
 
 /* The part paid now has the currency of the sale: say which one. */
 .paid { position: relative; }
