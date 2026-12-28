@@ -830,6 +830,16 @@ class EntriesTest(TestCase):
         late = str(timezone.localdate() - timedelta(days=40))
         refund = reverse("write", args=[self.karim.pk, "refund"])
         correct = self.client.get(reverse("correct", args=[sale.id]))
+        Entry.objects.create(
+            kind="return",
+            customer=self.karim,
+            amount=3000,
+            sale=sale.id,
+            day="2026-01-01",
+        )
+        in_pounds = self.answer(
+            correct, amount="16,110,000", currency="LBP", rate="89,500"
+        )
         edit = self.client.get(reverse("edit", args=[self.karim.pk]))
         for page, words, control in [
             (self.sell("180", currency="LBP"), "Is it $180?", "currency"),
@@ -846,13 +856,8 @@ class EntriesTest(TestCase):
                 "currency",
             ),
             (self.answer(correct, amount="170"), "really paid?", "paid"),
-            (
-                self.answer(
-                    correct, amount="16,110,000", currency="LBP", rate="89,500"
-                ),
-                "Is it now LBP\u00a0180?",
-                "paid",
-            ),
+            (in_pounds, "Is it now LBP\u00a0180?", "paid"),
+            (in_pounds, "Goods of this sale came back for $30.", "currency"),
             (self.answer(edit, phone="03 999 999"), "Is it right for both?", "phone"),
         ]:
             with self.subTest(words):
@@ -1971,6 +1976,37 @@ class EntriesTest(TestCase):
         self.assertEqual(
             (saved.kind, saved.amount, saved.currency), ("return", 50, "LBP")
         )
+
+    def test_a_sale_corrected_to_another_currency_names_the_goods_that_came_back(self):
+        """The returns stay as they are written, and the ones of other sales are not named."""
+        self.somebody_else_brings_a_rate(89500)
+        self.sell("180")
+        sale, other = Entry.objects.last(), self.take(10000)
+        for amount, whose in [(1000, sale), (2000, sale), (5000, other)]:
+            Entry.objects.create(
+                kind="return",
+                customer=self.karim,
+                amount=amount,
+                sale=whose.id,
+                day="2026-01-02",
+            )
+        last = Entry.objects.last()
+        page = self.client.get(reverse("correct", args=[sale.id]))
+        page = self.answer(page, amount="16,110,000")  # $ is still ticked
+        self.assertContains(page, "Is it LBP\u00a016,110,000?", status_code=422)
+        self.assertNotContains(page, "came back", status_code=422)
+        page = self.answer(page)
+        self.assertEqual(
+            page.context["form"].errors,
+            {
+                "amount": [
+                    "Goods of this sale came back for $30. They stay in USD until you correct them too. Right?"
+                ]
+            },
+        )
+        self.assertEqual(Entry.objects.last(), last)
+        self.assertEqual(self.answer(page).status_code, 302)
+        self.assertEqual(Entry.objects.last().currency, "LBP")
 
     def test_a_return_whose_sale_has_another_currency_now_is_corrected_in_that_one_only(
         self,

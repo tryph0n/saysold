@@ -782,15 +782,34 @@ class CorrectionForm(DetailsForm):
             self.question_the_value(data, account)
         return data
 
-    def question_the_correction(self, data):
-        """What a new total, or a new currency, says about the part paid of a sale.
+    def question_the_returns(self):
+        """The goods of this sale that came back do not follow it to another currency: each return is an entry of its own."""
+        currency = self.was["currency"]
+        back = sum(
+            line.record.amount
+            for line in self.accounts[self.instance.customer_id].lines
+            if line.record.sale == self.root and line.record.currency == currency
+        )
+        if back:
+            self.ask(
+                _(
+                    "Goods of this sale came back for %(sum)s. They stay in %(currency)s until you correct them too. Right?"
+                )
+                % {"sum": show_amount(back, currency), "currency": currency},
+                "amount",
+            )
 
-        The digits of the part paid are never read in another currency in silence. This question comes after the one
+    def question_the_correction(self, data):
+        """What a new total, or a new currency, says about the part paid of a sale, and about its returns.
+
+        The digits of the part paid are never read in another currency in silence. These questions come after the one
         that proposes another currency for the total, and not beside it: one "Yes, save" would answer both.
         """
         currency = data.get("currency")
         if not currency or any(field == "amount" for field, _question in self.asked):
             return
+        if currency != self.was["currency"]:
+            self.question_the_returns()
         total, paid = (data["amount"], currency), (data["paid"], currency)
         old_total = (self.was["amount"], self.was["currency"])
         old_paid = (self.was["paid"], self.was["paid_currency"])

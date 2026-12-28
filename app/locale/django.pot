@@ -192,6 +192,13 @@ msgstr ""
 msgid "The part paid was %(old)s. Is it now %(new)s?"
 msgstr ""
 
+#: book/forms.py:796
+#, python-format
+msgid ""
+"Goods of this sale came back for %(sum)s. They stay in %(currency)s until "
+"you correct them too. Right?"
+msgstr ""
+
 #: book/forms.py:409
 msgid "The packs and their price give too large a sum. Check them."
 msgstr ""
