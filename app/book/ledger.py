@@ -223,16 +223,35 @@ def settle(lines: list[Line]) -> dict[str, int]:
     }
 
 
-def needs_rate(account: Account, currency: str, sale: UUID | None = None) -> bool:
-    """Does money or a return in `currency` meet a debt in the other one, where only a rate can compare them?
-
-    A return that names its sale meets this sale, also when it is paid, and nothing when it is cancelled. Anything
-    else meets what the customer still owes.
-    """
-    if sale:
-        line = line_of(account, sale)
-        return bool(line) and line.record.currency != currency
+def needs_rate(account: Account, currency: str) -> bool:
+    """Is a debt in the other currency still open? Only a rate can say what money in `currency` is worth there."""
     return any(left and other != currency for other, left in account.owes.items())
+
+
+def return_needs_rate(account: Account, back: Entry) -> bool:
+    """Does only a rate say what a return is worth? `back` is not in the account: see without_line.
+
+    The rate has two uses:
+    - To compare the return with what was taken: the sale that it names, also when it is paid, or else the open debts.
+    - To settle. Goods are worth more than what is left on their sale, for example, and the rest goes to an older
+      debt in the other currency. `settle` says so itself, because it alone knows the order: a debt that is closed
+      today may be open on the day of the return. Without a rate of its own, the return would take the last one typed
+      before it, and its worth would change with what is typed for somebody else.
+
+    A return whose sale is cancelled needs none: it does not count.
+    """
+    if back.sale:
+        sale = line_of(account, back.sale)
+        if not sale:
+            return False
+        if sale.record.currency != back.currency:
+            return True
+    elif needs_rate(account, back.currency):
+        return True
+    # Any rate does: the question is if it is used, not what it gives.
+    line = Line(back, back.id, back.id, False, back.customer_id, rate=1)
+    settle([*(replace(other) for other in account.lines), line])
+    return line.rate_used is not None
 
 
 def worth_of_return(line: Line, currency: str, rate: int | None = None) -> int:
@@ -261,13 +280,12 @@ def most_to_bring_back(
 
     What is left to pay does not matter, because goods that were already paid may come back.
 
-    A return that is corrected must not be in the account: see without_line.
+    A return that is corrected must not be in the account: see without_line. One that needs a rate must have it: see
+    return_needs_rate.
 
     Returns:
-        None when there is nothing to compare with: the rate that it needs is missing, or its sale is cancelled.
+        None when there is nothing to compare with: its sale is cancelled.
     """
-    if needs_rate(account, currency, sale) and not rate:
-        return None
     if sale:
         line = line_of(account, sale)
         if not line:

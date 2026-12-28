@@ -8,7 +8,7 @@ from html import unescape
 from html.parser import HTMLParser
 from unittest import mock
 from urllib.parse import unquote
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -1653,6 +1653,85 @@ class EntriesTest(TestCase):
             self.asked(whole), ["LBP\u00a017,900,000 at 89,500 is worth $200. Right?"]
         )
         self.assertEqual(self.answer(page).status_code, 302)
+
+    def owe_pounds(self):
+        Entry.objects.create(
+            kind="old",
+            customer=self.karim,
+            amount=8950000,
+            currency="LBP",
+            day="2026-01-01",
+        )
+
+    def test_a_return_worth_more_than_what_is_left_on_its_sale_asks_for_the_rate_of_the_rest(
+        self,
+    ):
+        self.owe_pounds()
+        self.somebody_else_brings_a_rate(89500)
+        sale = self.take(20000)
+        page = self.client.get(reverse("write", args=[self.karim.pk, "return"]))
+        self.assertEqual(page.context["form"].same, ["LBP"])  # in USD, the rate shows
+        page = self.give("return", amount="50", sale=sale.id)
+        self.assertEqual(list(page.context["form"].errors), ["rate"])
+        self.assertEqual(self.answer(page, rate="89,500").status_code, 302)
+        self.assertEqual(self.account().owes, {"USD": 0, "LBP": 4475000})
+
+        Entry.objects.filter(customer__name="Nadia").update(rate=44750)
+        self.assertEqual(self.account().owes, {"USD": 0, "LBP": 4475000})
+
+    def test_a_rate_that_shows_but_that_a_return_does_not_need_is_not_saved(self):
+        self.owe_pounds()
+        self.sell("200")
+        sale = Entry.objects.last()
+        for rate in ("", "89,500"):
+            with self.subTest(rate=rate):
+                page = self.give("return", amount="50", sale=sale.id, rate=rate)
+                self.assertEqual(page.status_code, 302)
+                self.assertIsNone(Entry.objects.last().rate)
+
+    def test_the_correction_of_a_return_keeps_its_place_in_the_day_for_its_rate(self):
+        """Written before the payment of the same day, it met the debt that this payment closed later."""
+        day = timezone.localdate()
+        for number, kind, amount, currency in [
+            (1, "return", 895000, "LBP"),
+            (2, "payment", 5000, "USD"),
+            (3, "old", 5000, "USD"),
+        ]:
+            Entry.objects.create(
+                id=UUID(int=number),
+                kind=kind,
+                customer=self.karim,
+                amount=amount,
+                currency=currency,
+                day=day,
+            )
+        page = self.client.get(reverse("correct", args=[UUID(int=1)]))
+        self.assertEqual(
+            list(self.answer(page, rate="").context["form"].errors), ["rate"]
+        )
+
+    def test_the_correction_of_a_return_shows_the_rate_that_only_its_own_place_needs(
+        self,
+    ):
+        """First of its day, it would take the debt that the payment covers, and the refund would not meet it."""
+        for number, kind, amount, currency, day, more in [
+            (1, "sale", 2000, "USD", "2026-01-01", {"paid": 2000}),
+            (2, "old", 1000, "USD", "2026-01-01", {}),
+            (3, "payment", 895000, "LBP", "2026-01-02", {"rate": 89500}),
+            (4, "return", 200, "USD", "2026-01-02", {"sale": UUID(int=1)}),
+            (5, "refund", 90000, "LBP", "2026-01-03", {}),
+        ]:
+            Entry.objects.create(
+                id=UUID(int=number),
+                kind=kind,
+                customer=self.karim,
+                amount=amount,
+                currency=currency,
+                day=day,
+                **more,
+            )
+        page = self.client.get(reverse("correct", args=[UUID(int=4)]))
+        self.assertEqual(page.context["form"].same, [])
 
     def test_a_return_with_no_sale_is_compared_with_all_that_was_taken_at_its_rate(
         self,

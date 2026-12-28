@@ -761,6 +761,18 @@ class OfflineTest(StaticLiveServerTestCase):
         self.page.get_by_label("Customer").select_option(str(samir.pk))
         expect(rate).to_be_visible()  # what Samir owes is not on this page
 
+        Entry.objects.create(
+            kind="old",
+            customer=self.karim,
+            amount=8950000,
+            currency="LBP",
+            day="2026-01-01",
+        )
+        self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
+        self.page.get_by_label("From which sale?").select_option(str(sale.id))
+        self.page.locator(".sum label", has_text="$").tap()
+        expect(rate).to_be_visible()  # the sale is paid: the goods lower the debt
+
     # What the phone shows, compared with what the server knows.
 
     def test_old_sums_say_their_age_until_the_new_ones_are_here(self):

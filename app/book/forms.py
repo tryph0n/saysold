@@ -26,6 +26,7 @@ from .ledger import (
     line_of,
     most_to_bring_back,
     needs_rate,
+    return_needs_rate,
     without_line,
 )
 from .models import Customer, Entry
@@ -44,6 +45,41 @@ def is_doubtful(amount, currency):
 def in_the_other(amount, currency):
     """The same digits, read in the other currency: 180 pounds, 180 dollars."""
     return (amount * 100, "USD") if currency == "LBP" else (amount // 100, "LBP")
+
+
+def goods_back(root, data, sale):
+    """A return as the rules of the ledger read it, before it is saved. Its day may be refused: then it is today."""
+    return Entry(
+        id=root,
+        kind=Entry.Kind.RETURN,
+        amount=data["amount"],
+        currency=data.get("currency"),
+        sale=sale,
+        day=data.get("day") or timezone.localdate(),
+    )
+
+
+FIRST = UUID(int=0)  # the entries of one day are in the order of their ids
+
+
+def same_for_goods(account, sale=None, day=None, root=FIRST):
+    """The currencies in which no return of that day needs a rate: style.css then hides the field.
+
+    The page cannot know the sum, so take the largest return: it meets the most debts. Nor does it know the place in
+    the day of a new return, so take the first one. A corrected return has its own place, that of its `root`: at another
+    one it could take a debt that a payment of that day covered, and miss what a later line gives back.
+
+    Limit: the same can happen to a new return that comes after a payment of its day and has lines of later days after
+    it. The field can then be hidden, and the return takes the rate that it holds.
+    """
+    return [
+        c
+        for c in CURRENCIES
+        if not return_needs_rate(
+            account,
+            goods_back(root, {"amount": LARGEST, "currency": c, "day": day}, sale),
+        )
+    ]
 
 
 def tidy(name):
@@ -268,6 +304,7 @@ class EntryForm(SecondLook, forms.ModelForm):
         if (
             not amount
             or not currency  # refused: nobody knows what to compare with
+            or ("rate" in self.errors and not rate)  # refused: nor what it is worth
             or not (
                 self.is_new("amount", data)
                 or self.is_new("rate", data)
@@ -606,12 +643,16 @@ class ReturnForm(RateMixin, EntryForm):
             line.root: line.record.currency for line in sales
         }
 
+    @property
+    def same(self):
+        """The currencies in which this return needs no rate. A sale in the other one shows the field by itself."""
+        data = self.cleaned_data if self.is_bound else {}
+        return same_for_goods(self.account, day=data.get("day"))
+
     def clean(self):
         data = super().clean()
-        self.check_rate(
-            data,
-            needed=needs_rate(self.account, data.get("currency"), data.get("sale")),
-        )
+        back = goods_back(self.instance.id, data, data.get("sale"))
+        self.check_rate(data, needed=return_needs_rate(self.account, back))
         self.question_the_value(data, self.account)
         return data
 
@@ -646,9 +687,9 @@ class CorrectionForm(DetailsForm):
     class Meta(DetailsForm.Meta):
         fields = [*DetailsForm.Meta.fields, "customer"]
 
-    def __init__(self, *args, accounts, **kwargs):
+    def __init__(self, *args, accounts, root, **kwargs):
         super().__init__(*args, **kwargs)
-        self.accounts = accounts
+        self.accounts, self.root = accounts, root  # the id of its first version
         self.was = self.initial | {
             "amount": self.instance.amount,
             "paid": self.instance.paid,
@@ -697,8 +738,7 @@ class CorrectionForm(DetailsForm):
         if self.instance.kind != "return":
             return [self.was["currency"]]
         account = self.account_for(self.cleaned_data if self.is_bound else {})
-        sale = self.instance.sale
-        return [c for c in CURRENCIES if not needs_rate(account, c, sale)]
+        return same_for_goods(account, self.instance.sale, self.was["day"], self.root)
 
     def clean(self):
         data, was = super().clean(), self.was
@@ -724,7 +764,8 @@ class CorrectionForm(DetailsForm):
         if "rate" in self.fields:
             needed = data.get("currency") != was["currency"] or money == "paid"
             if self.instance.kind == "return":
-                needed = needs_rate(account, data.get("currency"), self.instance.sale)
+                back = goods_back(self.root, data, self.instance.sale)
+                needed = return_needs_rate(account, back)
             self.check_rate(data, needed=needed or was["rate"], money=money)
         if account:
             self.question_the_value(data, account)

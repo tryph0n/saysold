@@ -258,7 +258,11 @@ def correct(request, last):
         request.user, replaces=last, id=sent_id(request) or uuid4()
     )
     form = forms.CorrectionForm(
-        request.POST or None, instance=entry, accounts=accounts, last_rate=last_rate
+        request.POST or None,
+        instance=entry,
+        accounts=accounts,
+        root=line.root,
+        last_rate=last_rate,
     )
     if form.is_valid():
         with (

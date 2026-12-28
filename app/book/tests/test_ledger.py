@@ -11,7 +11,7 @@ from book.ledger import (
     Account,
     make_book,
     most_to_bring_back,
-    needs_rate,
+    return_needs_rate,
     without_line,
 )
 from book.models import Entry
@@ -257,22 +257,41 @@ class LedgerTest(SimpleTestCase):
         nothing = Account([], {"USD": 0, "LBP": 0})
         return make_book(self.book.entries)[0].get(KARIM, nothing)
 
-    def test_a_rate_is_needed_when_the_debt_or_the_sale_that_is_named_is_in_the_other_currency(
-        self,
-    ):
+    def assertRate(self, needed, amount, currency="USD", sale=None, day=5):
+        """Without writing the return: is a rate needed for it?"""
+        back = Notebook().write("return", amount, currency, sale=sale, day=day)
+        with self.subTest(amount=amount, currency=currency, sale=sale, day=day):
+            self.assertIs(return_needs_rate(self.account(), back), needed)
+
+    def test_a_return_needs_a_rate_for_a_sale_or_a_debt_in_the_other_currency(self):
         paid = self.write("sale", 20000, paid=20000, day=1)
         cancelled = self.write("sale", 20000, day=1)
         self.cancel(cancelled)
         self.write("old", 8950000, "LBP", day=1)  # the only open debt
-        for currency, sale, needed in [
-            ("USD", None, True),
-            ("LBP", None, False),  # the sale in dollars is paid
-            ("LBP", paid.id, True),
-            ("USD", paid.id, False),  # and the open debt in pounds does not count
-            ("LBP", cancelled.id, False),
-        ]:
-            with self.subTest(currency=currency, sale=sale):
-                self.assertIs(needs_rate(self.account(), currency, sale), needed)
+        self.assertRate(True, 5000)
+        self.assertRate(False, 4475000, "LBP")  # the sale in dollars is paid
+        self.assertRate(True, 4475000, "LBP", sale=paid.id)
+        self.assertRate(True, 5000, sale=paid.id)  # it lowers the debt in pounds
+        self.assertRate(False, 5000, sale=cancelled.id)  # it does not count
+
+    def test_the_rest_of_a_return_needs_a_rate_when_the_oldest_debt_is_in_the_other_currency(
+        self,
+    ):
+        sale = self.write("sale", 20000, paid=15000, day=2).id
+        self.write("old", 8950000, "LBP", day=3)
+        self.assertRate(False, 5000, sale=sale)  # all that is left on the sale
+        self.assertRate(True, 5001, sale=sale)
+        self.write("old", 1000, day=4)  # not the oldest: the rest does not go there
+        self.assertRate(True, 5001, sale=sale)
+        self.write("old", 1000, day=1)
+        self.assertRate(False, 6000, sale=sale)
+        self.assertRate(True, 6001, sale=sale)
+
+    def test_a_return_needs_a_rate_for_a_debt_that_was_paid_after_it(self):
+        self.write("sale", 5000, day=1)
+        self.write("payment", 5000, day=3)
+        self.assertRate(True, 895000, "LBP", day=2)
+        self.assertRate(False, 895000, "LBP", day=4)
 
     def test_returns_are_limited_by_the_sale_they_name_less_the_other_returns(self):
         sale = self.write(
@@ -289,11 +308,8 @@ class LedgerTest(SimpleTestCase):
             most_to_bring_back(self.account(), "LBP", sale.id, 2 * RATE), limit
         )
 
-    def test_a_return_that_misses_its_rate_or_whose_sale_is_cancelled_is_not_compared(
-        self,
-    ):
+    def test_a_return_whose_sale_is_cancelled_is_not_compared(self):
         sale = self.write("sale", 50000, day=1)
-        self.assertIsNone(most_to_bring_back(self.account(), "LBP", sale.id))
         self.cancel(sale)
         self.assertIsNone(most_to_bring_back(self.account(), "USD", sale.id))
 

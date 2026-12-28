@@ -5,7 +5,7 @@
 <header class="bar"><a class="back" href="{% if form.name %}{% url 'owed' %}{% else %}{% url 'customer' customer.pk %}{% endif %}">{% translate "Back" %}</a>
   <h1><bdi>{% blocktranslate with name=customer.name %}{{ kind }}: {{ name }}{% endblocktranslate %}</bdi></h1></header>
 <form method="post" action="{{ request.path }}" data-typed="{{ customer.name }}" {% if not line %}data-queue="{% url 'owed' %}"{% endif %}
-  data-next="{% url 'owed' %}" class="{% if form.errors.rate %}{% elif not line %}{% if not account.owes.LBP %}same-USD{% endif %} {% if not account.owes.USD %}same-LBP{% endif %}{% else %}{% for currency in form.same %}same-{{ currency }} {% endfor %}{% endif %}">
+  data-next="{% url 'owed' %}" class="{% if form.errors.rate %}{% elif form.same is not None %}{% for currency in form.same %}same-{{ currency }} {% endfor %}{% else %}{% if not account.owes.LBP %}same-USD{% endif %} {% if not account.owes.USD %}same-LBP{% endif %}{% endif %}">
   {% csrf_token %}
   {% include "book/problems.html" %}
   {% if form.name and form.customer.value and not form.errors.customer %}<input type="hidden" name="customer" value="{{ form.customer.value }}">
