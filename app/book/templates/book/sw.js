@@ -21,7 +21,10 @@ async function page(request) {
   if (own && !request.url.includes("/customer/")) return own;
   const patience = own ? 3 : request.url.endsWith("/export/") ? 120 : 20; // seconds. A large notebook is long to write
   const late = new Promise((resolve) => setTimeout(resolve, patience * 1000));
-  const answer = await Promise.race([fetch(request).catch(() => {}), late]);
+  // On "back" the request asks for what the browser's own cache holds, however old, and earlier versions left pages there.
+  // "reload" goes to the server and drops them. A form goes as it is: the server must see which site it comes from.
+  const asked = request.method === "GET" ? fetch(request.url, { cache: "reload", redirect: "manual" }) : fetch(request);
+  const answer = await Promise.race([asked.catch(() => {}), late]);
   if (answer?.status < 500) return answer;
   return own ?? (await copy({ ignoreSearch: true })) ?? caches.match(OFFLINE + lost(request));
 }

@@ -3,7 +3,7 @@
 import os
 import time
 from datetime import datetime, timedelta
-from unittest import SkipTest
+from unittest import SkipTest, mock
 from urllib.parse import quote, unquote
 
 from django.contrib.auth.models import User
@@ -1825,6 +1825,18 @@ class OfflineTest(StaticLiveServerTestCase):
         self.page.reload()
         expect(self.page.locator(".totals")).to_be_visible()
         expect(self.page.get_by_text("No network. Sums from")).to_be_visible()
+
+    def test_back_does_not_show_a_page_that_an_earlier_version_left_in_the_browser(
+        self,
+    ):
+        self.debt("Karim", 5000)
+        with mock.patch("book.middleware.NOT_KEPT", "private, no-cache"):  # as before
+            self.page.goto(self.live_server_url + self.karim.get_absolute_url())
+            self.until("async () => Boolean(await caches.match(location.pathname))")
+            self.page.goto(self.live_server_url)
+        self.debt("Karim", 2000)  # on another phone
+        # What came with the page itself: queue.js corrects the sums on the screen a moment later.
+        self.assertIn("$70", self.page.go_back().text())
 
     def test_signing_out_without_network_does_not_empty_the_phone(self):
         self.cut_the_network()

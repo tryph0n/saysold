@@ -1327,6 +1327,19 @@ class EntriesTest(TestCase):
                 )
         self.assertEqual(Entry.objects.count(), 1)
 
+    def test_the_browser_keeps_no_answer_in_its_own_cache(self):
+        page = self.karim.get_absolute_url()
+        answers = {
+            "the list of debts": self.client.get("/"),
+            "a customer": self.client.get(page),
+            "the export": self.client.get("/export/"),
+            "made before the views": self.client.get(page.rstrip("/")),
+            "a wrong host": self.client.get("/", headers={"host": "example.com"}),
+        }
+        for name, answer in answers.items():
+            with self.subTest(name):
+                self.assertEqual(answer.headers["Cache-Control"], "private, no-store")
+
     def test_a_lost_phone_is_signed_out_and_what_it_sends_is_not_written(self):
         call_command("close_sessions", "rana", stdout=io.StringIO())
         self.assertFalse(Session.objects.exists())
