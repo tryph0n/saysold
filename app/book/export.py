@@ -7,7 +7,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.utils import get_column_letter
 
-from .ledger import CURRENCIES, make_book
+from .ledger import CURRENCIES, NO_LINE, make_book
 from .models import Customer, Entry
 
 # Formats that every spreadsheet knows, and shows as its own country does: 1,500.50 or 1 500,50.
@@ -66,14 +66,14 @@ def write_xlsx(file):
         return [(amounts[currency], currency) for currency in CURRENCIES]
 
     def customer_row(customer):
-        account, nothing = accounts.get(customer.pk), dict.fromkeys(CURRENCIES, 0)
+        account = accounts.get(customer.pk, NO_LINE)
         return [
             customer.pk,
             customer.name,
             f"+{customer.phone}" if customer.phone else None,
-            *sums(account.owes if account else nothing),
-            account.since if account else None,
-            *sums(account.advance if account else nothing),
+            *sums(account.owes),
+            account.since,
+            *sums(account.advance),
         ]
 
     def entry_row(entry):
