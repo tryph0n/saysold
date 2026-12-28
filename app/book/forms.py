@@ -99,8 +99,17 @@ class SecondLook:
     def questions(self):
         return []
 
+    @property
+    def answers(self):
+        """What "Yes, save" sends back: the earlier answers, then the questions of this page.
+
+        A page that comes back with a new question keeps the earlier answers, else two questions take turns for
+        ever. An answer is the words of its question, so it covers that sum, rate or day and no other.
+        """
+        return list(dict.fromkeys([*self.data.getlist("sure"), *self.questions]))
+
     def ask(self, question, field=None):
-        """True when it must be asked. "Yes, save" sends back the questions of its page: it says yes to them only."""
+        """True when it must be asked. A "yes" holds for the same words only: another sum is another question."""
         if question in self.data.getlist("sure"):
             return False
         self.questions.append(question)

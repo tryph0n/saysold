@@ -601,6 +601,48 @@ class EntriesTest(TestCase):
             )
             self.assertContains(page, f"Is it ${typed}?", status_code=422)
 
+    def test_a_page_with_a_new_question_keeps_the_earlier_answers(self):
+        """Else the earlier question comes back after the new one, and the two take turns for ever."""
+        self.sell("2,000")
+        first = "LBP\u00a0895 is worth almost nothing. Is it $895?"
+        second = "LBP\u00a0895,000 at 8,950 is worth $100. Right?"
+        page = self.pay(amount="895", currency="LBP", rate="8950")
+        self.assertEqual(PageForm(page).fields.getlist("sure"), [first])
+        page = self.answer(page, amount="895,000", currency="LBP")
+        self.assertEqual(PageForm(page).fields.getlist("sure"), [first, second])
+        page = self.answer(page, amount="895", rate="89,500")  # the first sum again
+        self.assertEqual(
+            page.context["form"].questions,
+            ["LBP\u00a0895 at 89,500 is worth $0.01. Right?"],
+        )  # the first question is not asked again
+        self.assertEqual(self.answer(page).status_code, 302)
+        self.assertEqual(Entry.objects.last().amount, 895)
+
+    def test_an_answer_is_kept_when_the_page_comes_back_with_a_refusal_only(self):
+        """Typing a slip after the yes must not lose it: each page that holds a form for questions."""
+        Customer.objects.create(name="Nadia", phone="9613999999")
+        pages = {
+            "payment": self.pay(amount="895", currency="LBP", rate="8950"),
+            "sale": self.sell("180", currency="LBP"),
+            "customer": self.client.post(
+                reverse("edit", args=[self.karim.pk]),
+                {"name": "Karim", "phone": "+961 3 999 999"},
+            ),
+        }
+        fields = {
+            "payment": {"amount": "6oo"},
+            "sale": {"amount": "6oo"},
+            "customer": {"name": ""},
+        }
+        for name, page in pages.items():
+            with self.subTest(name):
+                asked = PageForm(page).fields.getlist("sure")
+                self.assertEqual(len(asked), 1)
+                refused = self.answer(page, **fields[name])
+                self.assertEqual(refused.status_code, 422)
+                self.assertEqual(refused.context["form"].questions, [])
+                self.assertEqual(PageForm(refused).fields.getlist("sure"), asked)
+
     def test_a_correction_asks_only_about_what_changes(self):
         sale = Entry.objects.create(
             kind="sale",

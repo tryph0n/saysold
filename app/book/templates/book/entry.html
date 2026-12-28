@@ -19,7 +19,8 @@
   {% if line.record.kind == "old" %}<p class="field"><label for="day">{% translate "Since" %}</label><input id="day" type="date" name="day" value="{{ form.day.value|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></p>{% endif %}
   {% if form.sale %}<p class="field"><label for="id_sale">{{ form.sale.label }}</label>{{ form.sale }}</p>{% endif %}
   {% if form.packs %}{% include "book/goods.html" %}{% endif %}
-  {% if form.questions %}{% include "book/sure.html" %}<button class="main" data-typed="{{ kind }}">{% translate "Yes, save" %}</button>
+  {% include "book/sure.html" %}
+  {% if form.questions %}<button class="main" data-typed="{{ kind }}">{% translate "Yes, save" %}</button>
   {% else %}<button class="main" data-typed="{{ kind }}">{% translate "Save" %}</button>{% endif %}
 </form>
 {% if line %}
