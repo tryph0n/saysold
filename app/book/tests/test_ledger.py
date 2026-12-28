@@ -6,7 +6,13 @@ from uuid import UUID
 
 from django.test import SimpleTestCase
 
-from book.ledger import DEBTS, advance_for_refund, make_book, most_to_bring_back
+from book.ledger import (
+    DEBTS,
+    Account,
+    make_book,
+    most_to_bring_back,
+    without_line,
+)
 from book.models import Entry
 
 KARIM, OTHER_KARIM = UUID(int=1), UUID(int=2)
@@ -247,7 +253,8 @@ class LedgerTest(SimpleTestCase):
                 )
 
     def account(self):
-        return make_book(self.book.entries)[0].get(KARIM)
+        nothing = Account([], {"USD": 0, "LBP": 0})
+        return make_book(self.book.entries)[0].get(KARIM, nothing)
 
     def test_returns_are_limited_by_the_sale_they_name_less_the_other_returns(self):
         sale = self.write(
@@ -259,13 +266,6 @@ class LedgerTest(SimpleTestCase):
         self.write("return", 8950000, "LBP", sale=sale.id, day=3)
         limit = most_to_bring_back(self.account(), "USD", sale.id)
         self.assertEqual(limit, 50000 - 10000 - 10000)  # 8,950,000 at 89,500 is $100
-        own = self.write("return", 5000, sale=sale.id, day=4)
-        self.assertEqual(
-            most_to_bring_back(self.account(), "USD", sale.id, own.id), limit
-        )
-        self.assertEqual(
-            most_to_bring_back(self.account(), "USD", sale.id), limit - 5000
-        )
 
     def test_a_return_is_not_compared_with_a_sale_that_is_in_another_currency_or_gone(
         self,
@@ -278,7 +278,6 @@ class LedgerTest(SimpleTestCase):
     def test_a_return_with_no_sale_is_limited_by_all_that_the_customer_took_less_all_his_returns(
         self,
     ):
-        self.assertEqual(most_to_bring_back(None, "USD"), 0)
         sale = self.write("sale", 30000, paid=30000, day=1)
         self.write("old", 20000, day=1)
         self.write("sale", 9000000, "LBP", day=1)  # the other currency: not counted yet
@@ -291,23 +290,40 @@ class LedgerTest(SimpleTestCase):
             most_to_bring_back(self.account(), "USD"), 30000 + 20000 - 10000 - 10000
         )
 
-    def test_money_given_back_is_limited_by_the_advance_and_a_corrected_refund_gets_its_own_back(
-        self,
-    ):
-        self.assertEqual(advance_for_refund(None, "USD"), 0)
-        self.write("payment", 10000, day=1)
-        refund = self.write("refund", 4000, day=2)
-        self.assertEqual(advance_for_refund(self.account(), "USD"), 6000)
-        self.assertEqual(advance_for_refund(self.account(), "USD", refund.id), 10000)
-        self.assertEqual(advance_for_refund(self.account(), "LBP", refund.id), 0)
+    def without(self, entry, customer=KARIM):
+        """What is owed and the advance, as if this entry was never written."""
+        account = without_line(make_book(self.book.entries)[0], customer, entry.id)
+        return account.owes, account.advance
 
-        # a refund in dollars that was paid from an advance in pounds, at the last rate
-        self.write("payment", 8950000, "LBP", customer=OTHER_KARIM, day=3, rate=RATE)
-        crossed = self.write("refund", 10000, customer=OTHER_KARIM, day=4)
-        other = make_book(self.book.entries)[0][OTHER_KARIM]
-        self.assertEqual(other.advance, {"USD": 0, "LBP": 0})
+    def test_without_a_refund_the_advance_that_it_took_is_there_again(self):
+        self.write("payment", 8950000, "LBP", day=3, rate=RATE)
+        refund = self.write("refund", 10000, day=4)  # in dollars, from the pounds
+        book = make_book(self.book.entries)[0]
+        self.assertEqual(book[KARIM].advance, {"USD": 0, "LBP": 0})
         self.assertEqual(
-            advance_for_refund(other, "LBP", crossed.id), 8950000
-        )  # corrected back to pounds, it gets the pounds that it took
-        self.assertEqual(advance_for_refund(other, "USD", crossed.id), 0)
-        self.assertEqual(other.advance, {"USD": 0, "LBP": 0})  # the book is as it was
+            without_line(book, KARIM, refund.id).advance, {"USD": 0, "LBP": 8950000}
+        )
+        self.assertEqual(book[KARIM].advance, {"USD": 0, "LBP": 0})  # as it was
+
+    def test_without_a_line_the_lines_after_it_lose_the_rate_that_it_gave_them(self):
+        """The accounts of all customers change: a rate serves the later lines of everybody."""
+        self.write("payment", 8950000, "LBP", day=1)
+        back = self.write("return", 4475000, "LBP", day=2, rate=RATE)
+        self.write("sale", 10000, day=3)
+        self.write("payment", 8950000, "LBP", customer=OTHER_KARIM, day=1)
+        self.write("sale", 10000, customer=OTHER_KARIM, day=3)
+        apart = ({"USD": 10000, "LBP": 0}, {"USD": 0, "LBP": 8950000})
+        self.assertEqual(self.without(back), apart)
+        self.assertEqual(self.without(back, OTHER_KARIM), apart)
+        # with an earlier rate in the book, this one takes over: 8,950,000 is worth $50
+        self.write("payment", 100, customer=UUID(int=3), day=1, rate=2 * RATE)
+        self.assertEqual(
+            self.without(back), ({"USD": 5000, "LBP": 0}, {"USD": 0, "LBP": 0})
+        )
+
+    def test_without_a_sale_its_returns_do_not_count(self):
+        sale = self.write("sale", 18000)
+        self.write("return", 6000, sale=sale.id)
+        self.assertEqual(
+            self.without(sale), ({"USD": 0, "LBP": 0}, {"USD": 0, "LBP": 0})
+        )

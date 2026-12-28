@@ -218,7 +218,7 @@ def write(request, pk, kind):
     if kind not in ("return", "discount", "refund"):
         raise Http404
     accounts, last_rate = load_book()
-    account = accounts.get(pk)
+    account = accounts.get(pk) or NO_LINE
     entry = Entry(
         id=sent_id(request) or uuid4(),
         author=request.user,

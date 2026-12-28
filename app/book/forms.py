@@ -20,7 +20,7 @@ from .amounts import (
     show_worth,
     without_marks,
 )
-from .ledger import advance_for_refund, convert, line_of, most_to_bring_back
+from .ledger import convert, line_of, most_to_bring_back, without_line
 from .models import Customer, Entry
 from .names import plain
 from .store import customer_of
@@ -269,20 +269,19 @@ class EntryForm(SecondLook, forms.ModelForm):
         """
         amount, currency = data["amount"], data.get("currency")
         customer, account = self.customer_for(data), self.account_for(data)
-        own = self.instance.replaces
         words = {
             "typed": show_amount(amount, currency),
             "name": f"\u2068{customer}\u2069",
             "currency": currency,
         }
         if self.instance.kind == Entry.Kind.REFUND:
-            limit = advance_for_refund(account, currency, own)
+            limit = account.advance[currency]
             question = _(
                 "Money given back: %(typed)s is more than the advance of %(name)s in %(currency)s (%(limit)s). Right?"
             )
         else:
             sale = data.get("sale") or self.instance.sale
-            limit = most_to_bring_back(account, currency, sale, own)
+            limit = most_to_bring_back(account, currency, sale)
             if (
                 limit is None
             ):  # a sale in the other currency, or a cancelled one: nothing to compare with
@@ -567,11 +566,7 @@ class ReturnForm(EntryForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        sales = (
-            [line for line in self.account.lines if line.record.kind == "sale"]
-            if self.account
-            else []
-        )
+        sales = [line for line in self.account.lines if line.record.kind == "sale"]
         self.fields["sale"].choices = [("", _("I do not know"))] + [
             (
                 line.root,
@@ -637,8 +632,10 @@ class CorrectionForm(DetailsForm):
         return data.get("customer") or customer_of(self.instance)
 
     def account_for(self, data):
-        customer = self.customer_for(data)
-        return self.accounts.get(customer.pk) if customer else None
+        """The one of that customer, without this line: it does not count against itself."""
+        return without_line(
+            self.accounts, self.customer_for(data).pk, self.instance.replaces
+        )
 
     def clean(self):
         data, was = super().clean(), self.was

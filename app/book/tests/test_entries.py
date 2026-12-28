@@ -1592,6 +1592,22 @@ class EntriesTest(TestCase):
             (saved.kind, saved.amount, saved.currency), ("refund", 50000, "USD")
         )
 
+    def test_a_return_and_a_refund_of_a_customer_with_an_empty_book_are_questioned(
+        self,
+    ):
+        self.assertEqual(
+            self.asked(self.give("return", amount="50")),
+            [
+                "Goods brought back: $50 is more than \u2068Karim\u2069 took in USD ($0). Right?"
+            ],
+        )
+        self.assertEqual(
+            self.asked(self.give("refund", amount="50")),
+            [
+                "Money given back: $50 is more than the advance of \u2068Karim\u2069 in USD ($0). Right?"
+            ],
+        )
+
     def test_a_return_or_a_refund_in_an_unknown_currency_is_refused_and_not_compared(
         self,
     ):

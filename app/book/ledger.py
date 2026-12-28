@@ -168,6 +168,13 @@ def same_currency_first(sums: Iterable[Sum], currency: str) -> list[Sum]:
     return sorted(sums, key=lambda one: one.currency != currency)
 
 
+def take_rates(lines: list[Line]) -> None:
+    """Write its rate on each line: its own, or else the last one typed before it, whoever it was typed for."""
+    rate = None
+    for line in sorted(lines, key=turn):
+        rate = line.rate = line.record.rate or rate
+
+
 def settle(lines: list[Line]) -> dict[str, int]:
     """Write on each debt of one customer what is left to pay, and return his advance.
 
@@ -229,25 +236,20 @@ def worth_of_return(line: Line, currency: str) -> int:
 
 
 def most_to_bring_back(
-    account: Account | None,
-    currency: str,
-    sale: UUID | None = None,
-    own: UUID | None = None,
+    account: Account, currency: str, sale: UUID | None = None
 ) -> int | None:
     """The most that a return in `currency` can be worth, or None when it is not compared.
 
     With a sale named: the value of that sale less its other returns. It is not compared with a sale in the
     other currency, or with one that is not in the account (a cancelled sale). With no sale named: all the sales
     and old debts of the customer in `currency`, less all his other returns. What is left to pay does not count,
-    because goods that were already paid may come back. `own` is the last version of the line that is corrected,
-    which is not counted against itself.
+    because goods that were already paid may come back. A return that is corrected must not be in the account:
+    see without_line.
     """
-    lines = account.lines if account else []
     others = [
         line
-        for line in lines
+        for line in account.lines
         if line.record.kind == Entry.Kind.RETURN
-        and line.last != own
         and (not sale or line.record.sale == sale)
     ]
     if sale:
@@ -258,52 +260,44 @@ def most_to_bring_back(
     else:
         took = sum(
             line.record.amount
-            for line in lines
+            for line in account.lines
             if line.record.kind in (Entry.Kind.SALE, Entry.Kind.OLD)
             and line.record.currency == currency
         )
     return took - sum(worth_of_return(line, currency) for line in others)
 
 
-def line_of(account: Account | None, root: UUID) -> Line | None:
+def line_of(account: Account, root: UUID) -> Line | None:
     """The line of an account that has this first version, or None when it does not count there."""
-    return (
-        next((line for line in account.lines if line.root == root), None)
-        if account
-        else None
-    )
+    return next((line for line in account.lines if line.root == root), None)
 
 
-def without_line(account: Account, last: UUID | None) -> Account:
-    """The account as it stands when one line is not in it, for a line that is corrected.
+def without_line(
+    accounts: dict[UUID, Account], customer: UUID, last: UUID | None
+) -> Account:
+    """The account of a customer as the book gives it when one line was never written: the one that is corrected.
 
-    `last` is the last version written about that line. The others are settled again on copies, because settle
-    writes on its lines and the account of the book must stay as it is. It is one account, not the whole book.
-
-    The other lines keep the rate that the book gave them. It is exact for a line with no rate of its own, as a
-    refund: a later line may have taken its rate from the one that is left out.
+    `last` is the last thing written about that line. It may be in the account of somebody else, and it still
+    counts: a later line of any customer may have taken its rate from it. So the rates are read again in the whole
+    book, and only this account is settled again. All of it is done on copies, because the book must stay as it is.
     """
-    others = [replace(line) for line in account.lines if line.last != last]
-    return (
-        Account(others, settle(others)) if len(others) < len(account.lines) else account
+    lines = follow_sales(
+        [
+            replace(line)
+            for account in accounts.values()
+            for line in account.lines
+            if line.last != last
+        ]
     )
-
-
-def advance_for_refund(
-    account: Account | None, currency: str, own: UUID | None = None
-) -> int:
-    """The advance that money given back can come from: the one without the refund that is corrected."""
-    return without_line(account, own).advance[currency] if account else 0
+    take_rates(lines)
+    own = [line for line in lines if line.customer == customer]
+    return Account(own, settle(own))
 
 
 def make_book(records: list[Entry]) -> tuple[dict[UUID, Account], int | None]:
     """The account of each customer, the most recently used first, and the last rate typed."""
     lines = follow_sales(sorted(live_lines(records), key=lambda line: line.record.day))
-    rate = None
-    for line in sorted(
-        lines, key=turn
-    ):  # without a rate of its own, a line takes the last one typed before it
-        rate = line.rate = line.record.rate or rate
+    take_rates(lines)
     last_rate = next(
         (line.record.rate for line in reversed(lines) if line.record.rate), None
     )
