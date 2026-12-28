@@ -9,7 +9,7 @@ from urllib.parse import quote, unquote
 from django.contrib.auth.models import User
 from django.contrib.sessions.models import Session
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
-from django.test import override_settings
+from django.test import override_settings, tag
 from django.utils import timezone
 
 from book.amounts import without_marks
@@ -19,11 +19,16 @@ from book.models import Customer, Entry
 from .names import DIFFERENT, SAME
 
 try:
+    from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import expect, sync_playwright
 except ImportError:
     sync_playwright = None
 
+# A green run on a CI server must prove the offline queue: no skip there.
+ON_CI = bool(os.environ.get("CI"))
 
+
+@tag("browser")
 @override_settings(
     SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False
 )  # the test server has no HTTPS
@@ -34,16 +39,27 @@ class OfflineTest(StaticLiveServerTestCase):
     @classmethod
     def setUpClass(cls):
         if not sync_playwright:
-            raise SkipTest(
-                "Playwright is not installed: uv sync, then uv run playwright install chromium"
+            message = (
+                "Playwright is not installed: uv sync, "
+                "then uv run playwright install chromium"
             )
+            if ON_CI:
+                raise ImportError(message)
+            raise SkipTest(message)
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = (
             "true"  # Playwright runs an event loop, and Django is prudent
         )
         super().setUpClass()
         playwright = sync_playwright().start()
         cls.addClassCleanup(playwright.stop)
-        cls.browser = playwright.chromium.launch()
+        try:
+            cls.browser = playwright.chromium.launch()
+        except PlaywrightError as error:
+            if ON_CI:
+                raise
+            raise SkipTest(
+                "The browser is not installed: uv run playwright install chromium"
+            ) from error
         cls.addClassCleanup(cls.browser.close)
         expect.set_options(timeout=15_000)  # a busy machine is slow, not wrong
 
@@ -69,16 +85,18 @@ class OfflineTest(StaticLiveServerTestCase):
         self.waiting = self.page.locator("#waiting li")
         self.said = self.page.locator("#said .said")
 
-    def until(self, javascript):
-        """Our security policy forbids Playwright's own wait_for_function: it finds every promise true at once."""
+    def wait_for(self, done, what):
+        """Wait until done() is true, and fail after 30 seconds instead of hanging."""
         give_up = time.monotonic() + 30
-        while not self.page.evaluate(javascript):
+        while not done():
             self.assertLess(
-                time.monotonic(),
-                give_up,
-                f"Still not true after 30 seconds: {javascript}",
+                time.monotonic(), give_up, f"Still not true after 30 seconds: {what}"
             )
             self.page.wait_for_timeout(50)
+
+    def until(self, javascript):
+        """Our security policy forbids Playwright's own wait_for_function: it finds every promise true at once."""
+        self.wait_for(lambda: self.page.evaluate(javascript), javascript)
 
     def sell(self, amount, before_saving=lambda: None):
         self.page.get_by_role("link", name="New sale").tap()
@@ -979,8 +997,9 @@ class OfflineTest(StaticLiveServerTestCase):
         self.page.evaluate(
             "dispatchEvent(new Event('online'))"
         )  # asked while "Undo" is on its way
-        while not (cancels and late):
-            self.page.wait_for_timeout(50)
+        self.wait_for(
+            lambda: cancels and late, "the cancel and the statement are asked"
+        )
         self.assertIn(quote("$400"), late[0][1].text())
         cancels[0].fetch(max_redirects=0)
         cancels[0].abort()  # done, and the phone does not know
@@ -1008,11 +1027,11 @@ class OfflineTest(StaticLiveServerTestCase):
         self.page.route("**/statement/", lambda route: statements.append(route))
         self.page.goto(self.live_server_url)
         self.open("Karim")
-        while not (pages and statements):
-            self.page.wait_for_timeout(50)
+        self.wait_for(
+            lambda: pages and statements, "the page and the statement are asked"
+        )
         pages[0].continue_()  # the sums are renewed, and the statement is asked again
-        while len(statements) < 2:
-            self.page.wait_for_timeout(50)
+        self.wait_for(lambda: len(statements) >= 2, "the statement is asked again")
         statements[0].continue_()
         self.page.wait_for_timeout(200)
         statements[1].continue_()
