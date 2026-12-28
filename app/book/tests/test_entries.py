@@ -309,8 +309,7 @@ class EntriesTest(TestCase):
             return make_book(records)
 
         with (
-            mock.patch("book.views.make_book", watched),
-            mock.patch("book.statement.make_book", watched),
+            mock.patch("book.store.make_book", watched),
         ):
             self.sell("180", paid="50")
             self.sell("180", paid="500,000")  # refused, with a question

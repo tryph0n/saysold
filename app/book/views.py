@@ -20,10 +20,11 @@ from django.utils.translation import gettext_lazy, ngettext
 from . import forms
 from .amounts import show_amount, show_worth
 from .export import write_xlsx
-from .ledger import CURRENCIES, live_lines, make_book
+from .ledger import CURRENCIES, live_lines
 from .models import Customer, Entry
 from .names import plain
 from .statement import NO_LINE, send_box, write_links
+from .store import load_book
 
 FORMS = {
     "sale": forms.SaleForm,
@@ -53,7 +54,7 @@ class SignIn(LoginView):
 @login_required
 def owed(request):
     """The first screen. It holds every customer and one payment form: that works without network."""
-    accounts, last_rate = make_book(list(Entry.objects.all()))
+    accounts, last_rate = load_book()
     everyone = customers_with(accounts)
     wanted = request.GET.get(
         "q", ""
@@ -97,7 +98,7 @@ def customers_with(accounts):
 @login_required
 def customer(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
-    accounts, last_rate = make_book(list(Entry.objects.select_related("author")))
+    accounts, last_rate = load_book()
     account = accounts.get(pk) or NO_LINE
     return render(
         request,
@@ -171,7 +172,7 @@ def write_first(request, kind):
     if request.POST.get(
         "paid"
     ):  # long: before write_once(), and only for the few sales that need it
-        last_rate = make_book(list(Entry.objects.all()))[1]
+        last_rate = load_book()[1]
     form = FORMS[kind](
         request.POST or None,
         instance=entry,
@@ -180,7 +181,7 @@ def write_first(request, kind):
     )
     if form.is_bound and (entry := write_once(request, form)):
         return say(request, entry)
-    accounts, _rate = make_book(list(Entry.objects.all()))
+    accounts, _rate = load_book()
     context = {"form": form, "kind": kind, "customers": customers_with(accounts)}
     return render(
         request, "book/sell.html", context, status=422 if form.errors else 200
@@ -192,7 +193,7 @@ def pay(request):
     """A payment, from the first screen or from the page of a customer."""
     if request.method != "POST":  # the session had ended, and signing in leads here
         return redirect("owed")
-    accounts, last_rate = make_book(list(Entry.objects.all()))
+    accounts, last_rate = load_book()
     entry = Entry(id=sent_id(request) or uuid4(), author=request.user, kind="payment")
     form = forms.PaymentForm(
         request.POST, instance=entry, accounts=accounts, last_rate=last_rate
@@ -222,7 +223,7 @@ def write(request, pk, kind):
     customer = get_object_or_404(Customer, pk=pk)
     if kind not in ("return", "discount", "refund"):
         raise Http404
-    accounts, last_rate = make_book(list(Entry.objects.all()))
+    accounts, last_rate = load_book()
     account = accounts.get(pk)
     entry = Entry(
         id=sent_id(request) or uuid4(),
@@ -258,7 +259,7 @@ def correct(request, last):
     if not lines or was_changed(request, last):
         return done(request)
     line = lines[0]
-    _accounts, last_rate = make_book(list(Entry.objects.all()))
+    _accounts, last_rate = load_book()
     entry = line.record.next_version(
         request.user, replaces=last, id=sent_id(request) or uuid4()
     )
