@@ -685,6 +685,17 @@ class EntriesTest(TestCase):
             status_code=422,
         )
 
+    def take_and_advance(self, currency, amount):
+        """Karim took `amount` in one sale, and has `amount` in advance: much goods to bring back, much to give back."""
+        for kind, paid in [(Entry.Kind.SALE, 0), (Entry.Kind.PAYMENT, 2 * amount)]:
+            Entry.objects.create(
+                kind=kind,
+                customer=self.karim,
+                amount=paid or amount,
+                currency=currency,
+                day="2026-01-01",
+            )
+
     def test_every_sum_of_every_form_is_read_in_its_own_currency(self):
         """Cents for dollars, whole pounds for pounds: a sum read in the other one is a hundred times wrong."""
 
@@ -710,8 +721,11 @@ class EntriesTest(TestCase):
                 write("refund"),
             ):
                 Entry.objects.all().delete()
+                self.take_and_advance(
+                    currency, 10 * amount
+                )  # a return and a refund need them
                 form(amount=typed, currency=currency)
-                entry = Entry.objects.get()
+                entry = Entry.objects.last()
                 self.assertEqual(
                     (entry.amount, entry.currency), (amount, currency), entry.kind
                 )
@@ -820,6 +834,7 @@ class EntriesTest(TestCase):
         first = Entry.objects.create(
             kind="sale", customer=self.karim, amount=90000, day="2026-01-01"
         )
+        self.take_and_advance("USD", 10000000)
         for line in [
             {"kind": "sale"},
             {
@@ -1474,3 +1489,255 @@ class EntriesTest(TestCase):
         self.answer(page, amount="100000")
         self.assertEqual(Entry.objects.last().author.username, "Omar")
         self.assertEqual(self.proposed(), "USD")
+
+    def give(self, kind, customer=None, **data):
+        """The form of a return, a discount or money given back, as the page of a customer sends it."""
+        return self.client.post(
+            reverse("write", args=[(customer or self.karim).pk, kind]),
+            {"currency": "USD"} | data,
+        )
+
+    def take(self, amount=50000, customer=None):
+        """A paid sale, written straight in the book: its goods may still come back."""
+        return Entry.objects.create(
+            kind=Entry.Kind.SALE,
+            customer=customer or self.karim,
+            amount=amount,
+            paid=amount,
+            day="2025-01-01",
+        )
+
+    def asked(self, page):
+        return page.context["form"].questions
+
+    def test_a_return_that_names_its_sale_is_questioned_above_the_sale_less_its_other_returns(
+        self,
+    ):
+        sale, other_sale = self.take(), self.take()
+        self.assertEqual(
+            self.give("return", amount="500", sale=other_sale.id).status_code, 302
+        )
+        page = self.give("return", amount="50,000", sale=sale.id)
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $50,000 is more than can still come back from the sale of 1 Jan 2025 ($500). Right?"
+            ],
+        )
+        self.assertEqual(
+            self.give("return", amount="300", sale=sale.id).status_code, 302
+        )
+        page = self.give("return", amount="300", sale=sale.id)
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $300 is more than can still come back from the sale of 1 Jan 2025 ($200). Right?"
+            ],
+        )
+        self.assertEqual(self.answer(page).status_code, 302)
+        self.assertEqual(Entry.objects.last().amount, 30000)
+
+    def test_a_return_that_names_no_sale_is_questioned_above_all_that_the_customer_took(
+        self,
+    ):
+        self.take()
+        page = self.give("return", amount="50,000")
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $50,000 is more than \u2068Karim\u2069 took in USD ($500). Right?"
+            ],
+        )
+        self.assertEqual(self.give("return", amount="300").status_code, 302)
+        page = self.give("return", amount="300")
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $300 is more than \u2068Karim\u2069 took in USD ($200). Right?"
+            ],
+        )
+        nadia = Customer.objects.create(name="Nadia", phone="9613999999")
+        self.take(customer=nadia)
+        self.assertEqual(
+            self.give("return", customer=nadia, amount="500").status_code, 302
+        )
+
+    def test_a_return_in_pounds_that_is_too_small_and_a_refund_above_the_advance_are_questioned(
+        self,
+    ):
+        self.take()
+        page = self.give("return", amount="50", currency="LBP")
+        self.assertEqual(
+            self.asked(page), ["LBP\u00a050 is worth almost nothing. Is it $50?"]
+        )
+        self.assertEqual(self.answer(page).status_code, 302)
+        saved = Entry.objects.last()
+        self.assertEqual(
+            (saved.kind, saved.amount, saved.currency), ("return", 5000, "USD")
+        )
+
+        Entry.objects.create(
+            kind=Entry.Kind.PAYMENT, customer=self.karim, amount=10000, day="2026-01-02"
+        )
+        page = self.give("refund", amount="500")
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Money given back: $500 is more than the advance of \u2068Karim\u2069 in USD ($150). Right?"
+            ],
+        )
+        self.assertEqual(self.answer(page).status_code, 302)
+        saved = Entry.objects.last()
+        self.assertEqual(
+            (saved.kind, saved.amount, saved.currency), ("refund", 50000, "USD")
+        )
+
+    def test_the_buttons_that_forget_the_rest_and_give_the_advance_back_save_with_one_tap(
+        self,
+    ):
+        """They send a small sum that the app calculated: a question on it would be a question about itself."""
+        Entry.objects.create(
+            kind=Entry.Kind.SALE,
+            customer=self.karim,
+            amount=50000,
+            currency="LBP",
+            day="2026-01-01",
+        )
+        self.assertEqual(
+            self.give("discount", amount="50,000", currency="LBP").status_code, 302
+        )
+        nadia = Customer.objects.create(name="Nadia", phone="9613999999")
+        Entry.objects.create(
+            kind=Entry.Kind.PAYMENT,
+            customer=nadia,
+            amount=50000,
+            currency="LBP",
+            day="2026-01-02",
+        )
+        self.assertEqual(
+            self.give(
+                "refund", customer=nadia, amount="50,000", currency="LBP"
+            ).status_code,
+            302,
+        )
+        self.assertEqual(
+            list(
+                Entry.objects.filter(kind__in=["discount", "refund"]).values_list(
+                    "kind", "amount", "currency"
+                )
+            ),
+            [("discount", 50000, "LBP"), ("refund", 50000, "LBP")],
+        )
+
+    def test_a_yes_for_a_return_of_600_does_not_cover_50000(self):
+        sale = self.take()
+        page = self.give("return", amount="600", sale=sale.id)
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $600 is more than can still come back from the sale of 1 Jan 2025 ($500). Right?"
+            ],
+        )
+        page = self.answer(page, amount="50,000")
+        self.assertEqual(page.status_code, 422)
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $50,000 is more than can still come back from the sale of 1 Jan 2025 ($500). Right?"
+            ],
+        )
+
+    def test_a_return_that_names_its_sale_is_corrected_without_counting_itself(self):
+        sale = self.take()
+        back = Entry.objects.create(
+            kind=Entry.Kind.RETURN,
+            customer=self.karim,
+            amount=40000,
+            sale=sale.id,
+            day="2026-01-02",
+        )
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(
+            self.answer(page, amount="450").status_code, 302
+        )  # 450 of 500: its own 400 is not counted against it
+        page = self.client.get(reverse("correct", args=[Entry.objects.last().id]))
+        page = self.answer(page, amount="50,000")
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $50,000 is more than can still come back from the sale of 1 Jan 2025 ($500). Right?"
+            ],
+        )
+
+    def test_a_return_that_was_written_with_no_question_is_not_asked_again_unchanged(
+        self,
+    ):
+        self.take()
+        loose = Entry.objects.create(
+            kind=Entry.Kind.RETURN,
+            customer=self.karim,
+            amount=5000000,
+            day="2026-01-02",
+        )  # written when nothing asked: it stays, and is not asked again
+        page = self.client.get(reverse("correct", args=[loose.id]))
+        self.assertEqual(self.answer(page).status_code, 302)
+        page = self.client.get(reverse("correct", args=[Entry.objects.last().id]))
+        self.assertEqual(len(self.asked(self.answer(page, amount="60,000"))), 1)
+
+    def test_a_refund_is_corrected_without_counting_itself(self):
+        Entry.objects.create(
+            kind=Entry.Kind.PAYMENT, customer=self.karim, amount=10000, day="2026-01-01"
+        )
+        refund = Entry.objects.create(
+            kind=Entry.Kind.REFUND, customer=self.karim, amount=4000, day="2026-01-02"
+        )
+        page = self.client.get(reverse("correct", args=[refund.id]))
+        self.assertEqual(
+            self.answer(page, amount="100").status_code, 302
+        )  # the whole advance
+        page = self.client.get(reverse("correct", args=[Entry.objects.last().id]))
+        self.assertEqual(
+            self.asked(self.answer(page, amount="900")),
+            [
+                "Money given back: $900 is more than the advance of \u2068Karim\u2069 in USD ($100). Right?"
+            ],
+        )
+
+    def test_a_return_with_no_sale_moved_to_a_customer_who_took_less_is_questioned(
+        self,
+    ):
+        self.take()
+        back = Entry.objects.create(
+            kind=Entry.Kind.RETURN, customer=self.karim, amount=40000, day="2026-01-02"
+        )
+        nadia = Customer.objects.create(name="Nadia", phone="9613999999")
+        self.take(10000, customer=nadia)
+        page = self.client.get(reverse("correct", args=[back.id]))
+        page = self.answer(page, customer=nadia.pk)
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $400 is more than \u2068Nadia\u2069 took in USD ($100). Right?"
+            ],
+        )
+        omar = Customer.objects.create(name="Omar", phone="9613888888")
+        self.take(10000, customer=omar)
+        page = self.answer(page, customer=omar.pk)  # a yes for Nadia is no yes for Omar
+        self.assertEqual(page.status_code, 422)
+        self.assertEqual(
+            self.asked(page),
+            [
+                "Goods brought back: $400 is more than \u2068Omar\u2069 took in USD ($100). Right?"
+            ],
+        )
+        Entry.objects.filter(customer=nadia).delete()
+        self.take(customer=nadia)
+        self.assertEqual(self.answer(page, customer=nadia.pk).status_code, 302)
+
+    def test_a_return_whose_sale_is_cancelled_is_corrected_with_no_question_on_its_value(
+        self,
+    ):
+        sale, back = self.sell_with_a_return()
+        self.client.post(reverse("cancel", args=[sale.id]))
+        page = self.client.get(reverse("correct", args=[back.id]))
+        self.assertEqual(self.answer(page, amount="50,000").status_code, 302)

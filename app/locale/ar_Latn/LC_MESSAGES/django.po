@@ -120,13 +120,34 @@ msgstr ""
 msgid "Paid now: %(typed)s is worth almost nothing. Is it %(other)s?"
 msgstr ""
 
+#: book/forms.py:279
+#, python-format
+msgid ""
+"Money given back: %(typed)s is more than the advance of %(name)s in "
+"%(currency)s (%(limit)s). Right?"
+msgstr ""
+
 #: book/forms.py:283
 msgid ""
 "This customer is not in the book any more. Choose again, or type the name."
 msgstr ""
 
+#: book/forms.py:289
+#, python-format
+msgid ""
+"Goods brought back: %(typed)s is more than %(name)s took in %(currency)s "
+"(%(limit)s). Right?"
+msgstr ""
+
 #: book/forms.py:293
 msgid "Choose a customer, or type a name."
+msgstr ""
+
+#: book/forms.py:294
+#, python-format
+msgid ""
+"Goods brought back: %(typed)s is more than can still come back from the sale "
+"of %(day)s (%(limit)s). Right?"
 msgstr ""
 
 #: book/forms.py:316

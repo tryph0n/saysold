@@ -19,9 +19,10 @@ from .amounts import (
     show_worth,
     without_marks,
 )
-from .ledger import convert
+from .ledger import advance_for_refund, convert, line_of, most_to_bring_back
 from .models import Customer, Entry
 from .names import plain
+from .store import customer_of
 
 # Under LBP 100,000, about one dollar, a sum was meant in dollars: nobody sells clothes to a shop for less. Over
 # $100,000 it was meant in pounds. A question too many costs one tap, a missing one costs a debt.
@@ -223,10 +224,19 @@ class EntryForm(SecondLook, forms.ModelForm):
             data[name] = amount
         if not data["amount"] and "amount" not in self.errors:
             data["amount"] = self.missing_amount(data)
-        if self.instance.kind in ("sale", "old", "payment") and self.is_new(
-            "amount", data
-        ):
+        if self.instance.kind in (
+            Entry.Kind.SALE,
+            Entry.Kind.OLD,
+            Entry.Kind.PAYMENT,
+            Entry.Kind.RETURN,
+        ) and self.is_new("amount", data):
             self.question_the_amount(data)
+        if (
+            self.instance.kind in (Entry.Kind.RETURN, Entry.Kind.REFUND)
+            and data["amount"]
+            and (self.is_new("amount", data) or self.moved(data))
+        ):
+            self.question_the_value(data)
         return data
 
     def missing_amount(self, data):
@@ -236,6 +246,56 @@ class EntryForm(SecondLook, forms.ModelForm):
     def is_new(self, name, data):
         """Only a correction has something old: what was already in the book is not questioned again."""
         return True
+
+    def moved(self, data):
+        """Only a correction can give the line to another customer."""
+        return False
+
+    def customer_for(self, data):
+        """The customer that a return or a refund will have."""
+        return self.instance.customer
+
+    def account_for(self, data):
+        """The account that it is compared with: the one of that customer."""
+        return self.account
+
+    def question_the_value(self, data):
+        """More goods than were taken, or more money than the advance: a slip of a digit, or a wrong customer.
+
+        The words name the customer and the currency, or the day of the sale that is named: a "yes" holds for
+        these words only.
+        """
+        amount, currency = data["amount"], data.get("currency")
+        customer, account = self.customer_for(data), self.account_for(data)
+        own = self.instance.replaces
+        words = {
+            "typed": show_amount(amount, currency),
+            "name": f"\u2068{customer}\u2069",
+            "currency": currency,
+        }
+        if self.instance.kind == Entry.Kind.REFUND:
+            limit = advance_for_refund(account, currency, own)
+            question = _(
+                "Money given back: %(typed)s is more than the advance of %(name)s in %(currency)s (%(limit)s). Right?"
+            )
+        else:
+            sale = data.get("sale") or self.instance.sale
+            limit = most_to_bring_back(account, currency, sale, own)
+            if (
+                limit is None
+            ):  # a sale in the other currency, or a cancelled one: nothing to compare with
+                return
+            question = _(
+                "Goods brought back: %(typed)s is more than %(name)s took in %(currency)s (%(limit)s). Right?"
+            )
+            if sale:
+                words["day"] = show_day(line_of(account, sale).record.day)
+                question = _(
+                    "Goods brought back: %(typed)s is more than can still come back from the sale of %(day)s (%(limit)s). Right?"
+                )
+        if amount > limit:
+            words["limit"] = show_amount(max(limit, 0), currency)
+            self.ask(question % words)
 
     def tick(self, data, name, amount, currency):
         """Show this sum in the other currency: "Yes, save" saves what the screen shows."""
@@ -531,8 +591,9 @@ class CorrectionForm(DetailsForm):
     class Meta(DetailsForm.Meta):
         fields = [*DetailsForm.Meta.fields, "customer"]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, accounts, **kwargs):
         super().__init__(*args, **kwargs)
+        self.accounts = accounts
         self.was = self.initial | {
             "amount": self.instance.amount,
             "paid": self.instance.paid,
@@ -555,6 +616,18 @@ class CorrectionForm(DetailsForm):
             data.get(field) != self.was[field]
             for field in (name, self.sums.get(name, name))
         )
+
+    def moved(self, data):
+        customer = data.get("customer")
+        return bool(customer) and customer.pk != self.instance.customer_id
+
+    def customer_for(self, data):
+        """The customer that the line will have: a return follows its sale."""
+        return data.get("customer") or customer_of(self.instance)
+
+    def account_for(self, data):
+        customer = self.customer_for(data)
+        return self.accounts.get(customer.pk) if customer else None
 
     def clean(self):
         data, was = super().clean(), self.was

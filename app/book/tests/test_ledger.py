@@ -6,7 +6,7 @@ from uuid import UUID
 
 from django.test import SimpleTestCase
 
-from book.ledger import DEBTS, make_book
+from book.ledger import DEBTS, advance_for_refund, make_book, most_to_bring_back
 from book.models import Entry
 
 KARIM, OTHER_KARIM = UUID(int=1), UUID(int=2)
@@ -245,3 +245,69 @@ class LedgerTest(SimpleTestCase):
                 self.assertEqual(
                     (again.owes, again.advance), (account.owes, account.advance)
                 )
+
+    def account(self):
+        return make_book(self.book.entries)[0].get(KARIM)
+
+    def test_returns_are_limited_by_the_sale_they_name_less_the_other_returns(self):
+        sale = self.write(
+            "sale", 50000, paid=50000, day=1
+        )  # paid: goods may still come back
+        self.write("return", 10000, sale=sale.id, day=2)
+        self.write("return", 7000, day=2)  # names no sale: not counted here
+        self.write("return", 8950000, "LBP", rate=RATE, sale=sale.id, day=3)
+        self.write("return", 8950000, "LBP", sale=sale.id, day=3)
+        limit = most_to_bring_back(self.account(), "USD", sale.id)
+        self.assertEqual(limit, 50000 - 10000 - 10000)  # 8,950,000 at 89,500 is $100
+        own = self.write("return", 5000, sale=sale.id, day=4)
+        self.assertEqual(
+            most_to_bring_back(self.account(), "USD", sale.id, own.id), limit
+        )
+        self.assertEqual(
+            most_to_bring_back(self.account(), "USD", sale.id), limit - 5000
+        )
+
+    def test_a_return_is_not_compared_with_a_sale_that_is_in_another_currency_or_gone(
+        self,
+    ):
+        sale = self.write("sale", 50000, day=1)
+        self.assertIsNone(most_to_bring_back(self.account(), "LBP", sale.id))
+        self.cancel(sale)
+        self.assertIsNone(most_to_bring_back(self.account(), "USD", sale.id))
+
+    def test_a_return_with_no_sale_is_limited_by_all_that_the_customer_took_less_all_his_returns(
+        self,
+    ):
+        self.assertEqual(most_to_bring_back(None, "USD"), 0)
+        sale = self.write("sale", 30000, paid=30000, day=1)
+        self.write("old", 20000, day=1)
+        self.write("sale", 9000000, "LBP", day=1)  # the other currency: not counted yet
+        self.write(
+            "return", 10000, sale=sale.id, day=2
+        )  # a return that names a sale counts too
+        self.write("return", 8950000, "LBP", rate=RATE, day=3)  # $100
+        self.write("return", 8950000, "LBP", day=3)  # no rate: left out
+        self.assertEqual(
+            most_to_bring_back(self.account(), "USD"), 30000 + 20000 - 10000 - 10000
+        )
+
+    def test_money_given_back_is_limited_by_the_advance_and_a_corrected_refund_gets_its_own_back(
+        self,
+    ):
+        self.assertEqual(advance_for_refund(None, "USD"), 0)
+        self.write("payment", 10000, day=1)
+        refund = self.write("refund", 4000, day=2)
+        self.assertEqual(advance_for_refund(self.account(), "USD"), 6000)
+        self.assertEqual(advance_for_refund(self.account(), "USD", refund.id), 10000)
+        self.assertEqual(advance_for_refund(self.account(), "LBP", refund.id), 0)
+
+        # a refund in dollars that was paid from an advance in pounds, at the last rate
+        self.write("payment", 8950000, "LBP", customer=OTHER_KARIM, day=3, rate=RATE)
+        crossed = self.write("refund", 10000, customer=OTHER_KARIM, day=4)
+        other = make_book(self.book.entries)[0][OTHER_KARIM]
+        self.assertEqual(other.advance, {"USD": 0, "LBP": 0})
+        self.assertEqual(
+            advance_for_refund(other, "LBP", crossed.id), 8950000
+        )  # corrected back to pounds, it gets the pounds that it took
+        self.assertEqual(advance_for_refund(other, "USD", crossed.id), 0)
+        self.assertEqual(other.advance, {"USD": 0, "LBP": 0})  # the book is as it was

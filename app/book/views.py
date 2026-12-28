@@ -253,12 +253,12 @@ def correct(request, last):
     if not lines or was_changed(request, last):
         return done(request)
     line = lines[0]
-    _accounts, last_rate = load_book()
+    accounts, last_rate = load_book()
     entry = line.record.next_version(
         request.user, replaces=last, id=sent_id(request) or uuid4()
     )
     form = forms.CorrectionForm(
-        request.POST or None, instance=entry, last_rate=last_rate
+        request.POST or None, instance=entry, accounts=accounts, last_rate=last_rate
     )
     if form.is_valid():
         with (

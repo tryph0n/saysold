@@ -6,7 +6,7 @@ A rate is the number of LBP for 1 USD.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import cached_property
 from uuid import UUID
@@ -214,6 +214,86 @@ def settle(lines: list[Line]) -> dict[str, int]:
     return {
         c: sum(money.left for money in purse if money.currency == c) for c in CURRENCIES
     }
+
+
+def worth_of_return(line: Line, currency: str) -> int:
+    """What a return is worth in `currency`, at its own rate. Nothing when it has none: nobody knows."""
+    record = line.record
+    if record.currency == currency:
+        return record.amount
+    return (
+        convert(record.amount, record.currency, currency, record.rate)
+        if record.rate
+        else 0
+    )
+
+
+def most_to_bring_back(
+    account: Account | None,
+    currency: str,
+    sale: UUID | None = None,
+    own: UUID | None = None,
+) -> int | None:
+    """The most that a return in `currency` can be worth, or None when it is not compared.
+
+    With a sale named: the value of that sale less its other returns. It is not compared with a sale in the
+    other currency, or with one that is not in the account (a cancelled sale). With no sale named: all the sales
+    and old debts of the customer in `currency`, less all his other returns. What is left to pay does not count,
+    because goods that were already paid may come back. `own` is the last version of the line that is corrected,
+    which is not counted against itself.
+    """
+    lines = account.lines if account else []
+    others = [
+        line
+        for line in lines
+        if line.record.kind == Entry.Kind.RETURN
+        and line.last != own
+        and (not sale or line.record.sale == sale)
+    ]
+    if sale:
+        line = line_of(account, sale)
+        if not line or line.record.currency != currency:
+            return None
+        took = line.record.amount
+    else:
+        took = sum(
+            line.record.amount
+            for line in lines
+            if line.record.kind in (Entry.Kind.SALE, Entry.Kind.OLD)
+            and line.record.currency == currency
+        )
+    return took - sum(worth_of_return(line, currency) for line in others)
+
+
+def line_of(account: Account | None, root: UUID) -> Line | None:
+    """The line of an account that has this first version, or None when it does not count there."""
+    return (
+        next((line for line in account.lines if line.root == root), None)
+        if account
+        else None
+    )
+
+
+def without_line(account: Account, last: UUID | None) -> Account:
+    """The account as it stands when one line is not in it, for a line that is corrected.
+
+    `last` is the last version written about that line. The others are settled again on copies, because settle
+    writes on its lines and the account of the book must stay as it is. It is one account, not the whole book.
+
+    The other lines keep the rate that the book gave them. It is exact for a line with no rate of its own, as a
+    refund: a later line may have taken its rate from the one that is left out.
+    """
+    others = [replace(line) for line in account.lines if line.last != last]
+    return (
+        Account(others, settle(others)) if len(others) < len(account.lines) else account
+    )
+
+
+def advance_for_refund(
+    account: Account | None, currency: str, own: UUID | None = None
+) -> int:
+    """The advance that money given back can come from: the one without the refund that is corrected."""
+    return without_line(account, own).advance[currency] if account else 0
 
 
 def make_book(records: list[Entry]) -> tuple[dict[UUID, Account], int | None]:
