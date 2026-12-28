@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from unittest import SkipTest, mock
 from urllib.parse import quote, unquote
 
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.signals import request_finished, request_started
@@ -27,6 +27,9 @@ except ImportError:
 
 # A green run on a CI server must prove the offline queue: no skip there.
 ON_CI = bool(os.environ.get("CI"))
+
+
+User = get_user_model()
 
 
 @tag("browser")

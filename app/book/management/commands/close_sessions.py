@@ -1,4 +1,4 @@
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand, CommandError
 
@@ -10,7 +10,7 @@ class Command(BaseCommand):
         parser.add_argument("name")
 
     def handle(self, name, **options):
-        person = User.objects.filter(username__iexact=name).first()
+        person = get_user_model().objects.filter(username__iexact=name).first()
         if not person:
             raise CommandError(f"Nobody is called {name}.")
         own = [
