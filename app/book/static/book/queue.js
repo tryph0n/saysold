@@ -302,8 +302,6 @@ function refresh(page) {
     } else piece.classList.add("gone");
   }
   Object.assign($("main").dataset, $("main", page).dataset);
-  const rate = $("#rate"), lastRate = $("#rate", page);
-  if (rate && lastRate && rate.value === rate.defaultValue) rate.value = rate.defaultValue = lastRate.defaultValue;
   document.body.dataset.written = page.body.dataset.written;
   showAge(null);
   filter();

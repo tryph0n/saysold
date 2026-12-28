@@ -14,18 +14,9 @@ from .amounts import (
     read_phone,
     show_amount,
     show_day,
-    show_worth,
     without_marks,
 )
-from .ledger import (
-    CURRENCIES,
-    line_of,
-    most_to_bring_back,
-    needs_rate,
-    places_in_day,
-    return_needs_rate,
-    without_line,
-)
+from .ledger import CURRENCIES, line_of, most_to_bring_back, without_line
 from .models import Customer, Entry
 from .names import plain
 from .store import customer_of
@@ -45,39 +36,6 @@ def is_doubtful(amount, currency):
 def in_the_other(amount, currency):
     """The same digits, read in the other currency: 180 pounds, 180 dollars."""
     return (amount * 100, "USD") if currency == "LBP" else (amount // 100, "LBP")
-
-
-def goods_back(root, data, sale):
-    """A return as the rules of the ledger read it, before it is saved. Its day may be refused: then it is today."""
-    return Entry(
-        id=root,
-        kind=Entry.Kind.RETURN,
-        amount=data["amount"],
-        currency=data.get("currency"),
-        sale=sale,
-        day=data.get("day") or timezone.localdate(),
-    )
-
-
-def same_for_goods(account, day, roots, sale=None):
-    """The currencies in which no return of that day needs a rate: style.css then hides the field.
-
-    The page cannot know the sum, so take the largest return: it meets the most debts. The place in the day counts too:
-    at one place a return takes a debt, at another one a payment of that day has covered it, and the return is still
-    there for what a later line gives back. `roots` are the ids to try: the one of a corrected return, or one for each
-    place that a new return can have (see places_in_day).
-    """
-    return [
-        c
-        for c in CURRENCIES
-        if not any(
-            return_needs_rate(
-                account,
-                goods_back(root, {"amount": LARGEST, "currency": c, "day": day}, sale),
-            )
-            for root in roots
-        )
-    ]
 
 
 def tidy(name):
@@ -130,7 +88,7 @@ class SecondLook:
         """What "Yes, save" sends back: the earlier answers, then the questions of this page.
 
         A page that comes back with a new question keeps the earlier answers, else two questions take turns for
-        ever. An answer is the words of its question, so it covers that sum, rate or day and no other.
+        ever. An answer is the words of its question, so it covers that sum or day and no other.
         """
         return list(dict.fromkeys([*self.data.getlist("sure"), *self.questions]))
 
@@ -211,9 +169,9 @@ class EntryForm(SecondLook, forms.ModelForm):
         model = Entry
         fields = ["amount", "currency", "day"]
 
-    def __init__(self, *args, account=None, last_rate=None, **kwargs):
+    def __init__(self, *args, account=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.account, self.last_rate = account, last_rate
+        self.account = account
         for (
             name,
             currency,
@@ -312,20 +270,14 @@ class EntryForm(SecondLook, forms.ModelForm):
     def question_the_value(self, data, account):
         """More goods than were taken, or more money than the advance: a slip of a digit, or a wrong customer.
 
-        It comes last in clean(), because the rate decides what a return is worth. `account` is the one of that
-        customer, without this line. The words name the customer and the currency, or the day of the sale that is
-        named, and the rate that was used: a "yes" holds for these words only.
+        `account` is the one of that customer, without this line. The words name the customer and the currency, or the
+        day of the sale that is named: a "yes" holds for these words only.
         """
-        amount, currency, rate = data["amount"], data.get("currency"), data.get("rate")
+        amount, currency = data["amount"], data.get("currency")
         if (
             not amount
             or not currency  # refused: nobody knows what to compare with
-            or ("rate" in self.errors and not rate)  # refused: nor what it is worth
-            or not (
-                self.is_new("amount", data)
-                or self.is_new("rate", data)
-                or self.moved(data)
-            )
+            or not (self.is_new("amount", data) or self.moved(data))
         ):
             return
         words = {
@@ -340,18 +292,13 @@ class EntryForm(SecondLook, forms.ModelForm):
             )
         else:
             sale = data.get("sale") or self.instance.sale
-            most = most_to_bring_back(account, currency, sale, rate)
+            most = most_to_bring_back(account, currency, sale)
             if not most:
                 return
             limit = most[0]  # in `currency`: a sale in the other one is refused
             question = _(
                 "Goods brought back: %(typed)s is more than %(name)s took in %(currency)s (%(limit)s). Right?"
             )
-            if rate:
-                words["rate"] = plain_amount(rate, "LBP")
-                question = _(
-                    "Goods brought back: %(typed)s is more than %(name)s took in all (%(limit)s at %(rate)s). Right?"
-                )
             if sale:
                 words["day"] = show_day(line_of(account, sale).record.day)
                 question = _(
@@ -397,51 +344,12 @@ class EntryForm(SecondLook, forms.ModelForm):
             self.tick(data, "amount", *other)
 
 
-class RateMixin:
-    """The rate counts only when the money and the debt are not in the same currency."""
-
-    def check_rate(self, data, needed):
-        typed, data["rate"] = data.get("rate"), None
-        if not needed:
-            return
-        try:
-            rate = data["rate"] = read_amount(typed or "", "LBP")
-        except ValueError:
-            self.add_error("rate", _("How many LBP for $1 today? Type it like 89,500."))
-            return
-        if not self.is_new("rate", data):
-            return
-        amount, currency = data["amount"], data.get("currency")
-        if self.last_rate and abs(rate - self.last_rate) * 10 > self.last_rate:
-            self.ask(
-                _("$1 = %(rate)s? The last time it was %(last)s.")
-                % {
-                    "rate": show_amount(rate, "LBP"),
-                    "last": show_amount(self.last_rate, "LBP"),
-                },
-                "rate",
-            )
-        elif (
-            not self.last_rate and amount
-        ):  # nothing to compare it with: show what it makes of the sum
-            self.ask(
-                _("%(amount)s at %(rate)s is worth %(worth)s. Right?")
-                % {
-                    "amount": show_amount(amount, currency),
-                    "rate": plain_amount(rate, "LBP"),
-                    "worth": show_worth(amount, currency, rate),
-                },
-                "rate",
-            )
-
-
-class DetailsForm(RateMixin, EntryForm):
+class DetailsForm(EntryForm):
     """A sale, with what was paid at once and what was sold."""
 
     sums = {"amount": "currency", "paid": "currency", "pack_price": "currency"}
     paid = forms.CharField(required=False)
     pack_price = forms.CharField(required=False)
-    rate = forms.CharField(required=False)
 
     class Meta(EntryForm.Meta):
         fields = [
@@ -449,7 +357,6 @@ class DetailsForm(RateMixin, EntryForm):
             "currency",
             "day",
             "paid",
-            "rate",
             "model",
             "packs",
             "pack_price",
@@ -582,7 +489,6 @@ class SaleForm(NewCustomerMixin, DetailsForm):
             data["paid"] = data["amount"]
         else:
             self.question_the_paid(data)
-        self.check_rate(data, needed=False)  # an older page may send one
         return data
 
 
@@ -592,26 +498,8 @@ class OldDebtForm(NewCustomerMixin, EntryForm):
     )
 
 
-class PaymentForm(RateMixin, NewCustomerMixin, EntryForm):
+class PaymentForm(NewCustomerMixin, EntryForm):
     """The customer may be a new name: somebody who bought without network an hour ago, and pays a part now."""
-
-    rate = forms.CharField(required=False)
-
-    class Meta(EntryForm.Meta):
-        fields = ["amount", "currency", "day", "rate"]
-
-    def __init__(self, *args, accounts, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.accounts = accounts
-
-    def clean(self):
-        data = super().clean()
-        customer = data.get("customer")
-        account = self.accounts.get(customer.pk) if customer else None
-        self.check_rate(
-            data, needed=account and needs_rate(account, data.get("currency"))
-        )
-        return data
 
 
 class SaleSelect(forms.Select):
@@ -626,7 +514,7 @@ class SaleSelect(forms.Select):
         return option
 
 
-class ReturnForm(RateMixin, EntryForm):
+class ReturnForm(EntryForm):
     sale = forms.TypedChoiceField(
         coerce=UUID,
         required=False,
@@ -634,10 +522,9 @@ class ReturnForm(RateMixin, EntryForm):
         label=_("From which sale?"),
         widget=SaleSelect,
     )
-    rate = forms.CharField(required=False)
 
     class Meta(EntryForm.Meta):
-        fields = ["amount", "currency", "day", "sale", "rate"]
+        fields = ["amount", "currency", "day", "sale"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -653,23 +540,11 @@ class ReturnForm(RateMixin, EntryForm):
             line.root: line.record.currency for line in sales
         }
 
-    @cached_property
-    def same(self):
-        """The currencies in which this return needs no rate."""
-        data = self.cleaned_data if self.is_bound else {}
-        day = data.get("day") or timezone.localdate()
-        return same_for_goods(self.account, day, places_in_day(self.account, day))
-
     def named_sale(self, data):
         return line_of(self.account, data["sale"]) if data.get("sale") else None
 
     def clean(self):
         data = super().clean()
-        back = goods_back(self.instance.id, data, data.get("sale"))
-        self.check_rate(
-            data,
-            needed=data.get("currency") and return_needs_rate(self.account, back),
-        )
         self.question_the_value(data, self.account)
         return data
 
@@ -690,14 +565,13 @@ class CorrectionForm(DetailsForm):
         "sale": [
             "customer",
             "paid",
-            "rate",
             "model",
             "packs",
             "pack_price",
         ],
         "old": ["customer"],
-        "payment": ["customer", "rate"],
-        "return": ["customer", "rate"],
+        "payment": ["customer"],
+        "return": ["customer"],
     }
 
     class Meta(DetailsForm.Meta):
@@ -719,9 +593,6 @@ class CorrectionForm(DetailsForm):
             del self.fields[name]
         if self.instance.sale:
             del self.fields["customer"]  # a return follows its sale
-        elif self.instance.kind == "return":
-            # for style.css: the debts of another customer are not on the page, so the rate then shows
-            self.fields["customer"].widget.attrs["data-debts"] = ""
         self.sums = {
             name: currency
             for name, currency in self.sums.items()
@@ -750,36 +621,17 @@ class CorrectionForm(DetailsForm):
         return line_of(account, self.instance.sale) if account else None
 
     def account_for(self, data):
-        """The one of that customer, without this line: it does not count against itself."""
+        """The one of that customer, without this line: it does not count against itself. It is long to calculate."""
         return without_line(
             self.accounts, self.customer_for(data).pk, self.instance.replaces
         )
 
-    @property
-    def same(self):
-        """The currencies in which this line needs no rate: style.css then hides the field."""
-        if self.was["rate"]:
-            return []
-        if self.instance.kind != "return":
-            return [self.was["currency"]]
-        account = self.account_for(self.cleaned_data if self.is_bound else {})
-        return same_for_goods(account, self.was["day"], [self.root], self.instance.sale)
-
     def clean(self):
-        data, was = super().clean(), self.was
-        account = None  # only for the lines that are compared with it: it is long
-        if self.instance.kind in ("return", "refund"):
-            account = self.account_for(data)
+        data = super().clean()
         if self.instance.kind == "sale":
             self.question_the_correction(data)
-        if "rate" in self.fields:
-            needed = data.get("currency") != was["currency"]
-            if self.instance.kind == "return":
-                back = goods_back(self.root, data, self.instance.sale)
-                needed = data.get("currency") and return_needs_rate(account, back)
-            self.check_rate(data, needed=needed or was["rate"])
-        if account:
-            self.question_the_value(data, account)
+        elif self.instance.kind in ("return", "refund"):
+            self.question_the_value(data, self.account_for(data))
         return data
 
     def question_the_returns(self):

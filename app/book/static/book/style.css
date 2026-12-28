@@ -112,7 +112,7 @@ main > h2 { padding-block: 16px 6px; }
 .sum > label { grid-column: 1 / -1; font-weight: 600; }
 .sum { position: relative; }
 .age { position: absolute; font-size: min(.9375rem, 4.2vw); inset-block-start: 0; inset-inline-end: 0; max-inline-size: calc(100% - 5.5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px 134px; } /* the name stays in sight above, the rate and the button below */
+.sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px 72px; } /* the name stays in sight above, the button below */
 .rows .payment input { scroll-margin-block: 5px 0; } /* its focus ring. queue.js knows how high the name is, and where the button is */
 .sum fieldset { display: flex; border: 1px solid var(--ink); }
 .sum fieldset label { position: relative; display: grid; }
@@ -127,12 +127,6 @@ main > h2 { padding-block: 16px 6px; }
 .note { font-size: .9375rem; color: var(--soft); }
 .problem { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
 .problem:not(.question) { border-inline-start: 5px solid var(--alert); }
-
-/* The rate is asked only when the money and the debt are not in the same currency. The debts of another customer are
-   not on the page: ask. A return may be worth more than what is left on its sale, and the sum cannot be read here: the
-   rate shows when another debt may take the rest. The server drops it when no debt does. A question about it goes with it. */
-.same-USD:has([name="currency"][value="USD"]:checked):not(:has([data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question),
-.same-LBP:has([name="currency"][value="LBP"]:checked):not(:has([data-debts] option:checked:not([selected]))) :is(.rate, .rate + .question) { display: none; }
 
 /* The part paid now has the currency of the sale: say which one. */
 .paid { position: relative; }

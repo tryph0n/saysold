@@ -530,38 +530,35 @@ class OfflineTest(Phone):
             time=datetime.combine(written, datetime.min.time()).replace(hour=12)
         )
         self.cut_the_network()
-        for amount in ["895,000", "447,500"]:
+        for amount in ["895", "447"]:
             self.open("Karim")
             form = self.page.locator("details[open]")
             form.locator("fieldset label", has_text="LBP").tap()
-            form.get_by_label("$1 in LBP today").fill("89,500")
             self.pay(amount)
             expect(self.waiting.filter(has_text=amount)).to_have_count(1)
         self.page.clock.set_system_time(datetime.now())
         self.bring_the_network_back()
         self.page.evaluate("dispatchEvent(new Event('online'))")
-        expect(self.page.locator("#waiting .asked")).to_have_count(
-            2
-        )  # the first rate ever typed: two questions
+        expect(self.page.locator("#waiting .asked")).to_have_count(2)
         question = self.page.locator(
             "#waiting .asked",
-            has_text="LBP\u00a0895,000 at 89,500 is worth $10. Right?",
+            has_text="LBP\u00a0895 is worth almost nothing. Is it $895?",
         )
         # With two questions the bottom bar is full: they move up when "No network" goes away, and a tap can miss.
         expect(self.page.locator("#offline")).to_be_hidden()
         question.get_by_role("button", name="Correct it").tap()
-        expect(self.page.get_by_label("Sum")).to_have_value("895,000")
-        expect(self.page.locator("[name=currency][value=LBP]")).to_be_checked()
-        expect(self.page.get_by_label("$1 in LBP today")).to_have_value("89,500")
+        expect(self.page.get_by_label("Sum")).to_have_value("895")
+        expect(
+            self.page.locator("[name=currency][value=USD]")
+        ).to_be_checked()  # what the question proposes
         self.page.get_by_role("button", name="Yes, save").tap()
-        expect(self.said).to_contain_text("worth $10")
+        expect(self.said).to_contain_text("$895")
         expect(self.page.locator("#waiting .asked")).to_have_count(
             1
         )  # the other one still asks
         payment = Entry.objects.get(kind="payment")
         self.assertEqual(
-            (payment.amount, payment.currency, payment.rate, payment.day),
-            (895000, "LBP", 89500, written),
+            (payment.amount, payment.currency, payment.day), (89500, "USD", written)
         )
 
     def test_the_part_paid_now_shows_the_currency_of_the_sale_on_each_page(self):
@@ -844,9 +841,6 @@ class OfflineTest(Phone):
             expect(
                 self.page.locator(f"details[open] [name=currency][value={currency}]")
             ).to_be_checked()
-            expect(
-                self.page.get_by_label("$1 in LBP today")
-            ).to_be_hidden()  # no rate: the same currency
             self.close_customer()
 
     def test_a_return_takes_the_currency_of_its_sale_and_is_refused_in_another_one(
@@ -885,37 +879,6 @@ class OfflineTest(Phone):
         self.assertEqual(
             (back.amount, back.currency, back.sale), (4475000, "LBP", sale.id)
         )
-
-    def test_a_return_shows_the_rate_for_another_customer_or_a_debt_beyond_its_sale(
-        self,
-    ):
-        samir = Customer.objects.create(name="Samir", phone="9613000002")
-        sale = Entry.objects.create(
-            kind="sale",
-            customer=self.karim,
-            amount=20000,
-            paid=20000,
-            day="2026-01-01",
-        )
-        rate = self.page.get_by_label("$1 in LBP today")
-        back = Entry.objects.create(
-            kind="return", customer=self.karim, amount=5000, day="2026-01-02"
-        )
-        self.page.goto(f"{self.live_server_url}/line/{back.id}/")
-        expect(rate).to_be_hidden()
-        self.page.get_by_label("Customer").select_option(str(samir.pk))
-        expect(rate).to_be_visible()  # what Samir owes is not on this page
-
-        Entry.objects.create(
-            kind="old",
-            customer=self.karim,
-            amount=8950000,
-            currency="LBP",
-            day="2026-01-01",
-        )
-        self.page.goto(f"{self.live_server_url}/customer/{self.karim.pk}/return/")
-        self.page.get_by_label("From which sale?").select_option(str(sale.id))
-        expect(rate).to_be_visible()  # the sale is paid: the goods lower the debt
 
     # What the phone shows, compared with what the server knows.
 
@@ -1619,7 +1582,6 @@ class OfflineTest(Phone):
                     customer=samir,
                     amount=8950000,
                     currency="LBP",
-                    rate=89500,
                     day=timezone.localdate(),
                 )
                 self.page.evaluate(
@@ -2030,7 +1992,7 @@ class OfflineTest(Phone):
             )
         )
 
-    def test_a_payment_can_be_saved_with_the_keyboard_open_even_with_a_rate(self):
+    def test_a_payment_can_be_saved_with_the_keyboard_open(self):
         """The field in use is never under the name. In the largest text, "Save payment" may be cut."""
         self.karim.name = "Abou Mohammad El Khoury"
         self.karim.save()
@@ -2051,19 +2013,18 @@ class OfflineTest(Phone):
             self.summary("Abou").tap()
             form.get_by_label("Payment").tap()
             self.page.set_viewport_size({"width": 320, "height": 330})  # the keyboard
-            for label in ["Payment", "$1 in LBP today"]:
-                with self.subTest(size=size, field=label):
-                    field = form.get_by_label(label)
-                    field.tap()
-                    self.page.wait_for_timeout(100)
-                    header = form.locator("summary").first.evaluate(bottom)
-                    self.assertGreaterEqual(field.evaluate(top), header - 1)
-                    expect(field).to_be_in_viewport(ratio=1)
-                    expect(name).to_be_in_viewport()
-                    if button_in_sight:
-                        expect(
-                            form.get_by_role("button", name="Save payment")
-                        ).to_be_in_viewport(ratio=0.99)
+            with self.subTest(size=size):
+                field = form.get_by_label("Payment")
+                field.tap()
+                self.page.wait_for_timeout(100)
+                header = form.locator("summary").first.evaluate(bottom)
+                self.assertGreaterEqual(field.evaluate(top), header - 1)
+                expect(field).to_be_in_viewport(ratio=1)
+                expect(name).to_be_in_viewport()
+                if button_in_sight:
+                    expect(
+                        form.get_by_role("button", name="Save payment")
+                    ).to_be_in_viewport(ratio=0.99)
             form.evaluate("(it) => it.scrollTo(0, 999)")
             expect(field).not_to_be_in_viewport()
             expect(name).to_be_in_viewport()  # it stays above what scrolls
