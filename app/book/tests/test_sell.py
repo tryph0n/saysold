@@ -1,6 +1,7 @@
 """A sale and an old debt, in two steps: who, then how much."""
 
 import re
+from uuid import uuid4
 
 from book.models import Entry
 
@@ -69,6 +70,29 @@ class SellTest(Phone):
             (sale.customer, sale.packs, sale.paid, sale.model, sale.pack_price),
             (self.karim, 3, 20000, "shirts", 5000),
         )
+
+    def test_the_customer_of_the_address_is_chosen_without_network(self):
+        self.debt("Karim")
+        samir = self.debt("Samir").customer
+        self.open_a_new_copy()
+        self.cut_the_network()
+        for path, shown in [
+            (f"/sell/?customer={samir.pk}", ["Samir"]),
+            (f"/sell/?customer={uuid4()}", ["Samir", "Karim"]),
+        ]:
+            with self.subTest(shown=shown):
+                self.page.goto(self.live_server_url + path)
+                expect(self.page.locator("a.row:visible")).to_have_text(
+                    shown, use_inner_text=True
+                )
+        self.page.goto(f"{self.live_server_url}/sell/?customer={samir.pk}")
+        self.page.get_by_label("Total").fill("25")
+        self.page.get_by_role("button", name="On credit", exact=True).tap()
+        expect(self.waiting).to_contain_text("Samir")
+        self.bring_the_network_back()
+        expect(self.said).to_contain_text("$25, on credit")
+        sale = Entry.objects.get(kind="sale")
+        self.assertEqual((sale.customer, sale.amount), (samir, 2500))
 
     def tap(self, *names):
         for name in names:

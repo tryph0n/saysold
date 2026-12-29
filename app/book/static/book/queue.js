@@ -838,6 +838,10 @@ function start() {
 }
 if (theList() && entry()) restore();
 else if (theList() && "row" in sessionStorage) backToRow();
+// The copy of a sale has no customer: without network, the one of the address is chosen here. Not in the list: ask who.
+const asked = new URLSearchParams(location.search).get("customer");
+const theirs = asked && $(".sell:not([data-chosen])") && placeOf({ customer: asked });
+if (theirs) choose(theirs);
 start(); // at once: on a network that hangs, an iPhone tells "pageshow" only after the end of loading
 addEventListener("pageshow", (event) => event.persisted && ((going = null), doubt(), start())); // the page comes back as it was left
 addEventListener("online", exchange);
