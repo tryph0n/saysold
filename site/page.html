@@ -1,365 +1,204 @@
 {# One template for every language. English is the source; the other languages are in locale/<code>/LC_MESSAGES/page.po. #}
-{# Edit here, then run build.py. Never edit the files in docs/. #}
-{% set example = {"goods": 8000, "freight": 1200, "customs": 1400, "fees": 400, "pieces": 2000, "price": 6.5} %}
-{% set cost = (example.goods + example.freight + example.customs + example.fees) / example.pieces %}
-{% set supplier_piece = example.goods / example.pieces %}
-{# A sample of cloth with a zigzag cut. Three weaves, one for each promise. #}
-{% macro swatch(weave) %}
-{% set ns = namespace(points=[]) %}
-{% for i in range(12) %}{% set ns.points = ns.points + [(i * 10) ~ "," ~ 0, (i * 10 + 5) ~ "," ~ 5] %}{% endfor %}
-{% for i in range(12) %}{% set ns.points = ns.points + ["120," ~ (i * 10), "115," ~ (i * 10 + 5)] %}{% endfor %}
-{% for i in range(12) %}{% set ns.points = ns.points + [(120 - i * 10) ~ ",120", (115 - i * 10) ~ ",115"] %}{% endfor %}
-{% for i in range(12) %}{% set ns.points = ns.points + ["0," ~ (120 - i * 10), "5," ~ (115 - i * 10)] %}{% endfor %}
-<svg class="swatch {{ weave }}" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-  <defs>
-    {% if weave == "stripe" %}
-    <pattern id="stripe" width="15" height="15" patternUnits="userSpaceOnUse"><path class="a" d="M0 0h15v15H0z"/><path class="b" d="M4 0h3v15H4zM9 0h1v15H9z"/></pattern>
-    {% elif weave == "check" %}
-    <pattern id="check" width="20" height="20" patternUnits="userSpaceOnUse"><path class="b" d="M0 0h20v20H0z"/><path class="a half" d="M0 0h10v20H0z"/><path class="a half" d="M0 0h20v10H0z"/></pattern>
-    {% else %}
-    <pattern id="twill" width="24" height="12" patternUnits="userSpaceOnUse"><path class="a" d="M0 0h24v12H0z"/><path class="c" d="M0 0l12 12M-6 6l12 12M6-6l12 12M24 0L12 12M30 6L18 18M18-6L6 6"/></pattern>
-    {% endif %}
-  </defs>
-  <polygon points="{{ ns.points | join(" ") }}" fill="url(#{{ weave }})"/>
-</svg>
-{% endmacro %}
+{# Edit here, then run build.py. Never edit the files in docs/. The design rules are in DESIGN.md. #}
+{# build.py writes this page with its CSS inside. The files of static/ are copied to docs/ (see DESIGN.md). #}
+{# In an attribute, a translation goes through |forceescape: a quote in a .po file must not break the tag. #}
+{%- set ICONS = {
+  "plus": '<path d="M12 5v14M5 12h14"/>',
+  "cash": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
+  "find": '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/>',
+  "send": '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+  "pack": '<path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8 12 12.5 20.5 8M12 12.5V21"/>',
+  "erase": '<path d="M8 5h13v14H8l-6-7zM11 9.5l5 5M16 9.5l-5 5"/>',
+  "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/>',
+  "save": '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  "go": '<path d="m9 5 7 7-7 7"/>',
+} -%}
+{%- macro icon(name, turns=false) -%}<svg class="icon{% if turns %} turns{% endif %}" viewBox="0 0 24 24" aria-hidden="true">{{ ICONS[name]|safe }}</svg>{%- endmacro -%}
+{%- macro shot(screen, caption, title, id="") -%}
+<figure{% if id %} id="{{ id }}"{% endif %}>
+  <figcaption>{{ caption }}</figcaption>
+  <div class="phone"><iframe src="{{ up }}screens/{{ screen }}.html" title="{{ title }}" width="390" height="844" loading="lazy" inert></iframe></div>
+</figure>
+{%- endmacro -%}
 <!doctype html>
-<html lang="{{ language }}" dir="{{ page.dir }}" class="no-js">
+<html lang="{{ language }}" dir="{{ page.dir }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{# Translators: browser tab, two to four words. #}
-<title>{{ _("saysold: wholesale clothing notebook") }}</title>
-{% set description = _("A phone notebook for clothing wholesalers who import: who owes you, what one piece really costs, what does not sell. First version: debts and sales. This page also shows the plan.") %}
+{# Translators: browser tab and link preview, a few words. #}
+{% set title = _("SaySold: a sales notebook for clothing wholesalers")|forceescape %}
+{% set description = _("For clothing wholesalers: sales, payments and debts, on your phone, also without network.")|forceescape %}
+<title>{{ title }}</title>
 <meta name="description" content="{{ description }}">
-<meta property="og:title" content="{{ _("saysold: wholesale clothing notebook") }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ title }}">
 <meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ site_url }}{{ page.file | replace("index.html", "") }}">
 {# Other sites show this address: the file keeps its name. #}
 <meta property="og:image" content="{{ site_url }}preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 {# Translators: what the share image shows, for somebody who does not see it. The image itself is in English. #}
-<meta property="og:image:alt" content="{{ _("SaySold on a phone: the customers who owe you, how much, and since which month.") }}">
+<meta property="og:image:alt" content="{{ _("SaySold on a phone: the customers who owe you, how much, and since which month.")|forceescape }}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbfdf8' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23c31f3d' d='M4 0h7v32H4zM15 0h2v32h-2zM21 0h7v32h-7z'/%3E%3C/svg%3E">
-<meta name="color-scheme" content="light dark">
+<link rel="icon" href="{{ up }}icon.svg" type="image/svg+xml">
 {% if page.draft %}
 <meta name="robots" content="noindex">
 {% endif %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-{# The fonts must never hold the page back: without an answer from Google, it shows with the fonts of the phone. #}
-{% set fonts = "https://fonts.googleapis.com/css2?family=Beiruti:wght@500..800&family=Handjet:wght@500..700&family=Readex+Pro:wght@300..600&display=swap" %}
-<link rel="stylesheet" media="print" onload="this.media='all'" href="{{ fonts }}">
-<noscript><link rel="stylesheet" href="{{ fonts }}"></noscript>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#8fd0ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1730" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="{{ up }}screens/fonts/readex-pro-{{ "arabic" if language == "ar" else "latin" }}.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+{# The fonts are here, not in style.css: their address depends on the folder of the page. #}
+@font-face { font-family: "Readex Pro"; font-weight: 160 700; font-display: swap; src: url("{{ up }}screens/fonts/readex-pro-latin.woff2") format("woff2"); unicode-range: U+0020-007E, U+00A0-00FF, U+0152-0153, U+2013-2014, U+2018-201E, U+2026, U+2212; }
+@font-face { font-family: "Readex Pro"; font-weight: 160 700; font-display: swap; src: url("{{ up }}screens/fonts/readex-pro-arabic.woff2") format("woff2"); unicode-range: U+060C, U+061B, U+061F, U+0621-063A, U+0640-0656, U+0660-0671, U+06A1, U+06A4, U+06BA, U+FD3E-FD3F; }
 {% include "style.css" %}
 </style>
-<script>document.documentElement.className = "js";</script>
 </head>
 <body>
 <a class="skip" href="#main">{{ _("Skip to the page") }}</a>
-
-{# The page is one length of cloth. It hangs from the roll (header), its woven edge runs down the side,
-   and it is cut at the end (footer). The edge repeats the state of the project. #}
-<div class="cloth">
-<div class="edge" aria-hidden="true">
-{% for i in range(44) %}<span>{{ _("saysold, first version, debts and sales") }}<i></i></span>{% endfor %}
-
-</div>
-
-<header class="roll">
-  <span class="name" dir="ltr">saysold</span>
-  <nav aria-label="{{ _("Language of the page") }}">
+<header class="top wrap">
+  <span class="name">SaySold</span>
+  <nav class="pills" aria-label="{{ _("Language of the page")|forceescape }}">
     {% for code, other in pages.items() if code != language %}
-    <a href="{{ up }}{{ other.file }}" lang="{{ code }}" hreflang="{{ code }}">{{ other.name }}{% if other.draft %} <span lang="{{ language }}">{{ _("(draft)") }}</span>{% endif %}</a>
+    <a class="pill" href="{{ up }}{{ other.file }}" lang="{{ code }}" hreflang="{{ code }}">{{ other.name }}</a>
     {% endfor %}
   </nav>
 </header>
+{% if page.draft %}<p class="wrap draft">{{ _("Work in progress. Nobody has proofread this translation.") }} {{ _("The screens are in English.") }}</p>{% endif %}
 
-{% if page.draft %}
-<div class="draft">
-  <p>{{ _("Work in progress. Some texts are still in English, and nobody has proofread this translation.") }}</p>
-  <p lang="en" dir="ltr">Work in progress. Some texts are still in English, and nobody has proofread this translation.</p>
-</div>
-{% endif %}
 <main id="main">
-
-<section class="opening">
-  <div class="promise">
-    <h1>{{ _("Know who owes you, what to buy again, and what to clear.") }}</h1>
-    <p class="lead">{{ _("saysold is a tool for clothing wholesalers, made for iPhone and Android. You write a sale in a few taps.") }}</p>
-    <p class="state"><strong>{{ _("First version: debts and sales.") }}</strong> {{ _("The rest of this page is the plan.") }}</p>
-    <a class="teaser" href="#cost">
-      <span>{{ _("Example, one piece: you think you earn") }} <b>{{ (example.price - supplier_piece) | usd }}</b></span>
-      <span>{{ _("After freight, customs and port") }} <b>{{ (example.price - cost) | usd }}</b></span>
-    </a>
+<div class="hero wrap">
+  <div>
+    <h1>{{ _("Sell, get paid, and know who owes you.") }}</h1>
+    <p class="lead">{{ _("A notebook for clothing wholesalers, on iPhone and Android. It takes the place of the paper notebook.") }}</p>
   </div>
-
-  <div class="device">
-    {# Without JavaScript the phone shows the list and does not answer. app.js redraws it. #}
-    <div class="phone" id="phone" role="group" aria-label="{{ _("Example of the phone screen") }}">
-      <div class="screen">
-        <div class="bar"><h2>{{ pgettext("phone", "Owed to you") }}</h2><span>{{ pgettext("phone", "26 Dec") }}</span></div>
-        {% set pounds = pgettext("phone", "LBP {n}") | replace("{n}", "8,400,000") %}
-        <p class="sum"><b>{{ "$1,210" | ltr }}</b><b><bdi>{{ pounds }}</bdi></b></p>
-        <ul class="rows">
-          {% for name, date, amount in [
-            (pgettext("phone", "Hadi"), "14 Oct", "$510"),
-            (pgettext("phone", "Rana"), "2 Nov", "$280"),
-            (pgettext("phone", "Samir"), "20 Nov", pounds),
-            (pgettext("phone", "Karim"), "1 Dec", "$420"),
-          ] %}
-          <li class="row"><span class="who">{{ name }}<small>{{ pgettext("phone", "since {date}") | replace("{date}", date) }}</small></span><b><bdi>{{ amount }}</bdi></b></li>
-          {% endfor %}
-        </ul>
-      </div>
-    </div>
-    <p class="note">{{ _("Example. Names and figures are invented.") }}</p>
-  </div>
-
-  <div class="try">
-    <h2>{{ _("Try it in the phone") }}</h2>
-    <noscript><p class="note">{{ _("The phone needs JavaScript to answer.") }}</p></noscript>
-    <ul>
-      <li><button type="button" data-try="sale">{{ _("Write a sale on credit") }}
-        <small>{{ _("Customer, amount, one tap. The debt goes up.") }}</small></button></li>
-      <li><button type="button" data-try="payment">{{ _("Take a payment") }}
-        <small>{{ _("Tap the name, type the amount. The debt goes down.") }}</small></button></li>
-      <li><button type="button" data-try="reminder">{{ _("Send the account") }}
-        <small>{{ _("The message lists what is not paid. You send it yourself.") }}</small></button></li>
-    </ul>
-  </div>
-</section>
-
-<section class="helps">
-  <h2>{{ _("Where it will help in your day") }}</h2>
-  <div class="swatches">
-    <article>
-      {{ swatch("stripe") }}
-      <h3>{{ _("Get paid") }}</h3>
-      <p class="when">{{ _("In the morning, before the first customer.") }}</p>
-      <p>{{ _("You see who owes you, how much and since when. After each payment, your customer can receive his account on WhatsApp, in Arabic or in English: what he paid and what is left. You read it and send it yourself.") }}
-        {{ _("A customer can pay in parts, in dollars or in local money.") }}</p>
-    </article>
-    <article>
-      {{ swatch("check") }}
-      <h3>{{ _("Buy better") }}</h3>
-      <p class="when">{{ _("Before you order, or on a buying trip.") }}</p>
-      <p>{{ _("You see what one piece really cost you, the last price you paid, what sells and about how much is left. A Translate button opens an outside translator: Turkish, Mandarin or Cantonese.") }}
-        {{ _("What you owe each supplier stays in his own currency.") }}</p>
-    </article>
-    <article>
-      {{ swatch("twill") }}
-      <h3>{{ _("Clear what does not sell") }}</h3>
-      <p class="when">{{ _("When the shop is quiet.") }}</p>
-      <p>{{ _("You see the models that do not move, and which customers to offer them to. What each one already owes you is beside the name.") }}</p>
-    </article>
-  </div>
-  <p class="condition">{{ _("One condition: writing a sale must be faster than in your paper notebook. If it is slower, that screen will be redone.") }}
-    {{ _("What comes first: debts and sales. Then goods, port and true cost.") }}</p>
-</section>
-
-<section class="reverse cost" id="cost">
-  <div class="inner">
-  <h2>{{ _("What does one piece really cost you?") }}</h2>
-  <p class="lead">{{ _("The supplier's price, plus everything you paid to bring the goods in, divided by the number of pieces.") }}</p>
-  <div class="bench">
-    <form id="cost-form" novalidate>
-      <div class="field wide js-only">
-        <label for="currency">{{ _("You pay the supplier in") }}</label>
-        <select id="currency" autocomplete="off">
-          <option value="usd">{{ _("US dollars") }}</option>
-          <option value="cny">{{ _("Chinese yuan") }}</option>
-          <option value="try">{{ _("Turkish lira") }}</option>
-        </select>
-      </div>
-      {% for key, label in [
-        ("goods", _("Supplier's price, whole order")),
-        ("freight", _("Freight")),
-        ("customs", _("Customs")),
-        ("fees", _("Port and other fees")),
-        ("pieces", _("Number of pieces")),
-        ("price", _("Your selling price, one piece")),
+  <nav aria-label="{{ _('What it does')|forceescape }}">
+    <ul class="card can">
+      {% for href, name, label, note, turns in [
+        ("#sale", "plus", _("Write a sale"), _("Paid or on credit. Old debts too"), false),
+        ("#pay", "cash", _("Take a payment"), _("In dollars or in Lebanese pounds"), false),
+        ("#owes", "find", _("See who owes you"), _("The oldest debt first"), false),
+        ("#message", "send", _("Send the account on WhatsApp"), _("Arabic, 3arabi or English"), true),
+        ("#customer", "pack", _("Take goods back"), _("It comes off the debt"), false),
+        ("#written", "erase", _("Undo a mistake"), _("History is kept"), false),
+        ("#net", "clock", _("Write without network"), _("Sent as soon as the app is open with a network"), false),
+        ("#leave", "save", _("Download everything"), _("One Excel file"), false),
       ] %}
-      <div class="field">
-        <label for="{{ key }}">{{ label }}</label>
-        <span class="box">{% if key != "pieces" %}<i aria-hidden="true">$</i>{% endif %}<input id="{{ key }}" name="{{ key }}" type="text" dir="ltr" inputmode="{{ "numeric" if key == "pieces" else "decimal" }}" autocomplete="off" maxlength="13" value="{{ "%.2f" % example[key] if key == "price" else "{:,}".format(example[key]) }}" aria-describedby="{{ key }}-error"></span>
-        <p class="error" id="{{ key }}-error"></p>
-      </div>
-      {% if key == "goods" %}
-      <div class="field" id="rate-field" hidden>
-        <label for="rate" id="rate-label"></label>
-        <span class="box"><input id="rate" name="rate" type="text" dir="ltr" inputmode="decimal" autocomplete="off" maxlength="13" aria-describedby="rate-error"></span>
-        <p class="error" id="rate-error"></p>
-      </div>
-      {% endif %}
+      <li><a href="{{ href }}">{{ icon(name, turns) }}<span class="what"><b>{{ label }}</b><span class="note">{{ note }}</span></span>{{ icon("go", true) }}</a></li>
       {% endfor %}
-      <p class="note" id="cost-note">{{ _("Example figures. Type yours over them. They stay in this page and go nowhere.") }}</p>
-      <p class="js-only"><button type="button" id="cost-clear">{{ _("Empty the boxes") }}</button></p>
-      <noscript><p class="note">{{ _("The calculation needs JavaScript. The result shown is the example.") }}</p></noscript>
-    </form>
+    </ul>
+  </nav>
+</div>
 
-    <div class="tags" id="tags">
-      <svg class="string" viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" d="M24.5 69C26 30 40 4 50 4S74 30 75.5 69"/></svg>
-      <div class="tag plain">
-        <h3>{{ _("What you think you earn") }}</h3>
-        <p class="big" id="think">{{ (example.price - supplier_piece) | usd }}</p>
-        <p class="sum-line" id="think-sum">{{ ("%.2f − %.2f" % (example.price, supplier_piece)) | ltr }}</p>
-        <p>{{ _("Selling price less the supplier's price") }}</p>
-      </div>
-      <div class="tag real">
-        <h3>{{ _("What you really earn") }}</h3>
-        <p class="big" id="real">{{ (example.price - cost) | usd }}</p>
-        <p class="sum-line" id="real-sum">{{ ("%.2f − %.2f" % (example.price, cost)) | ltr }}</p>
-        <p>{{ _("Selling price less the true cost") }}</p>
-      </div>
-      <div class="answer">
-        <p>{{ _("True cost of one piece") }} <b id="true-cost">{{ cost | usd }}</b></p>
-        <p id="verdict" role="status">{{ _("You earn {real} on each piece, not {think}.") | replace("{real}", (example.price - cost) | usd) | replace("{think}", (example.price - supplier_piece) | usd) }}</p>
-        <p class="note">{{ _("Rent, wages and debts nobody pays are not counted. For customs, type the amount your customs broker gives you.") }}</p>
-      </div>
+<p class="wrap note invented">{{ _("Names and sums on the screens are invented.") }}</p>
+
+<div class="screens wrap">
+  <section class="group g4" id="sale" aria-labelledby="h-sale">
+    <h2 id="h-sale">{{ _("Write a sale") }}</h2>
+    <div class="shots" tabindex="0" role="group" aria-labelledby="h-sale">
+      {{ shot("sale-customer", _("Pick a name, or add one."), _("Phone: who is buying")|forceescape) }}
+      {{ shot("sale", _("Type the total, the packs and what is paid now."), _("Phone: a new sale")|forceescape) }}
+      {{ shot("question", _("It asks when a sum looks wrong."), _("Phone: dollars or Lebanese pounds")|forceescape) }}
+      {{ shot("saved-sale", _("Written. Send the account, or undo."), _("Phone: sale written")|forceescape, "written") }}
+    </div>
+  </section>
+
+  <section class="group g4" id="pay" aria-labelledby="h-pay">
+{# Translators: title of the screens where a payment is taken. #}
+    <h2 id="h-pay">{{ _("Get paid") }}</h2>
+    <div class="shots" tabindex="0" role="group" aria-labelledby="h-pay">
+      {{ shot("payment", _("Type what you receive."), _("Phone: a payment")|forceescape) }}
+      {{ shot("saved", _("The debt goes down."), _("Phone: payment written")|forceescape) }}
+      <figure class="message" id="message">
+        <figcaption>{{ _("What your customer receives. You send it yourself.") }}</figcaption>
+        <div class="bubble" lang="en" dir="ltr">
+          <p>Hello <bdi>Nadine Saida</bdi>,<br>Your account with Nour Textiles, 3/12</p>
+          <p>Received today: $340</p>
+          <p>Still to pay:<br>2/10: $140 (of $900)<br>14/11: $860<br>Total: $1,000</p>
+          <p>Thank you.</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="group g2" id="owes" aria-labelledby="h-owes">
+    <h2 id="h-owes">{{ _("See who owes you") }}</h2>
+    <div class="shots" tabindex="0" role="group" aria-labelledby="h-owes">
+      {{ shot("home", _("By month, the oldest first."), _("Phone: who owes you")|forceescape) }}
+      {{ shot("customer", _("Each sale, each payment, what is left."), _("Phone: one customer")|forceescape, "customer") }}
+    </div>
+  </section>
+
+  <section class="group g1" id="net" aria-labelledby="h-net">
+    <h2 id="h-net">{{ _("No network") }}</h2>
+    <div class="shots" tabindex="0" role="group" aria-labelledby="h-net">
+      {{ shot("offline", _("No network? This message shows. Keep writing: it is sent as soon as the app is open with a network."), _("Phone: no network")|forceescape) }}
+    </div>
+  </section>
+
+  <section class="group g1" id="old" aria-labelledby="h-old">
+    <h2 id="h-old">{{ _("Your old notebook") }}</h2>
+    <div class="shots" tabindex="0" role="group" aria-labelledby="h-old">
+      {{ shot("first-day", _("Copy old debts, then write the first sale."), _("Phone: the first day")|forceescape) }}
+    </div>
+  </section>
+</div>
+
+<section class="part wrap" id="trust" aria-labelledby="h-trust">
+  <h2 id="h-trust">{{ _("Good to know") }}</h2>
+  <div class="answers">
+    <div class="card">
+      <h3>{{ _("What does it cost?") }}</h3>
+      <p>{{ _("The price is not decided. The person who installs it pays for a small server: about 7 euros a month, at prices of 25 December 2026.") }}</p>
+    </div>
+    <div class="card">
+      <h3>{{ _("Who sees your figures?") }}</h3>
+      <p>{{ _("No other business: each one has its own notebook. The person who installs SaySold for you looks after the server and has access to it.") }}</p>
+    </div>
+    <div class="card">
+      <h3>{{ _("No network? Keep writing.") }}</h3>
+      <p>{{ _("Sales, payments and new customers still work, and you can read your lists. Everything is sent as soon as the app is open with a network.") }}</p>
+    </div>
+    <div class="card" id="leave">
+      <h3>{{ _("Can you leave?") }}</h3>
+      <p>{{ _("Yes. One button gives you everything in one Excel file.") }}</p>
     </div>
   </div>
-  </div>
 </section>
 
-<section class="port">
-  <div class="text">
-    <h2>{{ _("Goods waiting at the port: one line") }}</h2>
-    <p>{{ _("Later: while the goods wait, you will write one status, two dates and a short note. When they arrive, you will add what you paid for freight, customs and the port. Bought locally? You will choose \"received\": no port, no dates.") }}</p>
-    <p>{{ _("No container tracking, no customs forms, no fees worked out for you. Your forwarder and your customs broker know these better than an app.") }}</p>
+<section class="part wrap" id="later" aria-labelledby="h-later">
+  <div class="when">
+{# Translators: the word on a calendar leaf, over the list of planned features. One short word. #}
+    <span class="leaf large" aria-hidden="true"><b>{{ _("Later") }}</b></span>
+    <h2 id="h-later">{{ _("Features to come") }}</h2>
   </div>
-  <div class="slip">
-    <h3>{{ _("You fill in") }}</h3>
-    <p class="typed">{{ _("Istanbul, at the port 20 Dec, free until 29 Dec") }}</p>
-    <h3>{{ _("You see, on 26 December") }}</h3>
-    <ul>
-      <li><b>{{ _("Istanbul") }}</b> <span>{{ _("At the port for 6 days. Free until 29 Dec.") }}</span></li>
-      <li class="soon"><b>{{ _("Izmir") }}</b> <span>{{ _("At the port for 8 days. Free until 27 Dec.") }} <strong>{{ _("1 day left") }}</strong></span></li>
-      <li class="late"><b>{{ _("Guangzhou") }}</b> <span>{{ _("At the port for 12 days. Free until 24 Dec.") }} <strong>{{ _("Date passed") }}</strong> <em>{{ _("Note: held by customs, one paper is missing.") }}</em></span></li>
-    </ul>
-    <p class="note">{{ _("Example. The free date is the one your forwarder gives you. A line stands out when 2 days or fewer are left.") }}</p>
-  </div>
+  <ul class="card plan">
+    <li><h3>{{ _("Buy better") }}</h3><p>{{ _("The last price you paid, what sells, and about how much is left.") }}</p></li>
+    <li><h3>{{ _("Goods waiting at the port") }}</h3><p>{{ _("One line for each shipment, with the date the free days end.") }}</p></li>
+    <li><h3>{{ _("Models that do not sell") }}</h3><p>{{ _("Which ones do not move, and who to offer them to.") }}</p></li>
+{# Translators: title of a planned feature: share photos from the phone. #}
+    <li><h3>{{ _("Photos") }}</h3><p>{{ _("Photo and text ready. You choose where to post them.") }}</p></li>
+  </ul>
+
 </section>
 
-<section class="reverse fit">
-  <h2>{{ _("Is it for you?") }}</h2>
-  <table>
-    <thead><tr><th scope="col">{{ _("For you if") }}</th><th scope="col">{{ _("Not for you if") }}</th></tr></thead>
-    <tbody>
-      <tr><td>{{ _("You buy clothes abroad or locally and sell them by the pack") }}</td><td>{{ _("You sell by the piece and need a till") }}</td></tr>
-      <tr><td>{{ _("Some customers pay you later") }}</td><td>{{ _("You need invoices or accounting") }}</td></tr>
-      <tr><td>{{ _("You order without being sure what is left, or what you paid last time") }}</td><td>{{ _("An app you keep up to date already tells you") }}</td></tr>
-      <tr><td>{{ _("An estimate of what is left is enough") }}</td><td>{{ _("You count stock size by size") }}</td></tr>
-      <tr><td>{{ _("Your notebook is on paper or in WhatsApp") }}</td><td>{{ _("You want your figures to stay on your phone only") }}</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section class="exists">
-  <div class="text">
-    <h2>{{ _("What you can use today") }}</h2>
-    <p>{{ _("On the pages we read, no tool was at once simple, in Arabic, with debts, packs and true cost. That is the only reason to build saysold.") }}</p>
-    <p class="note">{{ _("We read these pages on 26 December 2026. We did not try the apps.") }}</p>
-  </div>
-  <ul class="apps">
-    <li class="closest">
-      <h3><a href="https://play.google.com/store/apps/details?id=com.mnf.daftar">Daftar, MnFCode</a></h3>
-      <p>{{ _("The closest free app we saw, on Android. Arabic and English, customers and suppliers, works without network, WhatsApp reminder. It already writes an entry from a sentence you say or type.") }}</p>
-      <p>{{ _("Its free version covers 100 customers on one device, according to a copy of its page from November 2026.") }}</p>
-      <p><strong>{{ _("If you only need to know who owes you, try this one first.") }}</strong></p>
-    </li>
-    <li>
-      <h3><a href="https://play.google.com/store/apps/details?id=com.tajjer">Tajjer</a></h3>
-      <p>{{ _("Arabic, debts, stock and profit, works without network, on Android. We saw no shipments, customs or packs.") }}</p>
-    </li>
-    <li>
-      <h3><a href="https://www.daftra.com/blog/new-updates/daftra-ai-mcp/">Daftra</a></h3>
-      <p>{{ _("Arabic, sales on credit, sizes and colours, import costs shared over the products, and a link to an AI assistant. You pay after a trial. Take it if you want a full business program.") }}</p>
-    </li>
-    <li>
-      <h3><a href="https://stockplus.app/tarifs">StockPlus</a></h3>
-      <p>{{ _("Stock and customer debts, in French and English. We saw no Arabic. The free plan stops at 25 products.") }}</p>
-    </li>
+<section class="part wrap" id="for" aria-labelledby="h-for">
+  <h2 id="h-for">{{ _("For you if") }}</h2>
+  <ul class="card rows">
+    <li>{{ _("You sell clothes by the pack") }}</li>
+    <li>{{ _("Some customers pay you later") }}</li>
+    <li>{{ _("Your notebook is on paper or in WhatsApp") }}</li>
   </ul>
 </section>
-
-<section class="figures">
-  <h2>{{ _("Your figures: who sees them") }}</h2>
-  <dl>
-    <div><dt>{{ _("What does it cost?") }}</dt>
-      <dd>{{ _("The price is not decided. The person who installs it pays for a small server: about 7 euros a month, at prices of 25 December 2026.") }}</dd></div>
-    <div><dt>{{ _("Who keeps them?") }}</dt>
-      <dd>{{ _("The person who installs saysold on a server for you. That person can technically read everything: names, debts, prices. It must be someone you trust.") }}
-        {{ _("Each business has its own separate notebook. No business sees another one.") }}</dd></div>
-    <div><dt>{{ _("And without network?") }}</dt>
-      <dd>{{ _("You can still type a sale, a payment or a new customer, and read your lists as they were at the last connection. What you type waits in the phone. It leaves when you open saysold with a network. If the phone is lost before that, it is lost too.") }}</dd></div>
-    <div><dt>{{ _("Can you leave?") }}</dt>
-      <dd>{{ _("Yes. One button gives you everything in one Excel file.") }}</dd></div>
-    <div><dt>{{ _("And by voice?") }}</dt>
-      <dd>{{ _("Maybe, much later: you say the sale, and you still record it with one tap. What you say would then go through an outside AI service.") }}</dd></div>
-  </dl>
-</section>
-
-<section class="makers">
-  <div class="text">
-    <h2>{{ _("Photos and social networks") }}</h2>
-    <p>{{ _("Later: a Share button in the phone, with the photo and the text ready. You choose WhatsApp, Facebook or Instagram. A customer's social account is kept on his card. saysold will not post for you and will not list your followers.") }}</p>
-    <p>{{ _("To plan posts and answer comments on Facebook and Instagram, use Meta's own tool. Meta presents it as free.") }}
-      <a href="https://www.facebook.com/business/tools/meta-business-suite">Meta Business Suite</a></p>
-  </div>
-  <div class="label">
-    <h2>{{ _("For developers") }}</h2>
-    <ul>
-      <li>{{ _("Open source, MIT licence.") }}</li>
-      <li>{{ _("Django, one code base, made for the phone first.") }}</li>
-      <li>{{ _("Translations with gettext: one model, one file per language. They translate the screens, never the names you type.") }}
-        {{ _("English first. Arabic comes next, then Turkish and Chinese.") }}</li>
-      <li>{{ _("Code of the tool and of this page:") }}
-        <a class="address" dir="ltr" href="https://github.com/tryph0n/saysold">github.com/tryph0n/<wbr>saysold</a></li>
-    </ul>
-  </div>
-</section>
-
 </main>
-</div>
 
-<footer>
-  <p>{{ _("Published by") }} <a href="https://github.com/tryph0n" dir="ltr">tryph0n</a></p>
-  <p>{{ _("Hosted by") }} <bdi dir="ltr">GitHub, Inc.</bdi></p>
-  <p>{{ _("This page has no cookie and no visitor count. GitHub, which hosts it, logs visitors' internet addresses. Google, which sends the fonts, receives them too.") }}</p>
+<footer class="wrap foot">
+  <p><a href="https://github.com/tryph0n/saysold">{{ _("Code on GitHub") }}</a></p>
+  <p>{{ _("Published by") }} <a href="https://github.com/tryph0n" dir="ltr">tryph0n</a>. {{ _("Hosted by") }} GitHub, Inc.</p>
+  <p>{{ _("This page has no cookie and no visitor count. GitHub, which hosts it, logs visitors' internet addresses.") }}</p>
 </footer>
 
-<script>
-// Every word the script can show. It comes from the .po files: correct it there, not here.
-const PAGE = {{ {
-  "fill": _("Fill in the supplier's price, the pieces and your selling price."),
-  "correct": _("Correct the marked box first."),
-  "gain": _("You earn {real} on each piece, not {think}."),
-  "same": _("Both figures are the same, to the cent."),
-  "loss": _("At this price you lose {loss} on each piece."),
-  "zero": _("At this price you earn nothing on the piece."),
-  "not_number": _("Type a number, for example 1200."),
-  "below_zero": _("The number cannot be below zero."),
-  "whole": _("Type a whole number, 1 or more."),
-  "counted_zero": _("Empty, so counted as zero: {fields}."),
-  "comma": _(", "),
-  "rate_cny": _("1 US dollar = how many yuan?"),
-  "rate_try": _("1 US dollar = how many Turkish lira?"),
-  "rate_missing": _("Type the rate you paid."),
-  "rate_zero": _("The rate must be above zero."),
-  "converted": _("Supplier's price in dollars: {amount}. The other boxes stay in dollars."),
-  "yours": _("Your figures stay in this page and go nowhere."),
-  "again": _("Show the example again"),
-  "clear": _("Empty the boxes"),
-  "example": _("Example figures. Type yours over them. They stay in this page and go nowhere."),
-}|tojson(indent=2) }};
-
-// The words of the phone.
-const PHONE = {% include "phone_strings.html" %};
-
-{% include "app.js" %}
-</script>
 </body>
 </html>
