@@ -30,10 +30,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {# Translators: browser tab, two to four words. #}
 <title>{{ _("saysold: wholesale clothing notebook") }}</title>
-{% set description = _("A free phone notebook for clothing wholesalers who import: who owes you, what one piece really costs, what does not sell. First version: debts and sales. This page also shows the plan.") %}
+{% set description = _("A phone notebook for clothing wholesalers who import: who owes you, what one piece really costs, what does not sell. First version: debts and sales. This page also shows the plan.") %}
 <meta name="description" content="{{ description }}">
 <meta property="og:title" content="{{ _("saysold: wholesale clothing notebook") }}">
 <meta property="og:description" content="{{ description }}">
+{# Other sites show this address: the file keeps its name. #}
+<meta property="og:image" content="{{ site_url }}preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+{# Translators: what the share image shows, for somebody who does not see it. The image itself is in English. #}
+<meta property="og:image:alt" content="{{ _("SaySold on a phone: the customers who owe you, how much, and since which month.") }}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbfdf8' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23c31f3d' d='M4 0h7v32H4zM15 0h2v32h-2zM21 0h7v32h-7z'/%3E%3C/svg%3E">
 <meta name="color-scheme" content="light dark">
 {% if page.draft %}
@@ -81,7 +88,7 @@
 <section class="opening">
   <div class="promise">
     <h1>{{ _("Know who owes you, what to buy again, and what to clear.") }}</h1>
-    <p class="lead">{{ _("saysold is a free tool for clothing wholesalers, made for iPhone and Android. You write a sale in a few taps.") }}</p>
+    <p class="lead">{{ _("saysold is a tool for clothing wholesalers, made for iPhone and Android. You write a sale in a few taps.") }}</p>
     <p class="state"><strong>{{ _("First version: debts and sales.") }}</strong> {{ _("The rest of this page is the plan.") }}</p>
     <a class="teaser" href="#cost">
       <span>{{ _("Example, one piece: you think you earn") }} <b>{{ (example.price - supplier_piece) | usd }}</b></span>
@@ -220,7 +227,7 @@
 <section class="port">
   <div class="text">
     <h2>{{ _("Goods waiting at the port: one line") }}</h2>
-    <p>{{ _("While the goods wait: one status, two dates and a short note. When they arrive, you add what you paid for freight, customs and the port. Bought locally? Choose \"received\": no port, no dates.") }}</p>
+    <p>{{ _("Later: while the goods wait, you will write one status, two dates and a short note. When they arrive, you will add what you paid for freight, customs and the port. Bought locally? You will choose \"received\": no port, no dates.") }}</p>
     <p>{{ _("No container tracking, no customs forms, no fees worked out for you. Your forwarder and your customs broker know these better than an app.") }}</p>
   </div>
   <div class="slip">
@@ -253,7 +260,7 @@
 <section class="exists">
   <div class="text">
     <h2>{{ _("What you can use today") }}</h2>
-    <p>{{ _("On the pages we read, no tool was at once in Arabic, free with no limit, with debts, packs and true cost. That is the only reason to build saysold.") }}</p>
+    <p>{{ _("On the pages we read, no tool was at once simple, in Arabic, with debts, packs and true cost. That is the only reason to build saysold.") }}</p>
     <p class="note">{{ _("We read these pages on 26 December 2026. We did not try the apps.") }}</p>
   </div>
   <ul class="apps">
@@ -282,12 +289,12 @@
   <h2>{{ _("Your figures: who sees them") }}</h2>
   <dl>
     <div><dt>{{ _("What does it cost?") }}</dt>
-      <dd>{{ _("Nothing for you. The person who installs it pays for a small server: about 7 euros a month, at prices of 25 December 2026.") }}</dd></div>
+      <dd>{{ _("The price is not decided. The person who installs it pays for a small server: about 7 euros a month, at prices of 25 December 2026.") }}</dd></div>
     <div><dt>{{ _("Who keeps them?") }}</dt>
       <dd>{{ _("The person who installs saysold on a server for you. That person can technically read everything: names, debts, prices. It must be someone you trust.") }}
         {{ _("Each business has its own separate notebook. No business sees another one.") }}</dd></div>
     <div><dt>{{ _("And without network?") }}</dt>
-      <dd>{{ _("Photos and shipments stop. You can still type a sale, a payment or a new customer, and read your lists as they were at the last connection. What you type waits in the phone. It leaves when you open saysold with a network. If the phone is lost before that, it is lost too.") }}</dd></div>
+      <dd>{{ _("You can still type a sale, a payment or a new customer, and read your lists as they were at the last connection. What you type waits in the phone. It leaves when you open saysold with a network. If the phone is lost before that, it is lost too.") }}</dd></div>
     <div><dt>{{ _("Can you leave?") }}</dt>
       <dd>{{ _("Yes. One button gives you everything in one Excel file.") }}</dd></div>
     <div><dt>{{ _("And by voice?") }}</dt>
@@ -309,7 +316,7 @@
       <li>{{ _("Django, one code base, made for the phone first.") }}</li>
       <li>{{ _("Translations with gettext: one model, one file per language. They translate the screens, never the names you type.") }}
         {{ _("English first. Arabic comes next, then Turkish and Chinese.") }}</li>
-      <li>{{ _("Code of the tool, of this page, and the guide to install it:") }}
+      <li>{{ _("Code of the tool and of this page:") }}
         <a class="address" dir="ltr" href="https://github.com/tryph0n/saysold">github.com/tryph0n/<wbr>saysold</a></li>
     </ul>
   </div>
