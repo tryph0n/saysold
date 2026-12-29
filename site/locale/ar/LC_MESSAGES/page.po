@@ -34,7 +34,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: saysold public page 1\n"
 "Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
-"POT-Creation-Date: 2026-12-29 19:13+0100\n"
+"POT-Creation-Date: 2026-12-29 19:44+0100\n"
 "PO-Revision-Date: 2026-12-26 09:22+0000\n"
 "Last-Translator: Machine translation, no fluent reader yet\n"
 "Language: ar\n"
@@ -54,11 +54,11 @@ msgstr "saysold: دفتر لتجار الملابس بالجملة"
 #: page.html:33
 #, fuzzy
 msgid ""
-"A free phone notebook for clothing wholesalers who import: who owes you, what one piece really "
-"costs, what does not sell. First version: debts and sales. This page also shows the plan."
+"A phone notebook for clothing wholesalers who import: who owes you, what one piece really costs, "
+"what does not sell. First version: debts and sales. This page also shows the plan."
 msgstr ""
-"دفتر مجاني على الهاتف لتجار الملابس بالجملة الذين يستوردون: من عليه دين لك، وكم تكلّف القطعة "
-"فعلًا، وما الذي لا يُباع. الأداة لم تُصنع بعد: هذه الصفحة تعرض الخطة."
+"دفتر على الهاتف لتجار الملابس بالجملة الذين يستوردون: من عليه دين لك، وكم تكلّف القطعة فعلًا، وما"
+" الذي لا يُباع. الأداة لم تُصنع بعد: هذه الصفحة تعرض الخطة."
 
 #. what the share image shows, for somebody who does not see it. The image itself is in English.
 #: page.html:42
@@ -91,8 +91,8 @@ msgstr "اعرف من عليه دين لك، وماذا تشتري من جديد
 
 #: page.html:91
 msgid ""
-"saysold is a free tool for clothing wholesalers, made for iPhone and Android. You write a sale in"
-" a few taps."
+"saysold is a tool for clothing wholesalers, made for iPhone and Android. You write a sale in a "
+"few taps."
 msgstr ""
 
 #: page.html:92
@@ -372,11 +372,12 @@ msgstr "بضاعة تنتظر في المرفأ: سطر واحد"
 #: page.html:230
 #, fuzzy
 msgid ""
-"While the goods wait: one status, two dates and a short note. When they arrive, you add what you "
-"paid for freight, customs and the port. Bought locally? Choose \"received\": no port, no dates."
+"Later: while the goods wait, you will write one status, two dates and a short note. When they "
+"arrive, you will add what you paid for freight, customs and the port. Bought locally? You will "
+"choose \"received\": no port, no dates."
 msgstr ""
-"عندما تنتظر البضاعة: حالة واحدة، وتاريخان، وملاحظة قصيرة. عندما تصل، تضيف ما دفعته للشحن والجمارك"
-" والمرفأ. اشتريت محليًا؟ اختر «مستلمة»: لا مرفأ ولا تواريخ."
+"لاحقًا: عندما تنتظر البضاعة: حالة واحدة، وتاريخان، وملاحظة قصيرة. عندما تصل، تضيف ما دفعته للشحن "
+"والجمارك والمرفأ. اشتريت محليًا؟ اختر «مستلمة»: لا مرفأ ولا تواريخ."
 
 #: page.html:231
 msgid ""
@@ -504,11 +505,11 @@ msgstr "ما يمكنك استعماله اليوم"
 
 #: page.html:263
 msgid ""
-"On the pages we read, no tool was at once in Arabic, free with no limit, with debts, packs and "
-"true cost. That is the only reason to build saysold."
+"On the pages we read, no tool was at once simple, in Arabic, with debts, packs and true cost. "
+"That is the only reason to build saysold."
 msgstr ""
-"في الصفحات التي قرأناها، لم نجد أداة تجمع كل هذا: اللغة العربية، والمجانية بلا حد، والديون، "
-"والرزم، والكلفة الحقيقية. هذا هو السبب الوحيد لصنع saysold."
+"في الصفحات التي قرأناها، لم نجد أداة تجمع كل هذا: البساطة، واللغة العربية، والديون، والرزم، "
+"والكلفة الحقيقية. هذا هو السبب الوحيد لصنع saysold."
 
 #: page.html:264
 msgid "We read these pages on 26 December 2026. We did not try the apps."
@@ -570,11 +571,11 @@ msgstr "كم يكلّف؟"
 #: page.html:292
 #, fuzzy
 msgid ""
-"Nothing for you. The person who installs it pays for a small server: about 7 euros a month, at "
-"prices of 25 December 2026."
+"The price is not decided. The person who installs it pays for a small server: about 7 euros a "
+"month, at prices of 25 December 2026."
 msgstr ""
-"لا شيء عليك. الشخص الذي يركّبه يدفع أجرة سيرفر صغير: نحو 7 يورو في الشهر، بأسعار 25 كانون الأول "
-"2026."
+"السعر لم يُحدَّد بعد. الشخص الذي يركّبه يدفع أجرة سيرفر صغير: نحو 7 يورو في الشهر، بأسعار 25 "
+"كانون الأول 2026."
 
 #: page.html:293
 msgid "Who keeps them?"
@@ -599,9 +600,9 @@ msgstr "وبلا إنترنت؟"
 
 #: page.html:297
 msgid ""
-"Photos and shipments stop. You can still type a sale, a payment or a new customer, and read your "
-"lists as they were at the last connection. What you type waits in the phone. It leaves when you "
-"open saysold with a network. If the phone is lost before that, it is lost too."
+"You can still type a sale, a payment or a new customer, and read your lists as they were at the "
+"last connection. What you type waits in the phone. It leaves when you open saysold with a "
+"network. If the phone is lost before that, it is lost too."
 msgstr ""
 
 #: page.html:298
@@ -672,7 +673,7 @@ msgid "English first. Arabic comes next, then Turkish and Chinese."
 msgstr ""
 
 #: page.html:319
-msgid "Code of the tool, of this page, and the guide to install it:"
+msgid "Code of the tool and of this page:"
 msgstr ""
 
 #: page.html:329

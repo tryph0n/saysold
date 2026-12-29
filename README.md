@@ -1,6 +1,6 @@
 # saysold
 
-A free notebook on the phone for clothing wholesalers: who owes you, since when, and what you sold.
+A notebook on the phone for clothing wholesalers: who owes you, since when, and what you sold.
 
 **First version: debts and sales, in English. Not used in a real business yet.** What it should become is on the public page, https://tryph0n.github.io/saysold/, with the plan.
 
