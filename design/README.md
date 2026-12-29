@@ -78,7 +78,7 @@ Seven sizes:
 
 | Name | At the usual text size | For |
 | --- | --- | --- |
-| `--size-hero` | 52 px | the one sum of a page |
+| `--size-hero` | 52 px | the one sum of a page, also while it is typed |
 | `--size-total` | 38 px | the totals |
 | `--size-sum-1` | 31 px | the sums that come first |
 | `--size-title` | 26 px | the title of a page |
@@ -119,6 +119,18 @@ Two pieces have sizes of their own, and nothing else has:
 - The time of the sums is always beside "Owed to you", with the day when it is not today.
 - When nothing is written yet, a large leaf shows today, and one sentence says what to do first. When nobody owes anything, the title says it.
 
+## How a payment is written
+
+- A tap on a customer opens the payment over the whole list, the bottom bar too. What was refused, what waits for the others and "No network" are one "Back" away: nothing comes between the sum and the button that saves it.
+- From the top: "Back" and the name, what is owed and since when, the time of these sums, what waits for this customer, then a card with "Send on WhatsApp", which is folded, and "Sales and payments". At the bottom, near the thumb: the sum and "Save payment".
+- The time of the sums is always there, with and without network.
+- What waits is on yellow, under the sums. Once it is sent, its place stays until the customer is closed.
+- A new name has no sums, no statement and no page. Who owes nothing has "Owes nothing", and "Paid in advance" when there is an advance.
+- The card of the sum is the field: it has the edge of a field, and the thick edge while somebody types. A tap on an empty part of it, or on the currency before the sum, goes to the sum. It holds "Payment", the two currencies, the sum after its currency, and the sentence on other notes when the currency is not the one of the debt.
+- A sum that is typed becomes smaller when it is long, and stays whole. It has no commas while it is typed. The height of its line does not change. The currency and the sum go from left to right in Arabic too.
+- With the keyboard open and little room, the name goes on one line, beside what is owed. The sum of the debt is there only when it fits whole.
+- Nothing changes place because a field takes or loses the focus: the first tap on a currency or on "Save payment" would miss.
+
 ## The menu
 
 What is used once a month is behind one pill, "Menu", at the top. It is a `<details>`: it opens without the script. Its card lies over the page and moves nothing. A dark veil covers the rest of the page, and a tap on it closes the menu and touches nothing under it.
@@ -132,7 +144,7 @@ What is used once a month is behind one pill, "Menu", at the top. It is a `<deta
 
 ## Buttons, fields and messages
 
-- One main button on a page, at the bottom, at the end side. A second one stands beside it, at the start side. With large text, one is above the other.
+- One main button on a page, at the bottom, at the end side. In a payment it has the whole width. A second one stands beside it, at the start side. With large text, one is above the other.
 - A button says what it does: "Save payment", never "OK".
 - What is touched is at least 44 px high.
 - An icon always has words, except the arrow of a row, and the erase key, which has a name for screen readers.
