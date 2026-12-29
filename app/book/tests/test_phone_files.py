@@ -21,7 +21,7 @@ with mock.patch.dict(
 ):
     ON_A_SERVER = runpy.run_path(config.settings.__file__)
 
-STYLE, SCRIPT = "book/style.css", "book/queue.js"
+STYLE, SCRIPT, KEYPAD = "book/style.css", "book/queue.js", "book/keypad.js"
 FONTS = ["book/fonts/readex-pro-latin.woff2", "book/fonts/readex-pro-arabic.woff2"]
 
 
@@ -171,7 +171,7 @@ class HashedNamesTest(PhoneWithFiles):
         )
 
     def test_a_file_is_written_once_and_never_asked_for_again(self):
-        names = [static(STYLE), static(SCRIPT)]
+        names = [static(STYLE), static(SCRIPT), static(KEYPAD)]
         self.assertNotIn("/static/book/style.css", names)
         self.assertEqual(
             self.page.locator("[rel=stylesheet]").get_attribute("href"), names[0]
@@ -191,7 +191,7 @@ class HashedNamesTest(PhoneWithFiles):
         self.assertEqual(
             [path for path in self.asked if "/static/" in path], [unknown + "?"]
         )
-        self.assertEqual([self.marked(name) for name in names], [True, True])
+        self.assertEqual([self.marked(name) for name in names], [True] * 3)
         self.assertFalse(self.in_the_phone(unknown, ""))  # an error is not kept
 
     def test_an_update_brings_the_new_style_and_leaves_the_other_files(self):
@@ -308,7 +308,8 @@ class HashedNamesTest(PhoneWithFiles):
                 self.open("/")
                 expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
                 self.expect_style("dotted")
-                self.assertEqual(self.kept([STYLE, SCRIPT, *FONTS]), [STYLE, SCRIPT])
+                files = [STYLE, SCRIPT, KEYPAD]
+                self.assertEqual(self.kept([*files, *FONTS]), files)
                 self.bring_the_network_back()
 
     def test_a_page_is_not_kept_without_its_style(self):

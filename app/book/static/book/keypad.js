@@ -1,0 +1,154 @@
+// The keypad under the sum of a payment (keypad.html). It is one more way to type in the field: what comes from a keyboard,
+// a paste or the menu of the phone stays as it came, and Django alone says which sums it accepts.
+// It needs nothing from queue.js but `withCommas`, and tells it nothing but the "input" event of the field.
+
+const keypad = document.querySelector(".payment .keypad");
+const form = keypad?.closest("form");
+const status = keypad?.querySelector("[role=status]");
+const told = keypad?.querySelector(".told"); // why a key typed nothing, in the place of the label until the next key
+
+// ---------- Is there room for it?
+
+// It is there only when the whole name, the sum, every key and the button are in sight together. Else the phone opens its own
+// keyboard. Nobody is ever without both: inputmode="none" comes and goes with the keys.
+function lay() {
+  const account = form.closest("[name=account][open]"); // the page of a customer has no keypad
+  if (!account) return hush();
+  const name = account.querySelector("summary"), owing = account.querySelector(".owing");
+  watch(account, name);
+  const shown = !keypad.hidden, cut = account.classList.contains("tight");
+  keypad.hidden = false;
+  // With what is owed under the name, else with both on one line if the name is not cut, else what is owed scrolls away.
+  const words = name.querySelector("bdi");
+  const fits = [[false, owing?.offsetHeight ?? 0], [true, 0], [false, 0]].some(([tight, more]) => {
+    account.classList.toggle("tight", tight);
+    return name.offsetHeight + more + form.offsetHeight <= account.clientHeight && words.scrollWidth <= words.clientWidth;
+  });
+  if (fits) account.style.setProperty("--under", `${form.offsetHeight}px`);
+  else {
+    account.style.removeProperty("--under");
+    account.classList.toggle("tight", cut && !shown);
+    keypad.hidden = true;
+  }
+  if (fits !== shown) for (const field of form.querySelectorAll("[inputmode]")) change(field, fits);
+}
+
+function change(field, ours) {
+  field.dataset.keyboard ??= field.inputMode; // the one of the phone. queue.js reads it too
+  field.inputMode = ours ? "none" : field.dataset.keyboard;
+  if (field !== document.activeElement) return;
+  field.blur(); // a phone chooses its keyboard when the field takes the focus
+  field.focus({ preventScroll: true });
+}
+
+// Again when the screen, the name, the sentence under the sum or the size of the text changes, and when somebody is opened.
+const sizes = new ResizeObserver(lay);
+let watched = [];
+function watch(...boxes) {
+  if (boxes.every((box, n) => box === watched[n])) return;
+  watched.forEach((box) => sizes.unobserve(box));
+  watched = boxes;
+  watched.forEach((box) => sizes.observe(box));
+}
+if (keypad) sizes.observe(form);
+
+// ---------- A key
+
+// Digits, their commas at the thousands if any, and what follows a point. Any other text only gets the character of the key.
+const plainSum = /^(\d*|[1-9]\d{0,2}(,\d{3})+)(\.[\d.]*)?$/;
+
+function press(character) {
+  let field = document.activeElement;
+  if (!field.matches("[inputmode]") || field.form !== form) { // no cursor in sight: at the end
+    field = form.elements.amount;
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(field.value.length, field.value.length);
+  }
+  const { value, selectionEnd: end } = field, grouped = plainSum.test(value);
+  let { selectionStart: start } = field;
+  // Erase takes the selection, or what is before the cursor. Not a comma alone: it would come back at once.
+  const nothing = () => (grouped ? /^,*$/.test(value.slice(start, end)) : start === end);
+  if (!character) while (start > 0 && nothing()) start -= 1;
+  const text = value.slice(0, start) + character + value.slice(end);
+  // Commas that stand at the thousands are no decimal mark: "1,234" takes one more digit, "12,50" does not.
+  const commas = /^[1-9]\d{0,2}(,\d{3})+(?!\d)/.test(value);
+  const refused = thousands(text, commas) > thousands(value, commas);
+  if (!refused) write(field, text, start + character.length, grouped);
+  say(field);
+  if (refused) status.textContent = told.textContent;
+  field.labels[0].append(told);
+  told.hidden = !refused;
+}
+
+// How many marks have three digits after them, in any digits that Django reads. The "." of the keypad means cents, and Django reads
+// three digits after a mark as thousands: "12.500" is twelve thousand five hundred. So no key makes one more of them. Those of a
+// paste stay, and "Erase" goes through them.
+function thousands(text, commas) {
+  return text.replace(commas ? /,|\p{Cf}/gu : /\p{Cf}/gu, "").match(/[.,\u060c\u066b]\p{Nd}{3}/gu)?.length ?? 0;
+}
+
+let ours; // the sum that has commas of the keypad
+function write(field, text, cursor, grouped) {
+  const [, whole, rest = ""] = (grouped && text.replaceAll(",", "").match(/^(\d*)(\.[\d.]*)?$/)) || [];
+  if (whole !== undefined) {
+    let digits = text.slice(0, cursor).replaceAll(",", "").length; // before the cursor: they stay before it
+    text = (whole.startsWith("0") ? whole : withCommas(whole)) + rest;
+    for (cursor = 0; digits; cursor += 1) if (text[cursor] !== ",") digits -= 1;
+  }
+  const changed = text !== field.value;
+  ours = whole && text;
+  field.setRangeText(text, 0, field.value.length);
+  field.setSelectionRange(cursor, cursor);
+  if (changed) field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+// A keyboard that goes on after the keys (the phone was turned) finds commas that nobody typed. They follow the digits: "1,234"
+// that loses its last one would be "1,23", which Django reads as 1.23.
+if (keypad) form.addEventListener("input", ({ target, data }) => {
+  told.hidden = true;
+  if (!target.matches("[inputmode]") || target.value === ours) return;
+  const goesOn = ours?.includes(",") && target.value.includes(",") && /^[\d.]*$/.test(data ?? "");
+  ours = null;
+  if (goesOn) write(target, target.value, target.selectionStart, true);
+});
+
+// The focus stays in the field, so a screen reader hears nothing of a key: it hears the sum, once the typing pauses.
+let pause;
+function say(field) {
+  clearTimeout(pause);
+  pause = setTimeout(() => {
+    status.textContent = `${field.closest("label").querySelector(".unit").innerText} ${field.value || 0}`;
+  }, 1000);
+}
+function hush() {
+  clearTimeout(pause);
+  status.textContent = "";
+  told.hidden = true;
+}
+
+// A key types when the finger leaves the screen. Not at "click": two thumbs that overlap give none, and a digit would be lost.
+// They type in the order in which they came down. A finger may roll a little over the edge of the key. One that goes away, or
+// two that zoom, type nothing.
+const pressed = new Map(); // by finger
+const typedAt = new WeakMap(); // by key
+keypad?.addEventListener("pointerdown", ({ target, button, pointerId, clientX: x, clientY: y }) => {
+  if (!button && target.closest(".key")) pressed.set(pointerId, { key: target.closest(".key"), x, y });
+});
+addEventListener("pointercancel", ({ pointerId }) => pressed.delete(pointerId));
+addEventListener("pointerup", ({ pointerId, clientX, clientY, timeStamp }) => {
+  if (!pressed.has(pointerId)) return;
+  for (const [finger, { key, x, y }] of pressed) {
+    pressed.delete(finger);
+    const last = finger === pointerId;
+    if (last && Math.hypot(clientX - x, clientY - y) > 24 && !key.contains(document.elementFromPoint(clientX, clientY))) return;
+    typedAt.set(key, timeStamp);
+    press(key.value);
+    if (last) return;
+  }
+});
+// The click that follows has typed already. One that comes alone is of a screen reader.
+keypad?.addEventListener("click", ({ target, detail, timeStamp }) => {
+  const key = target.closest(".key");
+  if (key && !(detail && timeStamp - typedAt.get(key) < 1000)) press(key.value);
+});
+keypad?.addEventListener("mousedown", (event) => event.preventDefault()); // the focus stays where it is, between two keys too

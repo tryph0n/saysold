@@ -1,0 +1,12 @@
+{% load i18n %}{# The keys under the sum of a form, for keypad.js: hidden until it finds room for them. No key saves, and none is a stop of Tab. #}
+<div class="keypad" dir="ltr" hidden>
+  {% for digit in "123456789" %}<button type="button" class="key" tabindex="-1" value="{{ digit }}">{{ digit }}</button>
+  {% endfor %}
+  {# One of the two: the currency that is ticked (style.css). Pounds have no cents here. #}
+  <button type="button" class="key usd" tabindex="-1" value="." aria-label="{% translate "Decimal point" %}">.</button>
+  <button type="button" class="key lbp" tabindex="-1" value="000">000</button>
+  <button type="button" class="key" tabindex="-1" value="0">0</button>
+  <button type="button" class="key erase" tabindex="-1" aria-label="{% translate "Erase" %}"><svg class="icon" aria-hidden="true"><use href="#erase"/></svg></button>
+  <p class="unseen" role="status"></p>
+  <span class="told" aria-hidden="true" hidden>{% translate "Cents have two digits." %}</span>
+</div>

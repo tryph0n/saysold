@@ -214,7 +214,7 @@ msgid "Old debt"
 msgstr ""
 
 #: book/models.py:32 book/templates/book/payment.html:5
-#: book/templates/book/payment.html:8
+#: book/templates/book/payment.html:9
 msgid "Payment"
 msgstr ""
 
@@ -356,75 +356,75 @@ msgstr ""
 msgid "Sales and payments"
 msgstr ""
 
-#: book/templates/book/base.html:23
+#: book/templates/book/base.html:24
 #, python-format
 msgid "Not sent yet: %(entry)s"
 msgstr ""
 
-#: book/templates/book/base.html:23 book/templates/book/owed.html:51
+#: book/templates/book/base.html:24 book/templates/book/owed.html:51
 msgid "Not sent yet"
 msgstr ""
 
-#: book/templates/book/base.html:24
+#: book/templates/book/base.html:25
 msgid "No network. This was not saved: the book has not changed."
 msgstr ""
 
-#: book/templates/book/base.html:25
+#: book/templates/book/base.html:26
 msgid ""
 "No answer. We do not know if this was done. Tap again when the network is "
 "back: it counts once."
 msgstr ""
 
-#: book/templates/book/base.html:28 book/templates/book/owed.html:46
+#: book/templates/book/base.html:29 book/templates/book/owed.html:46
 #: book/templates/book/sum.html:5
 #, python-format
 msgid "Sums from %(time)s"
 msgstr ""
 
-#: book/templates/book/base.html:29
+#: book/templates/book/base.html:30
 #, python-format
 msgid "No network. Sums from %(time)s"
 msgstr ""
 
-#: book/templates/book/base.html:33
+#: book/templates/book/base.html:34
 #, python-format
 msgid "Not sent yet: %(number)s"
 msgstr ""
 
-#: book/templates/book/base.html:35
+#: book/templates/book/base.html:36
 msgid "No answer yet. It will try again."
 msgstr ""
 
-#: book/templates/book/base.html:35
+#: book/templates/book/base.html:36
 msgid "Not sent yet. It will try again."
 msgstr ""
 
-#: book/templates/book/base.html:35
+#: book/templates/book/base.html:36
 msgid "Removed"
 msgstr ""
 
-#: book/templates/book/base.html:36
+#: book/templates/book/base.html:37
 msgid "Correct it"
 msgstr ""
 
-#: book/templates/book/base.html:37
+#: book/templates/book/base.html:38
 #, python-format
 msgid "Remove this? It will not be written: %(entry)s"
 msgstr ""
 
-#: book/templates/book/base.html:37
+#: book/templates/book/base.html:38
 msgid "Remove"
 msgstr ""
 
-#: book/templates/book/base.html:43
+#: book/templates/book/base.html:44
 msgid "No network. Nothing was undone: it is still cancelled."
 msgstr ""
 
-#: book/templates/book/base.html:43 book/templates/book/entry.html:28
+#: book/templates/book/base.html:44 book/templates/book/entry.html:28
 msgid "No network. Nothing was undone: it is still in the book."
 msgstr ""
 
-#: book/templates/book/base.html:43
+#: book/templates/book/base.html:44
 msgid "Undo"
 msgstr ""
 
@@ -542,6 +542,18 @@ msgstr ""
 
 #: book/templates/book/goods.html:3
 msgid "Price of a pack"
+msgstr ""
+
+#: book/templates/book/keypad.html:6
+msgid "Decimal point"
+msgstr ""
+
+#: book/templates/book/keypad.html:9
+msgid "Erase"
+msgstr ""
+
+#: book/templates/book/keypad.html:11
+msgid "Cents have two digits."
 msgstr ""
 
 #: book/templates/book/login.html:7
@@ -701,7 +713,7 @@ msgstr ""
 msgid "New sale"
 msgstr ""
 
-#: book/templates/book/payment.html:8
+#: book/templates/book/payment.html:9
 msgid "Save payment"
 msgstr ""
 

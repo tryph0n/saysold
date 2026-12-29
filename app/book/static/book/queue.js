@@ -94,11 +94,14 @@ function typed(form, button) {
   const fields = [...form.elements].filter((field) => "typed" in field.dataset && field !== button && field.value);
   const currency = fields.find((field) => field.type === "radio" && field.checked)?.dataset.typed;
   const words = fields.filter((field) => field.type !== "radio").map((field) => {
-    const word = field.inputMode === "decimal" ? sumOf(field.value.trim(), currency) : field.dataset.typed || field.value;
+    const word = (field.dataset.keyboard ?? field.inputMode) === "decimal" ? // keypad.js puts the keyboard of the phone away
+      sumOf(field.value.trim(), currency) : field.dataset.typed || field.value;
     return [field.dataset.word, word].filter(Boolean).join(" ");
   });
   return [form.dataset.typed, ...words, button.dataset.typed || button.textContent.trim()].filter(Boolean);
 }
+
+const withCommas = (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ","); // keypad.js too
 
 // The sum that read_amount in amounts.py will read, in the form of show_amount. A form that is refused, or that only Django
 // reads (Arabic digits, for example), stays as typed: "1.500" is fifteen hundred, and must say so before it leaves. Zero and
@@ -106,7 +109,7 @@ function typed(form, button) {
 function sumOf(text, currency) {
   const [, whole, mark, point, cents = ""] = text.match(/^([1-9]\d{0,2}([., ])\d{3}(?:\2\d{3})*|\d+)(?:([.,])(\d\d?))?$/) ?? [];
   const unclear = !whole || (mark && mark === point) || (currency === "LBP" && Number(cents));
-  const number = unclear ? text : whole.replace(/[., ]|^0+(?=\d)/g, "").replace(/\B(?=(\d{3})+$)/g, ",")
+  const number = unclear ? text : withCommas(whole.replace(/[., ]|^0+(?=\d)/g, ""))
     + (Number(cents) ? `.${cents.padEnd(2, "0")}` : "");
   return (currency === "LBP" ? "LBP\u00a0" : "$") + number;
 }
@@ -676,15 +679,23 @@ addEventListener("keydown", (event) => {
 // What opens stands under the finger, and the list too when it is back. So the second of two quick taps at one place does
 // nothing, but in a field, where it only starts to type. A tap elsewhere, or after something was typed, always counts.
 let toggled; // the tap that has just opened or closed a customer
+let stopped; // a second tap has begun on a key
+const isSecond = ({ clientX: x, clientY: y, timeStamp: at }) => // half a second, and a finger
+  toggled && at - toggled.at < 500 && Math.hypot(x - toggled.x, y - toggled.y) < 48;
 addEventListener("click", (event) => {
-  const { clientX: x, clientY: y, timeStamp: at, target } = event;
-  const second = toggled && at - toggled.at < 500 && Math.hypot(x - toggled.x, y - toggled.y) < 48; // half a second, and a finger
+  const { clientX: x, clientY: y, timeStamp: at, target } = event, second = stopped || isSecond(event);
+  stopped = false;
   toggled = (second || target.closest(".rows [name=account] > summary")) && { x, y, at };
   if (!second || target.matches("[inputmode]")) return;
   event.preventDefault();
   event.stopImmediatePropagation();
 }, true);
-for (const type of ["input", "keydown"]) addEventListener(type, () => (toggled = null));
+// A key of the keypad does not wait for the click. When the finger comes down in time and leaves late, its click does nothing too.
+addEventListener("pointerdown", (event) => {
+  stopped = isSecond(event) && event.target.closest(".keypad");
+  if (stopped) event.stopImmediatePropagation();
+}, true);
+for (const type of ["input", "keydown"]) addEventListener(type, () => (toggled = stopped = null));
 
 addEventListener("click", (event) => {
   const account = event.target.closest("[data-currency] > summary")?.parentElement;
@@ -744,7 +755,7 @@ visualViewport?.addEventListener("resize", () => {
   if (document.activeElement.matches("input, select")) document.activeElement.blur(); // and not a row that has just got the focus
   $(".rows .tight")?.classList.remove("tight");
 });
-addEventListener("pointerup", ({ target }) => target.closest("a, button, summary, label, input, select") || document.activeElement.blur());
+addEventListener("pointerup", ({ target }) => target.closest("a, button, summary, label, input, select, .keypad") || document.activeElement.blur());
 
 // ---------- When to work
 

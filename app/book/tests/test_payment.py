@@ -114,6 +114,7 @@ class PaymentTest(Phone):
         expect(waits).to_be_visible()
         expect(waits).to_have_text("Not sent yet: Payment, $50; Payment, $20")
         expect(self.opened.locator(".owing")).to_contain_text("$510")
+        expect(self.opened.locator(".keypad")).to_be_visible()  # once drawn
         places = """() => [...document.querySelectorAll('.share, [open] nav > a, .payment input, .payment button')]
             .map((it) => it.getBoundingClientRect().top)"""
         before = self.page.evaluate(places)
@@ -182,6 +183,8 @@ class PaymentTest(Phone):
         page.goto(self.live_server_url)
         page.locator("[data-name=Karim] > summary").click()
         page.get_by_role("link", name="Sales and payments").click()
+        expect(page.locator(".keypad")).to_be_hidden()
+        expect(page.get_by_label("Payment")).to_have_attribute("inputmode", "decimal")
         page.get_by_label("Payment").fill("110")
         page.get_by_role("button", name="Save payment").click()
         expect(page.locator("#said")).to_contain_text("Payment written")

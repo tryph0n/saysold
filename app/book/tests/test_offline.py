@@ -2102,7 +2102,7 @@ class OfflineTest(Phone):
         )
 
     def test_a_payment_can_be_saved_with_the_keyboard_open(self):
-        """The field in use is never under the name. In the largest text, "Save payment" may be cut."""
+        """Where the keypad has no room. The field in use is never under the name. In the largest text, "Save payment" may be cut."""
         self.karim.name = "Abou Mohammad El Khoury"
         self.karim.save()
         for amount, currency in [(5000, "USD"), (98765432100, "LBP")]:
@@ -2113,7 +2113,7 @@ class OfflineTest(Phone):
         top = "(it) => it.getBoundingClientRect().top"
         bottom = "(it) => it.getBoundingClientRect().bottom"
         for size, button_in_sight in [("100%", 1), ("200%", 0)]:
-            self.page.set_viewport_size({"width": 320, "height": 568})
+            self.page.set_viewport_size({"width": 320, "height": 440})
             self.page.goto(self.live_server_url)
             self.page.evaluate(f"document.documentElement.style.fontSize = '{size}'")
             self.assertTrue(
@@ -2121,6 +2121,7 @@ class OfflineTest(Phone):
             )
             self.summary("Abou").tap()
             form.get_by_label("Payment").tap()
+            expect(form.locator(".keypad")).to_be_hidden()
             self.page.set_viewport_size({"width": 320, "height": 330})  # the keyboard
             with self.subTest(size=size):
                 field = form.get_by_label("Payment")

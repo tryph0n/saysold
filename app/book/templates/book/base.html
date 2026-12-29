@@ -15,6 +15,7 @@
 <link rel="preload" as="font" type="font/woff2" href="{% static 'book/fonts/readex-pro-arabic.woff2' %}" crossorigin>
 <link rel="stylesheet" href="{% static 'book/style.css' %}">
 <script src="{% static 'book/queue.js' %}" defer></script>
+<script src="{% static 'book/keypad.js' %}" type="module"></script>
 </head>
 {# queue.js reads these: who is signed in, when the server wrote this page, and which entry it has dealt with. #}
 <body {% if user.is_authenticated %}data-signed-in{% endif %} data-written="{{ now|date:'c' }}" {% if done %}data-done="{{ done }}"{% endif %}>

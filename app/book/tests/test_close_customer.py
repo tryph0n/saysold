@@ -281,12 +281,14 @@ class CloseCustomerTest(Phone):
         self.expect_one_back_to_leave()
 
     def test_the_row_keeps_the_focus_when_the_keyboard_of_the_phone_goes_with_him(self):
+        # No room for the keypad: the phone opens its keyboard.
+        self.page.set_viewport_size({"width": 667, "height": 375})
         self.summary("Samir").tap()
         self.sum.tap()
-        self.page.set_viewport_size({"width": 375, "height": 380})
-        self.until("least === 380")  # the page has seen the keyboard
+        self.page.set_viewport_size({"width": 667, "height": 200})
+        self.until("least === 200")  # the page has seen the keyboard
         self.back()
         self.expect_the_list()
-        self.page.set_viewport_size({"width": 375, "height": 667})
-        self.until("least === 667")
+        self.page.set_viewport_size({"width": 667, "height": 375})
+        self.until("least === 375")
         self.assertEqual(self.focused(), "Samir")

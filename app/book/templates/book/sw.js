@@ -1,7 +1,7 @@
 {% load static %}// The service worker: it shows the main pages at once, with or without network. queue.js renews the copies.
 // This file is a Django template: when a static file changes, its name changes here, and the phone updates.
 const OFFLINE = "{% url 'offline' %}"; // and one more for each case, see offline.html
-const FILES = ["{% static 'book/style.css' %}", "{% static 'book/queue.js' %}", "{% static 'book/icon.svg' %}",
+const FILES = ["{% static 'book/style.css' %}", "{% static 'book/queue.js' %}", "{% static 'book/keypad.js' %}", "{% static 'book/icon.svg' %}",
   OFFLINE, OFFLINE + "?sent", OFFLINE + "?undo", OFFLINE + "?out", OFFLINE + "?in"];
 const FONTS = ["{% static 'book/fonts/readex-pro-latin.woff2' %}", "{% static 'book/fonts/readex-pro-arabic.woff2' %}"];
 

@@ -1,5 +1,7 @@
 """A customer opens over the list, which keeps its place behind him."""
 
+import time
+
 from book.models import Entry
 
 from .test_offline import Phone, expect
@@ -79,3 +81,32 @@ class OpenCustomerTest(Phone):
         self.assertEqual(self.page.url, f"{self.live_server_url}/")
         self.assertEqual(len(self.phone.pages), 1)
         self.assertFalse(Entry.objects.exclude(kind="old").exists())
+
+    def test_a_slow_second_tap_types_nothing_when_it_begins_in_time(self):
+        """It comes down on a key 440 ms after the tap that opened the customer, and leaves it after half a second."""
+        self.many(30)
+        send = self.phone.new_cdp_session(self.page).send
+        self.summary("Customer 00").tap()
+        key = self.page.locator("[open] .key[value='5']").bounding_box()
+        self.close_customer()
+        x, y = key["x"] + key["width"] / 2, key["y"] + key["height"] / 2
+        start = time.time()
+
+        def tap(down, up):
+            for at, kind, points in [
+                (down, "touchStart", [{"x": x, "y": y}]),
+                (up, "touchEnd", []),
+            ]:
+                send(
+                    "Input.dispatchTouchEvent",
+                    {"type": kind, "touchPoints": points, "timestamp": start + at},
+                )
+
+        tap(0, 0.02)
+        amount = self.page.locator("[open] [name=amount]")
+        expect(amount).to_be_visible()
+        tap(0.46, 0.58)
+        self.page.wait_for_timeout(200)  # a click would come now
+        expect(amount).to_have_value("")
+        tap(2, 2.02)
+        expect(amount).to_have_value("5")
