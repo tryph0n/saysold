@@ -1,7 +1,7 @@
 [project]
 name = "saysold"
 version = "0.1.0"
-description = "A free notebook on the phone for clothing wholesalers."
+description = "A notebook on the phone for clothing wholesalers."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
