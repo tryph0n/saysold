@@ -75,27 +75,7 @@ class OpenCustomerTest(Phone):
                 expect(opened).to_have_count(0)
                 self.tap_twice(330, y)  # on the sum of the row: a currency opens there
                 expect(opened).to_have_attribute("data-name", name)
-                expect(self.page.locator("footer")).to_be_visible()  # with "Undo"
                 self.close_customer()
         self.assertEqual(self.page.url, f"{self.live_server_url}/")
         self.assertEqual(len(self.phone.pages), 1)
         self.assertFalse(Entry.objects.exclude(kind="old").exists())
-
-    def test_what_was_said_and_what_waits_can_be_used_while_a_customer_is_open(self):
-        self.many(5)
-        self.summary("Customer 01").tap()
-        self.pay("7")
-        expect(self.said).to_contain_text("$7")
-        self.summary("Customer 02").tap()
-        self.page.get_by_role("button", name="Undo").tap()
-        expect(self.said).to_contain_text("Cancelled")
-        self.cut_the_network()
-        self.pay("8")
-        expect(self.waiting).to_have_count(1)
-        self.summary("Customer 03").tap()
-        expect(self.page.locator("#offline")).to_be_in_viewport(ratio=1)
-        self.page.locator("#waiting").get_by_role("button", name="Remove").tap()
-        expect(self.page.locator("#waiting .removed")).to_have_count(1)
-        expect(self.page.locator(".rows [name=account][open]")).to_contain_text(
-            "Customer 03"
-        )

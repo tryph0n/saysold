@@ -40,7 +40,14 @@
     <details class="new" name="account" data-currency="{{ currency }}" hidden>
       <summary class="row"><span class="back">{% translate "Back" %}</span><span class="name who">{% blocktranslate with name="" %}Payment from a new customer: <bdi>{{ name }}</bdi>{% endblocktranslate %}</span></summary></details></section>
 </div>
-<div hidden>{% include "book/payment.html" with customer=None account=None %}{% include "book/send.html" with customer=None %}</div>
+{# Once, for a thousand customers: queue.js moves these three to the one who is opened. #}
+<div hidden>
+  <div class="debt"><p class="owing"></p>
+    <p class="note written">{% blocktranslate with time="<time></time>"|safe %}Sums from {{ time }}{% endblocktranslate %}</p>
+    <p class="waits"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span></span></p></div>
+  <details class="share"><summary><svg class="icon" aria-hidden="true"><use href="#send"/></svg>{% translate "Send on WhatsApp" %}</summary>{% include "book/send.html" with customer=None %}</details>
+  {% include "book/payment.html" with customer=None account=None dated=True %}
+</div>
 <template class="unsent"><span class="tag"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg>{% translate "Not sent yet" %}</span></template>
 {% endblock %}
 {% block age %}{% endblock %}

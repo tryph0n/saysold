@@ -226,7 +226,7 @@ async function askSignedIn(url, options) {
 }
 
 // The age of the sums on a page: "#age", or "#offline" that also says that there is no network. null: they are new.
-// It is written at the bottom, and beside the sum that somebody types.
+// It is written at the bottom, and beside the sum that somebody types. The first screen has its own line for it: ".written".
 function showAge(band, page = document) {
   const written = new Date(page.body.dataset.written), shown = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
   for (const line of page.querySelectorAll("#age, #offline, .age")) {
@@ -236,13 +236,15 @@ function showAge(band, page = document) {
   sayTime(page);
 }
 
-// ".written" is always there: the hour of the sums, as Django writes it, and the day when it is another one. The first
-// toLocale... of a page is slow on a phone: today does without it.
+// ".written" is always there, above the list and in an open customer: the hour of the sums, as Django writes it, and the day
+// when it is another one. The first toLocale... of a page is slow on a phone: today does without it.
 function sayTime(page = document) {
-  const line = $(".written", page), written = new Date(page.body.dataset.written), hour = written.toTimeString().slice(0, 5).replace(/^0/, "");
+  const written = new Date(page.body.dataset.written), hour = written.toTimeString().slice(0, 5).replace(/^0/, "");
   const today = written.toDateString() === new Date().toDateString();
-  line?.replaceChildren(today ? line.dataset.today.replace("{time}", hour)
-    : `${written.toLocaleDateString([], { day: "numeric", month: "short" })}, ${hour}`);
+  const time = today ? hour : `${written.toLocaleDateString([], { day: "numeric", month: "short" })}, ${hour}`;
+  for (const line of page.querySelectorAll(".written")) {
+    ($("time", line) ?? line).replaceChildren(today && line.dataset.today ? line.dataset.today.replace("{time}", hour) : time);
+  }
 }
 
 // Until the next answer, the sums of this page may be old. "No network" says it too, when it is there.
@@ -340,6 +342,12 @@ function refresh(page) {
     } else if (!piece.closest(".month")) piece.classList.add("gone"); // a month stays above its customers
   }
   changed.forEach(fit);
+  if (opened()?.dataset.key) {
+    const owing = $(".owing");
+    owing.style.setProperty("--height", `${tall(owing)}px`);
+    tellDebt(opened());
+    fit(owing);
+  }
   Object.assign($("main").dataset, $("main", page).dataset);
   document.body.dataset.written = page.body.dataset.written;
   showAge(null);
@@ -419,8 +427,10 @@ function placeOf({ customer, name }) {
   return places.find((one) => one.dataset.name === name) ?? places.find((one) => folded(one) === plain(name ?? ""));
 }
 
-// The sums of a customer do not count what waits: say it beside them, in his row and above his statement, which cannot
-// leave before (style.css). No calculation.
+let unsentWords = new Map(); // by row: what an open customer says about what waits
+
+// The sums of a customer do not count what waits: say it beside them, and the statement cannot leave before (style.css).
+// No calculation.
 function mark() {
   for (const spot of document.querySelectorAll("main [data-unsent], .said [data-unsent]")) delete spot.dataset.unsent;
   document.querySelectorAll("main .tag").forEach((tag) => tag.remove());
@@ -430,13 +440,26 @@ function mark() {
     const entry = [typed.at(-1), ...typed.slice(1, -1)].join(", "); // Payment, $510
     if (place) words.set(place, [...(words.get(place) ?? []), entry]);
   }
+  unsentWords = new Map();
   for (const [place, entries] of words) {
     const { unsent, short } = $("footer").dataset, inPlace = place.querySelectorAll(place.matches("main") ? "header, nav" : ".who, nav");
+    unsentWords.set(place, unsent.replace("{entry}", () => entries.join("; ")));
     for (const spot of [...inPlace, ...document.querySelectorAll(`.said [data-customer="${place.dataset.key}"]`)]) {
-      Object.assign(spot.dataset, { unsent: unsent.replace("{entry}", () => entries.join("; ")), short });
+      Object.assign(spot.dataset, { unsent: unsentWords.get(place), short });
     }
     if (place.matches("[name=account]")) $("summary", place).append($(".unsent").content.cloneNode(true));
   }
+  if (opened()) tellUnsent(opened());
+}
+
+// In an open customer, under the sums. When entries are sent, their lines keep their place: a finger may be on what is below.
+function tellUnsent(account) {
+  const line = $(".waits"), words = unsentWords.get(account);
+  line.style.minBlockSize = `${tall(line)}px`; // 0 when it is not there
+  line.classList.toggle("gone", !words);
+  if (!words) return;
+  line.hidden = false;
+  $("span", line).textContent = words;
 }
 
 // Goods come back in the currency of their sale: Django refuses the other one.
@@ -492,21 +515,32 @@ addEventListener("input", (event) => {
   filter(true);
 });
 
+const opened = () => $(".rows [name=account][open]"); // the customer who is open: "Send on WhatsApp" opens too
+
+// What is owed is on the row. The open customer has it again under the name: the name stays in sight while the rest
+// scrolls, and there is no room for both.
+function tellDebt(account) {
+  const words = [$(".sums", account), $(".who small", account)].filter(Boolean).map((part) => part.cloneNode(true));
+  words.forEach((part) => delete part.dataset.live); // refresh() corrects the row, and then comes here
+  $(".owing").replaceChildren(...words);
+}
+
 // One payment form for everybody, and one statement. They go to the customer who is tapped, with what the server wrote
-// on that row. He opens over the list (style.css). The statement is asked now: the page does not hold those of a
+// on that row. The customer opens over the list (style.css). The statement is asked now: the page does not hold those of a
 // thousand customers.
 function payFor(account) {
-  const form = $(".payment"), box = $("main .send"), { key = "", currency, owes = "", name = $("[data-search]").value.trim() } = account.dataset;
+  const form = $(".payment"), box = $("main .send"), debt = $(".debt"), share = $(".share"), { key = "", currency, owes = "", name = $("[data-search]").value.trim() } = account.dataset;
   const { amount, customer, name: whose } = form.elements;
   // Closed with a sum that was typed, and opened again: the sum is still there. One typed for somebody else must not stay.
   if (!amount.value || customer.value !== key || (!key && whose.value !== name)) {
     form.reset();
+    amount.style.removeProperty("--fit");
     $(`[name=currency][value=${currency}]`, form).checked = true;
   }
   customer.value = key;
   whose.value = form.dataset.typed = name;
   form.dataset.owes = owes;
-  $("summary", account).after(form);
+  account.append(form);
   account.classList.remove("tight");
   header.disconnect();
   header.observe($("summary", account));
@@ -516,8 +550,13 @@ function payFor(account) {
   place.style.blockSize = `${tall(account)}px`;
   account.before(place);
   if (key) {
-    $("nav", account).prepend(box);
-    $("bdi", box).textContent = name;
+    $(".owing").removeAttribute("style");
+    tellDebt(account);
+    $(".waits").hidden = true; // nothing waited, until tellUnsent() says something
+    tellUnsent(account);
+    $("summary", account).after(debt);
+    $("nav", account).prepend(share);
+    share.open = false;
     box.dataset.customer = key;
     doubt([box]);
     // Not sure, no answer, or a network that is back: exchange() renews the sums too, or says that there is no network.
@@ -535,23 +574,35 @@ const header = new ResizeObserver(([{ target }]) => {
   target.parentElement.style.scrollPaddingBlockStart = `${target.offsetHeight}px`;
   showField();
 });
-// Above the keyboard, the field where somebody types goes first, then the name on one line, then "Save payment". After
-// a tap, never before its end: the page would move under the finger.
+// Above the keyboard, the field in use goes first, then the name on one line, then the whole card of the sum, then "Save
+// payment". After a tap, never before its end: the page would move under the finger.
 function showField() {
   const field = document.activeElement;
   if (!field.matches(".rows .payment input")) return;
-  const account = field.closest("details"), button = $("button", field.form);
-  const needed = $("summary", account).offsetHeight + button.getBoundingClientRect().bottom - field.getBoundingClientRect().top;
-  if (needed > height()) account.classList.add("tight"); // until the keyboard closes: it changes the height of his name
-  for (const it of [button, field]) it.scrollIntoView({ block: "nearest" });
+  const { form } = field, account = form.closest("[name=account]");
+  if ($("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
+  for (const it of [$(".main", form), $(".money", form), field]) it.scrollIntoView({ block: "nearest" });
 }
 addEventListener("click", showField);
+
+const theList = () => $(".rows details.new"); // there on the first screen only
+
+// A long sum gets smaller while it is typed: the part that a field shows of it would read as another sum.
+function fitSum(field) {
+  for (let size = 1; size > .3; size -= .05) {
+    field.style.setProperty("--fit", size);
+    if (field.scrollWidth <= field.clientWidth) break;
+  }
+}
+// Not at "change": it also comes when the customer closes, and a field that is not shown has no width to fit.
+addEventListener("input", ({ target }) => target.matches(".rows .payment input") && fitSum(target.form.elements.amount));
+// Also when the customer opens, and when the phone is turned.
+if (theList()) new ResizeObserver(([{ target }]) => fitSum(target)).observe($(".payment [name=amount]"));
 
 // "Back" of the phone closes him too: while he is open, the history has one more entry, which says who he is. Every way to
 // close goes back over this entry, and "popstate" does the rest: an entry left behind would take a "Back" that does nothing.
 // It is added in the handler of a tap or a key, because browsers skip an entry that nobody asked for.
 const entry = () => history.state?.open !== undefined;
-const theList = () => $(".rows details.new"); // there on the first screen only
 let going = null; // while history.back() is on its way: the address to open after it, or "" for the list
 let keyboard = false; // he was opened with a keyboard
 
@@ -580,9 +631,10 @@ addEventListener("popstate", () => {
 
 // The list is as it was, and the focus is on his row, which stays there whatever has happened to him meanwhile.
 function shut() {
-  const account = $(".rows [open]");
+  const account = opened();
   if (!account) return;
   account.open = false;
+  account.style.inset = "";
   fit(account);
   filter(); // somebody may have the name of a new customer by now: then the row is theirs
   focusOn(account.hidden ? placeOf({ name: $(".payment").elements.name.value }) : account, { preventScroll: true });
@@ -618,7 +670,7 @@ addEventListener("keydown", (event) => {
   if (menu) {
     menu.open = false;
     $("summary", menu).focus();
-  } else if ($(".rows [open]")) closeHim();
+  } else if (opened()) closeHim();
 });
 
 // What opens stands under the finger, and the list too when it is back. So the second of two quick taps at one place does
@@ -631,7 +683,6 @@ addEventListener("click", (event) => {
   if (!second || target.matches("[inputmode]")) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (document.activeElement.matches("input")) document.activeElement.blur(); // a currency: it would hide the bottom bar
 }, true);
 for (const type of ["input", "keydown"]) addEventListener(type, () => (toggled = null));
 
@@ -677,7 +728,15 @@ addEventListener("keyup", (event) => event.key === " " && event.target.matches("
 // close the keyboard and stay in the field: so leave it for them, and also at a tap on an empty place.
 const height = () => visualViewport.height * visualViewport.scale; // zooming in or out changes nothing
 let least = visualViewport && height();
+// The keyboard lies over the page, and a phone may push the page up to show the field: then the open customer has the part
+// that is left, with the name at its top and "Save payment" at its end. Not for two fingers that zoom.
+function fitScreen() {
+  const { scale, offsetTop, height } = visualViewport, account = opened();
+  if (account && scale === 1) account.style.inset = `${offsetTop}px 0 ${document.documentElement.clientHeight - offsetTop - height}px`;
+}
+visualViewport?.addEventListener("scroll", fitScreen);
 visualViewport?.addEventListener("resize", () => {
+  fitScreen();
   if (height() < least) showField(); // a keyboard that opens
   least = Math.min(least, height());
   if (height() - least < 120) return; // an address bar that folds, not a keyboard that closes

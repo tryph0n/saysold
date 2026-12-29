@@ -3,7 +3,7 @@
   {% csrf_token %}
   <input type="hidden" name="customer" value="{{ customer.pk }}"><input type="hidden" name="name" value="{{ customer.name }}">
   {% translate "Payment" as label %}
-  {% include "book/sum.html" with name="amount" currency_name="currency" currency=account.unpaid.0.record.currency|default:currency %}
-  {% include "book/other_notes.html" %}
+  <div class="money">{% include "book/sum.html" with name="amount" currency_name="currency" currency=account.unpaid.0.record.currency|default:currency %}
+  {% include "book/other_notes.html" %}</div>
   <button class="main button" data-typed="{% translate "Payment" %}">{% translate "Save payment" %}</button>
 </form>

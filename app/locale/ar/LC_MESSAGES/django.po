@@ -352,7 +352,7 @@ msgstr "شكرًا"
 msgid "since %(day)s"
 msgstr ""
 
-#: book/templates/book/account.html:8 book/templates/book/customer.html:21
+#: book/templates/book/account.html:7 book/templates/book/customer.html:21
 msgid "Sales and payments"
 msgstr ""
 
@@ -361,7 +361,7 @@ msgstr ""
 msgid "Not sent yet: %(entry)s"
 msgstr ""
 
-#: book/templates/book/base.html:23 book/templates/book/owed.html:45
+#: book/templates/book/base.html:23 book/templates/book/owed.html:51
 msgid "Not sent yet"
 msgstr ""
 
@@ -375,7 +375,8 @@ msgid ""
 "back: it counts once."
 msgstr ""
 
-#: book/templates/book/base.html:28 book/templates/book/sum.html:5
+#: book/templates/book/base.html:28 book/templates/book/owed.html:46
+#: book/templates/book/sum.html:5
 #, python-format
 msgid "Sums from %(time)s"
 msgstr ""
@@ -684,14 +685,18 @@ msgid "Payment from a new customer: <bdi>%(name)s</bdi>"
 msgstr ""
 
 #: book/templates/book/owed.html:48
+msgid "Send on WhatsApp"
+msgstr ""
+
+#: book/templates/book/owed.html:54
 msgid "No network."
 msgstr ""
 
-#: book/templates/book/owed.html:48
+#: book/templates/book/owed.html:54
 msgid "What you write is kept here."
 msgstr ""
 
-#: book/templates/book/owed.html:49 book/templates/book/sell.html:2
+#: book/templates/book/owed.html:55 book/templates/book/sell.html:2
 #: book/templates/book/sell.html:9
 msgid "New sale"
 msgstr ""
@@ -776,7 +781,7 @@ msgstr ""
 msgid "Forget the rest: %(sum)s (it will not be paid)"
 msgstr ""
 
-#: book/templates/book/sum.html:9
+#: book/templates/book/sum.html:11
 msgid "Currency"
 msgstr ""
 

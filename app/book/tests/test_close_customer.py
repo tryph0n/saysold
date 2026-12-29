@@ -97,12 +97,15 @@ class CloseCustomerTest(Phone):
         self.back()
         self.assertEqual(self.page.url, "about:blank")
 
-    def test_back_from_a_refused_entry_corrected_over_a_customer_shows_the_list(self):
+    def test_forward_from_a_refused_entry_being_corrected_shows_the_customer(self):
         self.sell("1.5000")
         expect(self.waiting).to_contain_text("not clear")
         self.summary("Samir").tap()
+        self.back()
         self.page.get_by_role("button", name="Correct it").tap()
         expect(self.page.get_by_label("Total")).to_have_value("1.5000")
+        self.page.go_forward()  # Samir is not in this page any more
+        self.expect_open("Samir")
         self.back()
         self.expect_the_list()
         expect(self.waiting).to_have_count(1)
@@ -139,17 +142,23 @@ class CloseCustomerTest(Phone):
 
     def test_a_sum_that_was_typed_is_still_there_for_the_same_customer_only(self):
         self.summary("Samir").tap()
-        self.sum.fill("77")
         self.opened.locator("[name=currency][value=LBP]").tap()
-        self.escape()
-        self.expect_the_list()
-        self.summary("Samir").tap()
-        expect(self.sum).to_have_value("77")
-        expect(self.opened.locator("[name=currency]:checked")).to_have_value("LBP")
+        size = "(field) => getComputedStyle(field).fontSize"
+        full = self.sum.evaluate(size)
+        self.sum.fill("98765432100")
+        fitted = self.sum.evaluate(size)
+        for open_again in [self.summary("Samir").tap, self.page.go_forward]:
+            self.escape()
+            self.expect_the_list()
+            open_again()
+            expect(self.sum).to_have_value("98765432100")
+            expect(self.sum).to_have_css("font-size", fitted)
+            expect(self.opened.locator("[name=currency]:checked")).to_have_value("LBP")
         self.escape()
         self.expect_the_list()
         self.summary("Layla").tap()
         expect(self.sum).to_have_value("")
+        expect(self.sum).to_have_css("font-size", full)
         expect(self.opened.locator("[name=currency]:checked")).to_have_value("USD")
         self.assertFalse(Entry.objects.exclude(kind="old").exists())
 
@@ -175,15 +184,16 @@ class CloseCustomerTest(Phone):
             expect(self.sum).to_be_focused()
             expect(self.sum).to_have_value("77")
             expect(self.opened.locator("[name=currency]:checked")).to_have_value("LBP")
-            expect(self.opened.locator("summary")).to_have_count(1)
+            expect(self.opened.locator(".back")).to_have_count(1)
 
         self.debt("Samir", 7000)  # on another phone
         self.look_again()
         expect(row).to_contain_text("$120")
+        expect(self.opened.locator(".owing")).to_contain_text("$120")
         expect_everything()
         self.cut_the_network()
         self.look_again()
-        expect(self.opened.locator(".age")).to_contain_text("Sums from")
+        expect(self.page.locator("#offline")).not_to_have_attribute("hidden", "")
         expect_everything()
         Customer.objects.filter(pk=samir.pk).update(name="Samir Haddad")
         self.bring_the_network_back()
@@ -208,6 +218,16 @@ class CloseCustomerTest(Phone):
             return [where, it.name || it.innerText.trim().split("\\n")[0]];
         })()""")
 
+    def focus_in_sight(self):
+        """What has the focus has an edge that says so, and nothing covers it."""
+        return self.page.evaluate("""(() => {
+            const it = document.activeElement, { left, width, top, height } = it.getBoundingClientRect();
+            const edged = [it, it.nextElementSibling, it.closest(".money")].some((one) => one
+                && getComputedStyle(one).outlineStyle === "solid" && parseFloat(getComputedStyle(one).outlineWidth) >= 3);
+            const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+            return edged && (it.contains(hit) || it.parentElement.contains(hit));
+        })()""")
+
     def test_with_the_keyboard_only_a_customer_is_opened_paid_and_left(self):
         self.summary("Walid").tap()
         self.pay("7")
@@ -218,18 +238,22 @@ class CloseCustomerTest(Phone):
         self.page.keyboard.press("Enter")
         self.expect_open("Samir")
         self.assertEqual(self.focused(), "Samir")
+        while self.tab()[1] != "Send on WhatsApp":
+            pass
+        self.page.keyboard.press("Enter")
         expect(self.opened.get_by_role("link", name="English")).to_be_visible()
-        there = [self.tab() for _ in range(20)]
-        back = [self.tab("Shift+Tab") for _ in range(20)]
-        for stops in [there, back]:
-            self.assertEqual(
-                {where for where, _ in stops} - {"out"}, {"customer", "bottom"}
-            )
+        for key in ["Tab", "Shift+Tab"]:
+            stops = []
+            for _ in range(20):
+                stops.append(self.tab(key))
+                self.assertTrue(stops[-1][0] == "out" or self.focus_in_sight(), stops)
+            self.assertEqual({where for where, _ in stops} - {"out"}, {"customer"})
             for stop in [
                 ("customer", "amount"),
+                ("customer", "currency"),
+                ("customer", "English"),
                 ("customer", "Save payment"),
                 ("customer", "Sales and payments"),
-                ("bottom", "Undo"),
             ]:
                 self.assertIn(list(stop), stops)
         self.escape()
@@ -237,7 +261,8 @@ class CloseCustomerTest(Phone):
         self.assertEqual(self.focused(), "Samir")
         self.page.keyboard.press("Space")
         self.expect_open("Samir")
-        self.tab()
+        while self.tab()[1] != "amount":
+            pass
         self.page.keyboard.type("8")
         self.page.keyboard.press("Enter")
         expect(self.said).to_contain_text("$8")
