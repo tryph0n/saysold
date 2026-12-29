@@ -208,8 +208,8 @@ msgid "Sale"
 msgstr ""
 
 #: book/models.py:31 book/templates/book/sell.html:2
-#: book/templates/book/sell.html:13 book/templates/book/sell.html:51
-#: book/templates/book/sell.html:53
+#: book/templates/book/sell.html:13 book/templates/book/sell.html:53
+#: book/templates/book/sell.html:55
 msgid "Old debt"
 msgstr ""
 
@@ -489,7 +489,7 @@ msgid "For another country, start with + and its code."
 msgstr ""
 
 #: book/templates/book/edit.html:13 book/templates/book/entry.html:24
-#: book/templates/book/sell.html:51
+#: book/templates/book/sell.html:53
 msgid "Yes, save"
 msgstr ""
 
@@ -520,6 +520,7 @@ msgid "Paid now"
 msgstr ""
 
 #: book/templates/book/entry.html:20 book/templates/book/sell.html:32
+#: book/templates/book/sell.html:46
 msgid "Since"
 msgstr ""
 
@@ -729,8 +730,7 @@ msgstr ""
 msgid "Who is buying?"
 msgstr ""
 
-#: book/templates/book/sell.html:16
-#: book/templates/book/sell.html:17
+#: book/templates/book/sell.html:16 book/templates/book/sell.html:17
 msgid "Find or add a name"
 msgstr ""
 
@@ -759,15 +759,43 @@ msgstr ""
 msgid "Total"
 msgstr ""
 
-#: book/templates/book/sell.html:51 book/templates/book/sell.html:56
+#: book/templates/book/sell.html:46
+msgid "1 pack"
+msgstr ""
+
+#: book/templates/book/sell.html:46
+#, python-format
+msgid "Since %(day)s"
+msgstr ""
+
+#: book/templates/book/sell.html:46
+msgid "Packs, paid now, model"
+msgstr ""
+
+#: book/templates/book/sell.html:46
+#, python-format
+msgid "%(number)s packs"
+msgstr ""
+
+#: book/templates/book/sell.html:46
+#, python-format
+msgid "%(sum)s a pack"
+msgstr ""
+
+#: book/templates/book/sell.html:46
+#, python-format
+msgid "%(sum)s paid now"
+msgstr ""
+
+#: book/templates/book/sell.html:53 book/templates/book/sell.html:58
 msgid "Paid"
 msgstr ""
 
-#: book/templates/book/sell.html:51 book/templates/book/sell.html:55
+#: book/templates/book/sell.html:53 book/templates/book/sell.html:57
 msgid "On credit"
 msgstr ""
 
-#: book/templates/book/sell.html:53
+#: book/templates/book/sell.html:55
 msgid "Save old debt"
 msgstr ""
 

@@ -1,5 +1,7 @@
 """A sale and an old debt, in two steps: who, then how much."""
 
+import re
+
 from book.models import Entry
 
 from .test_offline import Phone, expect
@@ -65,3 +67,36 @@ class SellTest(Phone):
             (sale.customer, sale.packs, sale.paid, sale.model, sale.pack_price),
             (self.karim, 3, 20000, "shirts", 5000),
         )
+
+    def test_what_is_typed_out_of_sight_is_said_right_above_the_total(self):
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        line = self.page.locator(".above")
+        for size, first in [(100, "model"), (200, "packs")]:
+            with self.subTest(size):
+                self.choose()
+                self.page.evaluate(
+                    f"document.documentElement.style.fontSize = '{size}%'"
+                )
+                self.page.get_by_label("Packs").fill("10")
+                self.page.get_by_label("Paid now").fill("200000")
+                self.page.locator(".sum fieldset label", has_text="LBP").tap()
+                fold = self.page.get_by_text("Model and price of a pack")
+                fold.tap()
+                self.page.get_by_label("Model").fill("shirts")
+                fold.tap()
+                self.page.get_by_label("Total").tap()
+                expect(line).to_be_visible()
+                expect(line).to_have_text(
+                    re.compile(
+                        "10\\W* packs, \\W*LBP\\s200,000\\W* paid now, \\W*shirts"
+                    )
+                )
+                line.tap()
+                field = self.page.locator(f"#{first}")
+                expect(field).to_be_focused()
+                self.assertTrue(
+                    field.evaluate("""(field) => {
+                        const { left, top, bottom } = field.getBoundingClientRect();
+                        return field.contains(document.elementFromPoint(left + 8, (top + bottom) / 2));
+                    }""")
+                )
