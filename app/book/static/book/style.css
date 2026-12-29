@@ -280,6 +280,8 @@ main:has([name="account"][open]), main:has([name="account"][open]) + footer > * 
 /* The card is the field: its edge says so, and which one is in use. A tap on an empty part of it goes to the sum. */
 .app .money { position: relative; isolation: isolate; padding: 6px 12px 8px; border: 2px solid var(--soft); border-radius: var(--round-card); background: var(--card); }
 .app .money:has([inputmode]:focus) { outline: 3px solid var(--ink); outline-offset: -3px; }
+/* The keys go on in this one (keypad.js) while nothing shows that it has the focus. */
+.app:has(.keypad:not([hidden])):not(:has(:focus-visible)) .next { outline: 3px solid var(--ink); outline-offset: -3px; }
 .app div.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); pointer-events: none; }
 .app div.sum > * { pointer-events: auto; }
 .app div.sum > label { flex: 1 1 auto; font-weight: 500; }

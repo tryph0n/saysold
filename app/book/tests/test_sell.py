@@ -7,6 +7,12 @@ from book.models import Entry
 
 from .test_offline import Phone, expect
 
+# In the screen, and nothing lies over its middle: Playwright alone does not say when the total covers a field.
+ON_TOP = """(it) => {
+    const { left, top, bottom } = it.getBoundingClientRect();
+    return it.contains(document.elementFromPoint(left + 8, (top + bottom) / 2));
+}"""
+
 
 class SellTest(Phone):
     def many(self, number):
@@ -140,6 +146,32 @@ class SellTest(Phone):
         self.page.keyboard.press("Backspace")
         expect(total).to_have_value("123")
 
+    def test_the_keys_go_on_in_the_field_in_use_when_the_focus_is_lost(self):
+        """The phone is turned and turned back. The field is in sight with its edge, and the extra key stays off as "Packs" are whole."""
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        self.choose()
+        self.tap(*"1234")
+        packs, total = self.page.get_by_label("Packs"), self.page.get_by_label("Total")
+        packs.tap()
+        self.tap("7")
+        edges = """() => ["packs", "amount"].map((id) => getComputedStyle(document.getElementById(id).closest(".field, .money")).outline)"""
+        in_use = self.page.evaluate(edges)
+        self.page.set_viewport_size({"width": 568, "height": 320})
+        expect(self.page.locator(".keypad")).to_be_hidden()
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        expect(self.page.locator(".keypad")).to_be_visible()
+        expect(self.page.locator("input:focus")).to_have_count(0)
+        self.assertEqual(self.page.evaluate(edges), in_use)
+        self.assertTrue(packs.evaluate(ON_TOP))
+        point = self.page.get_by_role("button", name="Decimal point")
+        expect(point).to_be_disabled()
+        self.tap("5")
+        expect(packs).to_have_value("75")
+        expect(total).to_have_value("1,234")
+        self.page.locator(".sum fieldset label", has_text="LBP").tap()
+        self.tap("000")
+        expect(total).to_have_value("1,234,000")
+
     def test_an_old_debt_typed_with_the_keypad_is_saved_with_its_day(self):
         self.choose(path="/old/")
         self.page.get_by_label("Since").fill("2026-01-15")
@@ -180,10 +212,5 @@ class SellTest(Phone):
                     line.tap()
                     field = self.page.locator(f"#{name}")
                     expect(field).to_be_focused()
-                    self.assertTrue(
-                        field.evaluate("""(field) => {
-                            const { left, top, bottom } = field.getBoundingClientRect();
-                            return field.contains(document.elementFromPoint(left + 8, (top + bottom) / 2));
-                        }""")
-                    )
+                    self.assertTrue(field.evaluate(ON_TOP))
                     self.page.keyboard.press("End")  # else a quick second tap

@@ -19,6 +19,8 @@ function lay() {
   const fits = account ? fitsPayment(account, shown) : fitsSale();
   keypad.hidden = !fits;
   if (fits !== shown) for (const field of form.querySelectorAll("[inputmode]")) change(field, fits);
+  aim();
+  if (fits && !shown && next !== form.elements.amount) next.closest(".field").scrollIntoView({ block: "nearest" }); // the phone was turned
 }
 
 function fitsPayment(account, shown) {
@@ -75,11 +77,23 @@ function watch(...boxes) {
 if (keypad) {
   sizes.observe(form);
   addEventListener("resize", lay); // a long form keeps its height
+  form.addEventListener("toggle", lay, true); // a field may be folded away
   form.addEventListener("focusin", ({ target }) => {
+    if (!keypad.contains(target)) next = target.matches("[inputmode]") ? target : form.elements.amount;
     lay(); // a customer has just been chosen: the phone must not open its keyboard for a moment
-    // Packs are whole: no point and no zeros by three. Not "disabled", which would take the focus of the field away.
-    for (const key of keypad.querySelectorAll(".usd, .lbp")) key.ariaDisabled = target.dataset.keyboard === "numeric";
   });
+}
+
+// ---------- Where do the keys type?
+
+// In the field in use. It stays so when the focus goes nowhere (the phone was turned, a tap on an empty place): what is typed
+// next still belongs to it. When the person goes to something else (a currency, a text), the keys are for the main sum again.
+let next = form?.elements.amount;
+function aim() {
+  if (next.closest("details:not([open])")) next = form.elements.amount;
+  for (const field of form.querySelectorAll("[inputmode]")) field.closest(".field, .money").classList.toggle("next", field === next);
+  // Packs are whole: no point and no zeros by three. Not "disabled", which would take the focus of the field away.
+  for (const key of keypad.querySelectorAll(".usd, .lbp")) key.ariaDisabled = (next.dataset.keyboard ?? next.inputMode) === "numeric";
 }
 
 // ---------- A key
@@ -88,9 +102,8 @@ if (keypad) {
 const plainSum = /^(\d*|[1-9]\d{0,2}(,\d{3})+)(\.[\d.]*)?$/;
 
 function press(character) {
-  let field = document.activeElement;
-  if (!field.matches("[inputmode]") || field.form !== form) { // no cursor in sight: at the end
-    field = form.elements.amount;
+  const field = next;
+  if (field !== document.activeElement) { // no cursor in sight: at the end
     field.focus({ preventScroll: true });
     field.setSelectionRange(field.value.length, field.value.length);
   }
