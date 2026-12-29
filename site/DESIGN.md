@@ -10,10 +10,9 @@ The screens are drawn by hand from that design. They are to be replaced by scree
 | --- | --- |
 | `page.html` | The content, the two font declarations, every visible text in `_()` |
 | `style.css` | 1. the app's tokens, 2. the app's parts, 3. the page. Additions are marked `ADD` |
+| `theme.js` | The button for day or night. The page reads without it |
 | `static/` | Copied as it is to `docs/` by `build.py`: app screens, font, icon |
 | `preview.png` | The share image, drawn by `preview.py`. Other sites show its address: the file keeps its name |
-
-The page has no script.
 
 ## Colours
 
@@ -27,7 +26,7 @@ The page has no script.
 | `--line` | `#d3e6f5` | `#2c4570` | Line between two rows |
 | `--mark` | `#c8370c` | `#e2501f` | The top of a calendar leaf. Nothing else |
 
-The theme follows the visitor's system.
+The theme follows the visitor's system. The button of the header (sun by day, moon by night) sets `data-theme` on `<html>` of the page and of each screen, and the browser keeps the choice. A second press goes back to the theme of the system, and the page follows it again.
 
 ## Text
 

@@ -9,8 +9,13 @@
   --ground: #8fd0ff; --card: #ffffff; --inset: #e3f3ff; --ink: #0a1a33; --soft: #3f4f6b; --line: #d3e6f5;
   --mark: #c8370c;
 }
+/* Night: the choice of the reader, then the system. The same values twice, as in the app. */
+:root[data-theme="dark"] {
+  --ground: #0a1730; --card: #172a4b; --inset: #233c66; --ink: #eef6ff; --soft: #b5c9e4; --line: #2c4570;
+  --mark: #e2501f;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --ground: #0a1730; --card: #172a4b; --inset: #233c66; --ink: #eef6ff; --soft: #b5c9e4; --line: #2c4570;
     --mark: #e2501f;
   }
@@ -34,7 +39,9 @@
   --k: .6564;                            /* a screen of 390px shown 256px wide */
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) { :root { --frame: var(--inset); } }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; --frame: var(--inset); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --frame: var(--inset); } }
 
 /* 2. PARTS of the app */
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
@@ -64,8 +71,17 @@ h1, h2, h3 { font-size: inherit; font-weight: 600; line-height: 1.2; }
 .skip:focus { inset-block-start: var(--edge); padding: 12px var(--s3); border-radius: var(--round-inset); background: var(--card); }
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 72px; padding-block: var(--s2); font-weight: 600; }
 .pills { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* ADD: the sun by day, the moon by night */
+.theme { width: var(--tap); padding: 0; border: 0; color: inherit; cursor: pointer; }
+.theme .icon:last-child { display: none; }
+:root[data-theme="dark"] .theme .icon { display: none; }
+:root[data-theme="dark"] .theme .icon:last-child { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .theme .icon { display: none; }
+  :root:not([data-theme]) .theme .icon:last-child { display: block; }
+}
 /* ADD: two language links beside the name on the narrowest phones */
-@media (max-width: 22em) { .top .pill { padding-inline: 12px; } }
+@media (max-width: 22em) { .top a.pill { padding-inline: 12px; } }
 .draft { font-weight: 600; padding-block: var(--s2); }
 section[id], figure[id], .card[id] { scroll-margin-block-start: var(--s4); }
 
