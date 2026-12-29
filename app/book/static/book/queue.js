@@ -407,7 +407,7 @@ function row(item) {
   $(".typed", row).append(...item.typed.map((word) => Object.assign(document.createElement("bdi"), { textContent: word })));
   reason.textContent = item.html ? item.reason : item.noAnswer ? reason.dataset.noAnswer : reason.textContent;
   open.onclick = () => reopen(item);
-  const question = remove.dataset.ask.replace("{entry}", item.typed.join(", "));
+  const question = remove.dataset.ask.replace("{entry}", () => item.typed.join(", ")); // a function: "$&" in a string is a command
   remove.onclick = () => confirm(question) && drop(item);
   return row;
 }
@@ -433,7 +433,7 @@ function mark() {
   for (const [place, entries] of words) {
     const { unsent, short } = $("footer").dataset, inPlace = place.querySelectorAll(place.matches("main") ? "header, nav" : ".who, nav");
     for (const spot of [...inPlace, ...document.querySelectorAll(`.said [data-customer="${place.dataset.key}"]`)]) {
-      Object.assign(spot.dataset, { unsent: unsent.replace("{entry}", entries.join("; ")), short });
+      Object.assign(spot.dataset, { unsent: unsent.replace("{entry}", () => entries.join("; ")), short });
     }
     if (place.matches("[name=account]")) $("summary", place).append($(".unsent").content.cloneNode(true));
   }

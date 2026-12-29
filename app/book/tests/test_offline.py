@@ -1955,11 +1955,11 @@ class OfflineTest(Phone):
             ),
         )
         self.cut_the_network()
-        self.sell("180")
+        self.sell("$&180")  # it is asked about as it was typed
         for count in [0, 1]:
             self.page.get_by_role("button", name="Remove").tap()
             expect(self.page.locator("#waiting .removed")).to_have_count(count)
-        self.assertIn("Karim, $180, On credit", answers[0])
+        self.assertIn("Karim, $$&180, On credit", answers[0])
         expect(self.page.get_by_text("It will try again")).to_be_hidden()
 
     def test_a_customer_page_says_when_it_is_only_a_copy(self):
