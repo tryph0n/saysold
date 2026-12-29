@@ -135,11 +135,22 @@ Two pieces have sizes of their own, and nothing else has:
 - With little room, the name goes on one line, beside what is owed. The sum of the debt is there only when it fits whole. Over the keypad this line is used only when it holds the whole name. Else what is owed is scrolled to.
 - Nothing changes place because a field takes or loses the focus: the first tap on a currency or on "Save payment" would miss.
 
+## How a sale or an old debt is typed
+
+- Two steps on one page: who, then how much. "Who is buying?" has the names without their sums: the customer stands in front and may see the screen. The name that is chosen stays at the top of the second step, with "Other customer" beside it, and what is typed stays when the customer changes.
+- The second step has the card of a sum, as a payment, with "Packs" and "Paid now" above it. "Model and price of a pack" is folded. An old debt has "Since" alone, which is always required. "Paid now" has the currency of the sale in its label.
+- The keypad is the one of a payment, and types in the field in use. "Packs" are whole: there the extra key is off and no commas come. "Cents have two digits." takes the place of the label of the field in use. "Model" is a text, and has the keyboard of the phone.
+- The keypad counts the name, one row of the fields, one line above the total, and all that is under it. On the smallest screen the name goes to one smaller line, and only when it is not cut. The fields scroll between the name and the total.
+- **What is typed is never out of sight without a sign.** While a field above the total is not wholly in sight, one line stands right above the total: "Packs, paid now, model", or what is typed: "10 packs, $200 paid now". A tap on it goes to the first field that is out of sight, and opens the folded part. A model of more than 21 letters is shortened there, a sum never. Without the script the line is always there, as a link.
+- "On credit" is the main button and "Paid" the second one: the Enter key saves on credit.
+- The buttons stand where names stood: the second of two quick taps does nothing.
+- What comes back with a question or a refusal has the same fields and all that was typed, no keypad, and its folded part open when it holds something.
+
 ## The menu
 
 What is used once a month is behind one pill, "Menu", at the top. It is a `<details>`: it opens without the script. Its card lies over the page and moves nothing. A dark veil covers the rest of the page, and a tap on it closes the menu and touches nothing under it.
 
-## How a sale is written
+## How a sale is shown on the page of its customer
 
 - One card for each debt. The day is on a leaf and in words. Then what was sold ("14 packs", or "Sale"), and its amount.
 - Then one step for each sum that paid it: "Paid 20 Oct: −$200". When the money also paid something else: "Paid 20 Oct, part of $500: −$300".
