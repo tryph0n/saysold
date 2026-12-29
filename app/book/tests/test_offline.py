@@ -172,7 +172,7 @@ class Phone(StaticLiveServerTestCase):
         self.page.locator("input[data-search]").fill(name)
 
     def pay(self, amount):
-        form = self.page.locator("details[open]")
+        form = self.page.locator("[name=account][open]")
         form.get_by_label("Payment").fill(amount)
         form.get_by_role("button", name="Save payment").tap()
 
@@ -189,7 +189,7 @@ class Phone(StaticLiveServerTestCase):
         return self.page.locator("[data-name] summary", has_text=name)
 
     def close_customer(self):
-        self.page.locator("details[open] .back").tap()
+        self.page.locator("[name=account][open] .back").tap()
 
     def look_again(self):
         """The phone was in the pocket, and comes out."""
@@ -546,7 +546,7 @@ class OfflineTest(Phone):
         self.cut_the_network()
         for amount in ["4,475,000", "2,000,000"]:
             self.open("Karim")
-            form = self.page.locator("details[open]")
+            form = self.page.locator("[name=account][open]")
             form.locator("fieldset label", has_text="LBP").tap()
             self.pay(amount)
             expect(self.waiting.filter(has_text=amount)).to_have_count(1)
@@ -779,12 +779,12 @@ class OfflineTest(Phone):
                 ratio=1
             )
             self.page.locator("[data-name] summary", has_text=name).tap()
-            form = self.page.locator("details[open]")
+            form = self.page.locator("[name=account][open]")
             self.until("""document.querySelector('.payment button').getBoundingClientRect().bottom
                 <= document.querySelector('footer').getBoundingClientRect().top""")  # not under the bottom bar
             expect(form.get_by_label("Payment")).to_have_value("")
             form.get_by_label("Payment").fill("77")
-        self.page.locator("details[open]").get_by_role(
+        self.page.locator("[name=account][open]").get_by_role(
             "button", name="Save payment"
         ).tap()
         expect(self.said).to_contain_text("Samir")
@@ -856,7 +856,9 @@ class OfflineTest(Phone):
         for name, currency in [("Karim", "LBP"), ("Samir", "USD"), ("Karim", "LBP")]:
             self.open(name)
             expect(
-                self.page.locator(f"details[open] [name=currency][value={currency}]")
+                self.page.locator(
+                    f"[name=account][open] [name=currency][value={currency}]"
+                )
             ).to_be_checked()
             self.close_customer()
 
@@ -1148,7 +1150,7 @@ class OfflineTest(Phone):
         self.expect_statement("#said", "Total: $400")
         expect(self.summary("Karim")).to_contain_text("$400")
         self.open("Karim")
-        self.expect_statement("details[open]", "Total: $400")
+        self.expect_statement("[name=account][open]", "Total: $400")
         self.watch()
         self.lose_the_answers("**/cancel/")
         self.page.get_by_role("button", name="Undo").tap()
@@ -1156,7 +1158,7 @@ class OfflineTest(Phone):
         expect(self.summary("Karim")).to_contain_text(
             "$510"
         )  # it was, and the sums say so by themselves
-        for place in ["#said", "details[open]"]:
+        for place in ["#said", "[name=account][open]"]:
             self.expect_statement(place, "Total: $510")
         self.assertEqual(self.could_be_sent(), ["$510 $510"])
 
@@ -1168,7 +1170,7 @@ class OfflineTest(Phone):
         self.pay("110")
         expect(self.said).to_contain_text("Payment written")
         self.open("Karim")
-        self.expect_statement("details[open]", "Total: $400")
+        self.expect_statement("[name=account][open]", "Total: $400")
         self.until("Boolean(timer) && !sending")
         held = []
         self.page.route("**/cancel/", lambda route: held.append(route))
@@ -1177,10 +1179,10 @@ class OfflineTest(Phone):
         with self.page.expect_response("**/statement/"):
             self.page.evaluate("dispatchEvent(new Event('online'))")
         self.page.wait_for_timeout(500)
-        for place in ["#said", "details[open]"]:
+        for place in ["#said", "[name=account][open]"]:
             self.expect_no_statement(place)
         held[0].continue_()
-        for place in ["#said", "details[open]"]:
+        for place in ["#said", "[name=account][open]"]:
             self.expect_statement(place, "Total: $510")
         self.assertNotIn("$400 $400", self.could_be_sent())
 
@@ -1193,7 +1195,7 @@ class OfflineTest(Phone):
         self.pay("110")
         expect(self.said).to_contain_text("Payment written")
         self.open("Karim")
-        self.expect_statement("details[open]", "Total: $400")
+        self.expect_statement("[name=account][open]", "Total: $400")
         self.until("Boolean(timer) && !sending")
         cancels, late, done = [], [], []
         self.page.route("**/cancel/", lambda route: cancels.append(route))
@@ -1218,7 +1220,7 @@ class OfflineTest(Phone):
         done.append(True)
         for route, answer in late:
             route.fulfill(response=answer)
-        for place in ["#said", "details[open]"]:
+        for place in ["#said", "[name=account][open]"]:
             self.expect_statement(place, "Total: $510")
         self.assertEqual(self.could_be_sent(), ["$510 $510"])
 
@@ -1247,7 +1249,7 @@ class OfflineTest(Phone):
         self.page.wait_for_timeout(200)
         statements[1].continue_()
         self.expect_statement(
-            "details[open]", "Total: $510"
+            "[name=account][open]", "Total: $510"
         )  # no third question: it would never be answered here
 
     def test_the_statement_is_always_the_one_of_the_sums_on_the_screen(self):
@@ -1256,7 +1258,7 @@ class OfflineTest(Phone):
         self.until("Boolean(timer)")
         self.watch()
         self.open("Karim")
-        self.expect_statement("details[open]", "Total: $510")
+        self.expect_statement("[name=account][open]", "Total: $510")
         held = []
         self.page.route("**/statement/", lambda route: held.append(route))
         Entry.objects.create(
@@ -1264,9 +1266,9 @@ class OfflineTest(Phone):
         )  # on another phone
         self.page.evaluate("dispatchEvent(new Event('online'))")  # the sums come first
         expect(self.summary("Karim")).to_contain_text("$110")
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         self.page.unroute("**/statement/")
-        self.expect_statement("details[open]", "Total: $110")
+        self.expect_statement("[name=account][open]", "Total: $110")
         self.open("Karim")
         self.until("Boolean(timer)")
         Entry.objects.create(
@@ -1275,7 +1277,7 @@ class OfflineTest(Phone):
         self.open(
             "Karim"
         )  # this time the statement comes first: newer than the row, it waits for it
-        self.expect_statement("details[open]", "Total: $100")
+        self.expect_statement("[name=account][open]", "Total: $100")
         expect(self.summary("Karim")).to_contain_text("$100")
         self.assertEqual(
             self.could_be_sent(), ["$510 $510", "$110 $110", "$100 $100"]
@@ -1294,17 +1296,17 @@ class OfflineTest(Phone):
             ),
         )
         self.open("Karim")  # one answer is lost, on a good network
-        self.expect_statement("details[open]", "Total: $510")
+        self.expect_statement("[name=account][open]", "Total: $510")
         self.open("Karim")
         self.page.route("**/*", lambda route: route.abort())
         self.open("Karim")
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         expect(self.page.locator("#offline")).to_be_visible()  # and why
         self.page.wait_for_timeout(5000)  # tried again meanwhile, and it says the same
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         self.page.unroute("**/*")
         back = time.monotonic()
-        self.expect_statement("details[open]", "Total: $510")
+        self.expect_statement("[name=account][open]", "Total: $510")
         expect(self.page.locator("#offline")).to_be_hidden()
         self.assertLess(time.monotonic() - back, 8)
 
@@ -1350,16 +1352,16 @@ class OfflineTest(Phone):
         self.page.evaluate("dispatchEvent(new Event('online'))")
         expect(self.summary("Karim")).to_contain_text("$400")  # what the server counts
         self.open("Karim")
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         self.until(
             "!('old' in document.querySelector('main .send').dataset)"
         )  # it is there, behind "Not sent yet"
         self.watch()
         self.page.get_by_role("button", name="Remove").tap()
         expect(self.page.locator("#waiting .removed")).to_have_count(1)
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         self.page.unroute("**/cancel/")
-        self.expect_statement("details[open]", "Total: $510")
+        self.expect_statement("[name=account][open]", "Total: $510")
         # The answer to the removal brings the new statement, one answer before the sums: they say that they are old.
         self.assertEqual(self.could_be_sent(), ["$510 $400*", "$510 $510"])
 
@@ -1379,7 +1381,7 @@ class OfflineTest(Phone):
                 self.page.get_by_label("Payment").tap()
                 self.page.keyboard.type(str(n))
                 box = (
-                    self.page.locator("details[open]")
+                    self.page.locator("[name=account][open]")
                     .get_by_role("button", name="Save payment")
                     .bounding_box()
                 )
@@ -1426,12 +1428,12 @@ class OfflineTest(Phone):
         self.pay("110")
         self.expect_statement("#said", "Total: $400")
         self.open("Karim")
-        self.expect_statement("details[open]", "Total: $400")
+        self.expect_statement("[name=account][open]", "Total: $400")
         self.page.get_by_role("button", name="Undo").tap()
         expect(self.said).to_contain_text("Cancelled: payment of $110")
         self.expect_statement("#said", "Total: $510")
         self.expect_statement(
-            "details[open]", "Total: $510"
+            "[name=account][open]", "Total: $510"
         )  # the row that is open under it too
         self.page.get_by_role("button", name="Undo").tap()
         expect(self.said).to_contain_text("Written again")
@@ -1455,7 +1457,7 @@ class OfflineTest(Phone):
         self.open_a_new_copy()
         self.open("Karim")
         expect(
-            self.page.locator("details[open]").get_by_role(
+            self.page.locator("[name=account][open]").get_by_role(
                 "link", name="Add WhatsApp number"
             )
         ).to_be_visible()
@@ -1472,16 +1474,16 @@ class OfflineTest(Phone):
         self.debt("Karim", 51000)
         self.open_a_new_copy()
         self.open("Karim")
-        self.expect_statement("details[open]", "Total: $510")
+        self.expect_statement("[name=account][open]", "Total: $510")
         self.cut_the_network()
         self.pay("510")
         expect(self.waiting).to_have_count(1)
         expect(self.said).to_have_count(0)
         self.open("Karim")  # he has just paid: nothing may ask him for money
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         self.bring_the_network_back()
         self.expect_statement("#said", "Received today: $510", "Nothing left to pay.")
-        self.expect_statement("details[open]", "Nothing left to pay.")
+        self.expect_statement("[name=account][open]", "Nothing left to pay.")
 
     def test_nothing_leaves_while_an_entry_of_this_customer_waits(self):
         """With a network too: the server has refused this payment, and does not count it."""
@@ -1492,13 +1494,13 @@ class OfflineTest(Phone):
         self.pay("1.5000")
         expect(self.waiting).to_contain_text("is not clear")
         self.open("Karim")
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         expect(self.page.locator("[data-name=Karim] nav")).to_have_attribute(
             "data-unsent", "Not sent yet: Payment, 1.5000, $"
         )
         self.close_customer()
         self.open("Samir")
-        self.expect_statement("details[open]", "Total: $70")
+        self.expect_statement("[name=account][open]", "Total: $70")
         self.pay("20")
         self.expect_statement("#said", "Total: $50")  # he has nothing waiting
         self.page.goto(self.live_server_url + self.karim.get_absolute_url())
@@ -1550,7 +1552,7 @@ class OfflineTest(Phone):
 
         self.page.route("**/statement/", hold)
         self.open("Karim")
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         Entry.objects.create(
             kind="payment", customer=self.karim, amount=40000, day=timezone.localdate()
         )  # another phone
@@ -1562,12 +1564,12 @@ class OfflineTest(Phone):
             response=answer
         )  # asked before the pocket: it is not a proof any more
         self.page.wait_for_timeout(300)
-        self.expect_no_statement("details[open]")
+        self.expect_no_statement("[name=account][open]")
         released.append(True)
         for route, answer in late[1:]:
             route.fulfill(response=answer)
         self.expect_statement("#said", "Nothing left to pay.")
-        self.expect_statement("details[open]", "Nothing left to pay.")
+        self.expect_statement("[name=account][open]", "Nothing left to pay.")
 
     def test_a_statement_that_comes_late_is_for_the_customer_who_is_open(self):
         for name, amount in [("Karim", 51000), ("Samir", 7000)]:
@@ -1581,10 +1583,10 @@ class OfflineTest(Phone):
         self.open("Karim")
         self.close_customer()
         self.open("Samir")
-        self.expect_statement("details[open]", "Hello Samir,", "Total: $70")
+        self.expect_statement("[name=account][open]", "Hello Samir,", "Total: $70")
         held[0].continue_()
         self.page.wait_for_timeout(300)
-        self.expect_statement("details[open]", "Hello Samir,", "Total: $70")
+        self.expect_statement("[name=account][open]", "Hello Samir,", "Total: $70")
 
     def test_nothing_moves_when_the_statement_arrives(self):
         self.debt("Karim", 51000)
@@ -1601,12 +1603,14 @@ class OfflineTest(Phone):
                         f"document.documentElement.style.fontSize = '{size}'"
                     )
                     self.open("Karim")
-                    place = "document.querySelector('details[open] nav > a').getBoundingClientRect().top + scrollY"
+                    place = "document.querySelector('[name=account][open] nav > a').getBoundingClientRect().top + scrollY"
                     before = self.page.evaluate(place)
-                    expect(self.page.locator("details[open] .unsure")).to_be_visible()
+                    expect(
+                        self.page.locator("[name=account][open] .unsure")
+                    ).to_be_visible()
                     held.pop().continue_()
                     expect(
-                        self.page.locator("details[open]").get_by_role(
+                        self.page.locator("[name=account][open]").get_by_role(
                             "link", name=link
                         )
                     ).to_be_visible()
@@ -2061,7 +2065,7 @@ class OfflineTest(Phone):
         for amount, currency in [(5000, "USD"), (98765432100, "LBP")]:
             self.debt(self.karim.name, amount, currency)
         self.open_a_new_copy()
-        form = self.page.locator(".rows > details[open]")
+        form = self.page.locator(".rows [name=account][open]")
         name = form.locator("summary bdi").first
         top = "(it) => it.getBoundingClientRect().top"
         bottom = "(it) => it.getBoundingClientRect().bottom"
@@ -2173,7 +2177,7 @@ class OfflineTest(Phone):
         self.open("Karim")
         age = self.page.locator("#age")
         self.page.evaluate("showAge('#age')")
-        self.page.locator(".rows > details[open]").evaluate(
+        self.page.locator(".rows [name=account][open]").evaluate(
             "(it) => it.scrollTo(0, 999)"
         )
         for close in [

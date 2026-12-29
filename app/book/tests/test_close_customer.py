@@ -15,7 +15,7 @@ class CloseCustomerTest(Phone):
         self.open_a_new_copy()
         self.page.goto("about:blank")  # what one "Back" too many shows
         self.page.goto(self.live_server_url)
-        self.opened = self.page.locator(".rows > details[open]")
+        self.opened = self.page.locator(".rows [name=account][open]")
         self.sum = self.opened.get_by_label("Payment")
 
     def back(self):
@@ -41,7 +41,7 @@ class CloseCustomerTest(Phone):
     def focused(self):
         """The row that has the focus, by the name of its customer."""
         return self.page.evaluate(
-            "document.activeElement.closest('.rows > details > summary')?.parentElement.dataset.name"
+            "document.activeElement.closest('.rows [name=account] > summary')?.parentElement.dataset.name"
         )
 
     def test_each_way_to_close_brings_the_list_back_and_leaves_nothing_in_the_history(
@@ -204,7 +204,7 @@ class CloseCustomerTest(Phone):
         return self.page.evaluate("""(() => {
             const it = document.activeElement;
             if (it === document.body) return ["out", ""];
-            const where = it.closest(".rows > [open]") ? "customer" : it.closest("footer") ? "bottom" : "behind";
+            const where = it.closest(".rows [name=account][open]") ? "customer" : it.closest("footer") ? "bottom" : "behind";
             return [where, it.name || it.innerText.trim().split("\\n")[0]];
         })()""")
 

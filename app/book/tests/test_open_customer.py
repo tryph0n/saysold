@@ -42,7 +42,7 @@ class OpenCustomerTest(Phone):
                 self.assertGreaterEqual(len(rows), 5)
                 for name, (x, y) in rows.items():
                     self.page.touchscreen.tap(x, y)
-                    opened = self.page.locator(".rows > details[open]")
+                    opened = self.page.locator(".rows [name=account][open]")
                     expect(opened).to_have_attribute("data-name", name)
                     expect(opened.locator(".owes").first).to_have_text("$50")
                     self.assertEqual(self.main_buttons(), ["Save payment"])
@@ -64,13 +64,13 @@ class OpenCustomerTest(Phone):
     def test_the_second_of_two_quick_taps_does_nothing(self):
         """What opened stands under the finger, and so does the list once it is back."""
         self.many(30)
-        opened = self.page.locator(".rows > details[open]")
+        opened = self.page.locator(".rows [name=account][open]")
         for end in [False, True]:
             self.go_to(end)
             for name, (x, y) in self.in_sight().items():
                 self.tap_twice(x, y)
                 expect(opened).to_have_attribute("data-name", name)
-                back = self.page.locator("details[open] .back").bounding_box()
+                back = self.page.locator("[name=account][open] .back").bounding_box()
                 self.tap_twice(back["x"] + 20, back["y"] + 24)
                 expect(opened).to_have_count(0)
                 self.tap_twice(330, y)  # on the sum of the row: a currency opens there
@@ -96,6 +96,6 @@ class OpenCustomerTest(Phone):
         expect(self.page.locator("#offline")).to_be_in_viewport(ratio=1)
         self.page.locator("#waiting").get_by_role("button", name="Remove").tap()
         expect(self.page.locator("#waiting .removed")).to_have_count(1)
-        expect(self.page.locator(".rows > details[open]")).to_contain_text(
+        expect(self.page.locator(".rows [name=account][open]")).to_contain_text(
             "Customer 03"
         )
