@@ -208,6 +208,8 @@ class SellTest(Phone):
                         "10\\W* packs, \\W*LBP\\s200,000\\W* paid now, \\W*shirts"
                     )
                 )
+                # Before a tap, which would scroll to it.
+                expect(line).to_be_in_viewport(ratio=0.99)
                 for name in ["packs", "model"]:
                     line.tap()
                     field = self.page.locator(f"#{name}")
