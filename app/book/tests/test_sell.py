@@ -126,6 +126,20 @@ class SellTest(Phone):
             (1500000, "USD", 1200, 1250, 1250),
         )
 
+    def test_a_keyboard_goes_on_in_the_total_after_the_keys_typed_in_another_field(
+        self,
+    ):
+        """The commas of the total stay those of the keypad: "1,23" would be saved as $1.23."""
+        self.choose()
+        self.tap(*"1234")
+        self.page.get_by_label("Packs").tap()
+        self.tap(*"10")
+        total = self.page.get_by_label("Total")
+        total.tap()
+        self.page.keyboard.press("End")
+        self.page.keyboard.press("Backspace")
+        expect(total).to_have_value("123")
+
     def test_an_old_debt_typed_with_the_keypad_is_saved_with_its_day(self):
         self.choose(path="/old/")
         self.page.get_by_label("Since").fill("2026-01-15")

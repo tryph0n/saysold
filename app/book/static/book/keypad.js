@@ -117,7 +117,7 @@ function thousands(text, commas) {
   return text.replace(commas ? /,|\p{Cf}/gu : /\p{Cf}/gu, "").match(/[.,\u060c\u066b]\p{Nd}{3}/gu)?.length ?? 0;
 }
 
-let ours; // the sum that has commas of the keypad
+const ours = new WeakMap(); // by field: its sum, when the commas in it are of the keypad
 function write(field, text, cursor, grouped) {
   const [, whole, rest = ""] = (grouped && text.replaceAll(",", "").match(/^(\d*)(\.[\d.]*)?$/)) || [];
   if (whole !== undefined) {
@@ -126,7 +126,7 @@ function write(field, text, cursor, grouped) {
     for (cursor = 0; digits; cursor += 1) if (text[cursor] !== ",") digits -= 1;
   }
   const changed = text !== field.value;
-  ours = whole && text;
+  ours.set(field, whole && text);
   field.setRangeText(text, 0, field.value.length);
   field.setSelectionRange(cursor, cursor);
   if (changed) field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -136,9 +136,10 @@ function write(field, text, cursor, grouped) {
 // that loses its last one would be "1,23", which Django reads as 1.23.
 if (keypad) form.addEventListener("input", ({ target, data }) => {
   told.hidden = true;
-  if (!target.matches("[inputmode]") || target.value === ours) return;
-  const goesOn = ours?.includes(",") && target.value.includes(",") && /^[\d.]*$/.test(data ?? "");
-  ours = null;
+  const sum = ours.get(target);
+  if (!target.matches("[inputmode]") || target.value === sum) return;
+  const goesOn = sum?.includes(",") && target.value.includes(",") && /^[\d.]*$/.test(data ?? "");
+  ours.delete(target);
   if (goesOn) write(target, target.value, target.selectionStart, true);
 });
 
