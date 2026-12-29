@@ -88,7 +88,7 @@ Seven sizes:
 
 Two pieces have sizes of their own, and nothing else has:
 
-- The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month, 14 px for a month in two words. They do not grow with the text, because the leaf does not.
+- The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month, 14 px for a month in two words. The large leaf of the first day has 56 px and 24 px. They do not grow with the text, because the leaf does not.
 - The parts of a sum follow the size of the sum: "LBP" is smaller than its figures, but never under 15 px, and a sum from a billion is a little smaller than the others.
 
 - No text is smaller than 15 px, except on the calendar leaf, which goes down to 14 px. The leaf is hidden from screen readers, and the same date is always in words beside it.
@@ -107,6 +107,21 @@ Two pieces have sizes of their own, and nothing else has:
 - In this order: the name, the sums on their own line, then a note or a tag. The whole row is one link.
 - A name is written as it was typed, in `<bdi>`, on two lines when it is long. One exception: one cut line while a sum is typed and there is no room.
 - A line divides two rows of a card. The ground divides two cards.
+- The height of a row is constant while the page is open. The room for "Not sent yet" is always there under the sums, also when nothing waits. When a sum becomes longer, its row keeps its height and its words get smaller, down to half.
+
+## How the list is written
+
+- One card for each month, the oldest at the top. A customer is once in the list, under the month of the oldest debt, with everything that is owed.
+- The leaf of the month stays in sight along its customers. Beside it, in words: "Since September" and "3 months", or "This month". The year is there only when it is another one.
+- The sums of the first card are the largest and those of the second one a little smaller: the oldest debts are the ones to ask for. All the others have the usual size.
+- The last card has no month and no leaf. It is for who owes nothing and is found by a search, for who is new since the page was opened, and for the payment of a new customer. Nobody changes card while the page is open.
+- A card goes away with its last row: a search leaves no empty card.
+- The time of the sums is always beside "Owed to you", with the day when it is not today.
+- When nothing is written yet, a large leaf shows today, and one sentence says what to do first. When nobody owes anything, the title says it.
+
+## The menu
+
+What is used once a month is behind one pill, "Menu", at the top. It is a `<details>`: it opens without the script. Its card lies over the page and moves nothing. A dark veil covers the rest of the page, and a tap on it closes the menu and touches nothing under it.
 
 ## How a sale is written
 
@@ -123,6 +138,10 @@ Two pieces have sizes of their own, and nothing else has:
 - An icon always has words, except the arrow of a row, and the erase key, which has a name for screen readers.
 - A question stands on the card of its field, in the usual colours and without a warning sign.
 - Nothing moves under a finger. A line that comes by itself comes at the bottom, above the main button.
+- These lines take a third of the screen at most, then they scroll. The page gets longer by their height, so that its last row can still be read.
+- They come in this order: the network, what waits, what was just saved.
+- What waits is on the yellow card. One entry is shown whole, with "Remove". Several are folded under their number and the last one, "Not sent yet: 2", and the card opens to show each of them with its "Remove". An entry that is removed is crossed out and has the word "Removed".
+- An entry that was refused, or that has a question, is never folded and is not yellow: it needs a person. It has a white card with the reason, and "Correct it" and "Remove" under it, side by side.
 - A customer is never "he" or "she": "Still owed", not "He still owes you".
 
 ## What is never done
