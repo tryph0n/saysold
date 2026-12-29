@@ -20,19 +20,19 @@
 <body {% if user.is_authenticated %}data-signed-in{% endif %} data-written="{{ now|date:'c' }}" {% if done %}data-done="{{ done }}"{% endif %}>
 {% include "book/icons.html" %}
 <main {% block copy %}{% endblock %}>{% block main %}{% endblock %}</main>
-<footer data-unsent="{% blocktranslate with entry="{entry}" %}Not sent yet: {{ entry }}{% endblocktranslate %}" data-short="{% translate "Not sent yet" %}"
+<footer {% block look %}{% endblock %} data-unsent="{% blocktranslate with entry="{entry}" %}Not sent yet: {{ entry }}{% endblocktranslate %}" data-short="{% translate "Not sent yet" %}"
   data-failed="{% translate "No network. This was not saved: the book has not changed." %}"
   data-unsure="{% translate "No answer. We do not know if this was done. Tap again when the network is back: it counts once." %}">
   {# Outside of <main>. At the bottom: what comes and goes here moves nothing above. #}
   <div class="news">
-    <p id="age" class="notice" hidden>{% blocktranslate with time="<time></time>"|safe %}Sums from {{ time }}{% endblocktranslate %}</p>
-    <p id="offline" class="notice" hidden>{% blocktranslate with time="<time></time>"|safe %}No network. Sums from {{ time }}{% endblocktranslate %}</p>
+    {% block age %}<p id="age" class="notice" hidden>{% blocktranslate with time="<time></time>"|safe %}Sums from {{ time }}{% endblocktranslate %}</p>{% endblock %}
+    <p id="offline" class="notice" hidden>{% block offline %}{% blocktranslate with time="<time></time>"|safe %}No network. Sums from {{ time }}{% endblocktranslate %}{% endblock %}</p>
     {% block waiting %}
     <section id="waiting" hidden>
       <ul>{# what a person must answer or correct: always in sight #}</ul>
-      <details><summary><span>{% blocktranslate with number="<b></b>"|safe %}Not sent yet: {{ number }}{% endblocktranslate %}</span><span class="last"></span></summary><ul></ul></details>
+      <details><summary><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span>{% blocktranslate with number="<b></b>"|safe %}Not sent yet: {{ number }}{% endblocktranslate %}</span><span class="last"></span></summary><ul></ul></details>
       <template>
-        <li><p class="typed"></p><p class="reason" data-no-answer="{% translate "No answer yet. It will try again." %}">{% translate "Not sent yet. It will try again." %}</p>
+        <li><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><p class="typed"></p><p class="word">{% translate "Removed" %}</p><p class="reason" data-no-answer="{% translate "No answer yet. It will try again." %}">{% translate "Not sent yet. It will try again." %}</p>
           <button data-do="open">{% translate "Correct it" %}</button>
           <button data-ask="{% blocktranslate with entry="{entry}" %}Remove this? It will not be written: {{ entry }}{% endblocktranslate %}">{% translate "Remove" %}</button></li>
       </template>

@@ -1,7 +1,8 @@
 {% load i18n money %}{# One customer on the first screen. queue.js adds the payment form and the statement when it opens, and copies there what data-... says. #}
 <details name="account" data-key="{{ customer.pk }}" data-name="{{ customer.name }}" data-sums="{{ account.stamp }}" data-currency="{{ account.unpaid.0.record.currency|default:currency }}"
   data-owes="{{ account.owes_only }}" {% if not account.unpaid and not wanted %}data-settled hidden{% endif %}>
-  <summary><span class="back">{% translate "Back" %}</span><span class="who" data-live><bdi>{{ customer.name }}</bdi><small>{% if account.unpaid %}{% blocktranslate with day=account.since|day %}since {{ day }}{% endblocktranslate %}{% else %}{% translate "owes nothing" %}{% endif %}</small></span>
-    {% include "book/owes.html" with sums=account.owes %}</summary>
-  <nav><a class="other" href="{% url 'customer' customer.pk %}">{% translate "Sales and payments" %}</a></nav>
+  <summary class="row"><span class="back">{% translate "Back" %}</span>
+    <span class="name who" data-live><bdi>{{ customer.name }}</bdi>{% if account.unpaid %}<small class="note">{% blocktranslate with day=account.since|day %}since {{ day }}{% endblocktranslate %}</small>{% endif %}</span>
+    <span class="sums owes" data-live>{% for currency, left in account.owes.items %}{% if left %}{{ left|sum:currency }}{% endif %}{% endfor %}{% if not account.unpaid %}<span class="note">{% translate "Owes nothing" %}</span>{% endif %}</span></summary>
+  <nav class="card"><a class="other button second" href="{% url 'customer' customer.pk %}">{% translate "Sales and payments" %}</a></nav>
 </details>

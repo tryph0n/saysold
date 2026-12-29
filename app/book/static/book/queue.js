@@ -34,8 +34,9 @@ function queue(mode, job) {
     };
   });
 }
-// A browser that keeps nothing (private browsing) has nothing waiting.
-const waiting = async () => (await queue("readonly", (store) => store.getAll()).catch(() => [])).sort((a, b) => a.at - b.at);
+// A browser that keeps nothing (private browsing) has nothing waiting. Then "What you write is kept here" is not true.
+const nothing = () => (document.documentElement.classList.add("forgets"), []);
+const waiting = async () => (await queue("readonly", (store) => store.getAll()).catch(nothing)).sort((a, b) => a.at - b.at);
 const forget = (id) => queue("readwrite", (store) => store.delete(id));
 
 // Keep an entry, in the place of another one or not: both at once, or a phone that dies between the two has two sales.
@@ -230,8 +231,18 @@ function showAge(band, page = document) {
   const written = new Date(page.body.dataset.written), shown = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
   for (const line of page.querySelectorAll("#age, #offline, .age")) {
     line.hidden = !band || (line.id && `#${line.id}` !== band);
-    $("time", line).textContent = written.toLocaleString([], shown);
+    $("time", line)?.replaceChildren(written.toLocaleString([], shown));
   }
+  sayTime(page);
+}
+
+// ".written" is always there: the hour of the sums, as Django writes it, and the day when it is another one. The first
+// toLocale... of a page is slow on a phone: today does without it.
+function sayTime(page = document) {
+  const line = $(".written", page), written = new Date(page.body.dataset.written), hour = written.toTimeString().slice(0, 5).replace(/^0/, "");
+  const today = written.toDateString() === new Date().toDateString();
+  line?.replaceChildren(today ? line.dataset.today.replace("{time}", hour)
+    : `${written.toLocaleDateString([], { day: "numeric", month: "short" })}, ${hour}`);
 }
 
 // Until the next answer, the sums of this page may be old. "No network" says it too, when it is there.
@@ -283,16 +294,25 @@ async function keepFile(url) {
   await navigator.locks.request("files", async () => (await files.match(url)) || files.put(url, whole));
 }
 
+// A piece keeps its height (style.css, --height) when what it holds becomes longer: smaller words, not one more line.
+const tall = (piece) => piece.getBoundingClientRect().height; // to the fraction: a rounded one moves what is below
+function fit(piece) {
+  const height = parseFloat(piece.style.getPropertyValue("--height"));
+  for (let size = 1; !piece.open && tall(piece) > height + .01 && size > .5; size -= .05) piece.style.setProperty("--fit", size);
+}
+
 // New sums in the place of the old ones. Nothing moves and nothing goes away until the page is opened again:
 // a finger may be on its way to a name. In the pages, data-key names a piece, and data-live what changes in it.
 function refresh(page) {
   const pieces = (main) => new Map([...main.querySelectorAll("[data-key]")].map((piece) => [piece.dataset.key, piece]));
   const parts = (piece) => [piece, ...piece.querySelectorAll("[data-live]")].filter((part) => "live" in part.dataset);
-  const here = pieces($("main")), fresh = pieces($("main", page)), list = $(".rows"), end = $(".rows > :is(.nobody, .new)");
+  const here = pieces($("main")), fresh = pieces($("main", page)), list = $(".rows"), end = $(".rows :is(.nobody, .new)");
+  const changed = [...here.values()].filter((piece) => piece.closest(".app") && !fresh.get(piece.dataset.key)?.isEqualNode(piece));
+  for (const [piece, height] of changed.map((piece) => [piece, tall(piece.open ? place : piece)])) piece.style.setProperty("--height", `${height}px`);
   for (const [key, piece] of fresh) {
     const old = here.get(key);
     if (!old) {
-      if (piece.matches(".rows > :not(.empty)")) list.insertBefore(piece, end); // a new one, after the others
+      if (piece.matches(".rows > :not(.empty), [data-name]")) end ? end.before(piece) : list.append(piece); // a new one, after the others
       continue;
     }
     old.classList.remove("gone"); // its cancellation was undone
@@ -308,7 +328,7 @@ function refresh(page) {
     Object.assign(old.dataset, { name, ...(currency && { sums, currency, owes }) });
     if ("settled" in old.dataset && !("settled" in piece.dataset)) { // owed nothing, owes now
       delete old.dataset.settled;
-      if (old.hidden) list.insertBefore(old, end);
+      if (old.hidden) end.before(old);
     }
   }
   for (const [key, piece] of here) {
@@ -317,8 +337,9 @@ function refresh(page) {
       piece.querySelectorAll(".owes, .who small").forEach((part) => part.replaceChildren());
       delete piece.dataset.sums;
       delete piece.dataset.owes;
-    } else piece.classList.add("gone");
+    } else if (!piece.closest(".month")) piece.classList.add("gone"); // a month stays above its customers
   }
+  changed.forEach(fit);
   Object.assign($("main").dataset, $("main", page).dataset);
   document.body.dataset.written = page.body.dataset.written;
   showAge(null);
@@ -402,6 +423,7 @@ function placeOf({ customer, name }) {
 // leave before (style.css). No calculation.
 function mark() {
   for (const spot of document.querySelectorAll("main [data-unsent], .said [data-unsent]")) delete spot.dataset.unsent;
+  document.querySelectorAll("main .tag").forEach((tag) => tag.remove());
   const words = new Map();
   for (const item of unsent) {
     const place = placeOf(item), { typed } = item;
@@ -413,6 +435,7 @@ function mark() {
     for (const spot of [...inPlace, ...document.querySelectorAll(`.said [data-customer="${place.dataset.key}"]`)]) {
       Object.assign(spot.dataset, { unsent: unsent.replace("{entry}", entries.join("; ")), short });
     }
+    if (place.matches("[name=account]")) $("summary", place).append($(".unsent").content.cloneNode(true));
   }
 }
 
@@ -490,7 +513,7 @@ function payFor(account) {
   $("[data-search]").blur(); // or the keyboard would stay open over him
   $("summary", account).focus({ preventScroll: true }); // the first line of what opens. Not every browser does it at a tap
   keyboard = $("summary", account).matches(":focus-visible");
-  place.style.blockSize = `${account.offsetHeight}px`;
+  place.style.blockSize = `${tall(account)}px`;
   account.before(place);
   if (key) {
     $("nav", account).prepend(box);
@@ -528,7 +551,7 @@ addEventListener("click", showField);
 // close goes back over this entry, and "popstate" does the rest: an entry left behind would take a "Back" that does nothing.
 // It is added in the handler of a tap or a key, because browsers skip an entry that nobody asked for.
 const entry = () => history.state?.open !== undefined;
-const theList = () => $(".rows > details.new"); // there on the first screen only
+const theList = () => $(".rows details.new"); // there on the first screen only
 let going = null; // while history.back() is on its way: the address to open after it, or "" for the list
 let keyboard = false; // he was opened with a keyboard
 
@@ -557,9 +580,10 @@ addEventListener("popstate", () => {
 
 // The list is as it was, and the focus is on his row, which stays there whatever has happened to him meanwhile.
 function shut() {
-  const account = $(".rows > [open]");
+  const account = $(".rows [open]");
   if (!account) return;
   account.open = false;
+  fit(account);
   filter(); // somebody may have the name of a new customer by now: then the row is theirs
   focusOn(account.hidden ? placeOf({ name: $(".payment").elements.name.value }) : account, { preventScroll: true });
 }
@@ -589,7 +613,12 @@ function backToRow() {
 }
 
 addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !event.isComposing && $(".rows > [open]")) closeHim();
+  if (event.key !== "Escape" || event.isComposing) return;
+  const menu = $(".menu[open]");
+  if (menu) {
+    menu.open = false;
+    $("summary", menu).focus();
+  } else if ($(".rows [open]")) closeHim();
 });
 
 // What opens stands under the finger, and the list too when it is back. So the second of two quick taps at one place does
@@ -598,7 +627,7 @@ let toggled; // the tap that has just opened or closed a customer
 addEventListener("click", (event) => {
   const { clientX: x, clientY: y, timeStamp: at, target } = event;
   const second = toggled && at - toggled.at < 500 && Math.hypot(x - toggled.x, y - toggled.y) < 48; // half a second, and a finger
-  toggled = (second || target.closest(".rows > details > summary")) && { x, y, at };
+  toggled = (second || target.closest(".rows [name=account] > summary")) && { x, y, at };
   if (!second || target.matches("[inputmode]")) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -654,15 +683,24 @@ visualViewport?.addEventListener("resize", () => {
   if (height() - least < 120) return; // an address bar that folds, not a keyboard that closes
   least = height();
   if (document.activeElement.matches("input, select")) document.activeElement.blur(); // and not a row that has just got the focus
-  $(".rows > .tight")?.classList.remove("tight");
+  $(".rows .tight")?.classList.remove("tight");
 });
 addEventListener("pointerup", ({ target }) => target.closest("a, button, summary, label, input, select") || document.activeElement.blur());
 
 // ---------- When to work
 
+// What is said at the bottom lies over the page (style.css), which grows by its height to end above it, and never shrinks.
+let room = 0;
+if ($("main.app")) new ResizeObserver(([{ target }]) => {
+  if (target.offsetHeight <= room) return;
+  room = target.offsetHeight;
+  $("footer").style.marginBlockStart = `${room}px`; // no variable on a parent of the list: each row would be styled again
+}).observe($(".news"));
+
 function start() {
   saving = false;
   dropTokens(document);
+  sayTime(); // a copy may be of another day
   if ($("[type=password]")) caches.delete("pages"); // signed out
   showWaiting().then(() => {
     if ($(".said")) showLast(); // the page came with something to say in it

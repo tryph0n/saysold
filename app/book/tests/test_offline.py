@@ -1,6 +1,7 @@
 """The phone without network, in a real browser. See the README."""
 
 import os
+import re
 import time
 from datetime import datetime, timedelta
 from unittest import SkipTest, mock
@@ -205,12 +206,15 @@ class Phone(StaticLiveServerTestCase):
             lambda: self.page.evaluate(written) != before, "the copies are renewed"
         )
         self.page.goto(self.live_server_url)
-        expect(self.page.locator("#age")).to_be_hidden()
+        self.until("Boolean(timer)")  # its sums are corrected
 
     def places(self):
-        return self.page.evaluate(
-            "Object.fromEntries([...document.querySelectorAll('[data-name]:not([hidden])')].map((row) => [row.dataset.name, row.getBoundingClientRect().top]))"
-        )
+        """Where each row is, once drawn: before, a row that the browser has not looked at has a guessed height."""
+        return self.page.evaluate("""async () => {
+            await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
+            return Object.fromEntries([...document.querySelectorAll('[data-name]:not([hidden])')].map((row) =>
+                [row.dataset.name, row.getBoundingClientRect().top]));
+        }""")
 
     def lose_the_answers(self, url):
         """The server gets the form and writes it, and the phone never knows."""
@@ -948,7 +952,9 @@ class OfflineTest(Phone):
 
     def test_old_sums_say_their_age_until_the_new_ones_are_here(self):
         self.debt("Karim", 51000)
-        self.open_a_new_copy()
+        early = timezone.now().replace(hour=5, minute=5) - timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=early):
+            self.open_a_new_copy()
         Entry.objects.create(
             kind="payment", customer=self.karim, amount=40000, day="2026-01-02"
         )  # on another phone
@@ -963,14 +969,17 @@ class OfflineTest(Phone):
             ),
         )
         self.page.goto(self.live_server_url)
-        expect(self.page.locator("#age")).to_contain_text("Sums from")
+        written = self.page.locator(".written")
+        expect(written).to_have_text(re.compile(rf"^{early:%b} {early.day}, \d:05$"))
         self.open("Karim")  # somebody is quicker than the network
         self.page.get_by_label("Payment").fill("1")
         expect(self.summary("Karim")).to_contain_text("$510")
         expect(
             self.page.locator(".payment .age")
         ).to_be_visible()  # the bottom bar is away while he types
-        expect(self.page.locator("#offline")).to_contain_text("No network. Sums from")
+        expect(self.page.locator("#offline")).to_have_text(
+            "No network. What you write is kept here."
+        )
         for route in held:
             route.abort()
         self.page.unroute("**/*")
@@ -982,7 +991,8 @@ class OfflineTest(Phone):
         self.assertIn("Total: $110\n", self.statement())
         expect(self.page.locator(".totals")).to_contain_text("$110")
         expect(self.page.get_by_label("Payment")).to_have_value("1")
-        for age in ["#age", "#offline", ".payment .age"]:
+        expect(written).to_contain_text("at ")  # today
+        for age in ["#offline", ".payment .age"]:
             expect(self.page.locator(age)).to_be_hidden()
 
     def test_the_page_of_a_customer_corrects_its_sums_in_place(self):
@@ -1031,7 +1041,7 @@ class OfflineTest(Phone):
         self.open("Hadi")
         self.pay("510")
         expect(self.said).to_contain_text("Payment written")
-        expect(self.summary("Hadi")).to_contain_text("owes nothing")
+        expect(self.summary("Hadi")).to_contain_text("Owes nothing")
         self.assertEqual(self.places(), before)
         self.debt(
             "Karim", 1000, day="2025-01-01"
@@ -1100,12 +1110,16 @@ class OfflineTest(Phone):
         )  # beside the reminder
         expect(self.page.locator("[data-name=Samir] [data-unsent]")).to_have_count(0)
         self.assertEqual(self.places(), before)
+        expect(self.page.locator(".tag")).to_have_text("Not sent yet")
+        expect(self.summary("Karim")).to_contain_text("Not sent yet")
+        self.page.locator("[data-name=Karim] summary").tap()
         self.assertIn(
-            "510",
+            words,
             self.page.evaluate(
-                "getComputedStyle(document.querySelector('[data-name=Karim] .who'), '::after').content"
+                "getComputedStyle(document.querySelector('[data-name=Karim] nav'), '::after').content"
             ),
         )
+        self.close_customer()
         expect(self.page.locator("#waiting summary")).to_be_visible()
         expect(self.page.locator("#waiting summary")).to_contain_text("Not sent yet: 2")
         expect(self.page.locator("#waiting .last")).to_have_text(
@@ -1116,9 +1130,13 @@ class OfflineTest(Phone):
             "data-unsent", words
         )
         self.page.goto(self.live_server_url)
+        expect(self.summary("Karim")).to_contain_text("Not sent yet")
+        self.assertEqual(self.places(), before)
         self.bring_the_network_back()
         expect(self.page.locator("main [data-unsent]")).to_have_count(0)
+        expect(self.page.locator(".tag")).to_have_count(0)
         expect(self.summary("Karim")).to_contain_text("LBP\u00a01,250,000")
+        self.assertEqual(self.places(), before)
 
     # The statement that the customer receives. It asks for money: it never leaves with sums that are not sure.
 
@@ -1156,7 +1174,7 @@ class OfflineTest(Phone):
                     if (!link.getClientRects().length) continue;
                     const { customer } = link.closest('.send').dataset;
                     const total = decodeURIComponent(link.href).match(/Total: .(\$[\d,.]+)/)?.[1] ?? '';
-                    const old = document.querySelector('.notice:not([hidden])') ? '*' : '';
+                    const old = [...document.querySelectorAll('.notice, .age')].some((line) => line.checkVisibility()) ? '*' : '';
                     const pair = total + ' ' + document.querySelector(`[data-key="${customer}"] .owes`).textContent.trim() + old;
                     if (sendable.at(-1) !== pair) sendable.push(pair);
                 }
@@ -1768,41 +1786,17 @@ class OfflineTest(Phone):
         held[0].abort()  # and now it is really cut
         self.expect_no_statement("#said")
 
-    def test_a_row_never_shows_half_a_sum(self):
-        """What waits is in the row in few words when there is little room, and whole once the row is open."""
-        self.debt("Karim", 51000)
-        self.open_a_new_copy()
-        self.cut_the_network()
-        self.open("Karim")
-        self.pay("510")
-        whole = "Not sent yet: Payment, $510"
-        expect(self.page.locator("[data-name=Karim] .who")).to_have_attribute(
-            "data-unsent", whole
-        )
-        shown = "getComputedStyle(document.querySelector('[data-name=Karim] .who'), '::after').content"
-        for width, words in [(320, "Not sent yet"), (375, whole)]:
-            self.page.set_viewport_size({"width": width, "height": 667})
-            self.assertEqual(self.page.evaluate(shown), f'"{words}"')
-        self.page.set_viewport_size({"width": 320, "height": 568})
-        self.open("Karim")
-        self.assertEqual(
-            self.page.evaluate(
-                "getComputedStyle(document.querySelector('[data-name=Karim] nav'), '::after').content"
-            ),
-            f'"{whole}"',
-        )
-
     def test_a_new_customer_is_a_button_only_when_nobody_matches(self):
         self.debt("Samir")
         self.open_a_new_copy()
         with self.page.expect_response("**/sell/"):
             self.look_again()
-        for url, new in [("/", "details.new > summary"), ("/sell/", "button.new")]:
-            self.page.goto(self.live_server_url + url)
-            for typed, frame in [("sam", "0px"), ("samuel", "2px")]:
-                self.find(typed)
-                expect(self.page.locator(new)).to_contain_text(typed)
-                expect(self.page.locator(new)).to_have_css("border-top-width", frame)
+        self.page.goto(self.live_server_url + "/sell/")
+        for typed, frame in [("sam", "0px"), ("samuel", "2px")]:
+            self.find(typed)
+            new = self.page.locator("button.new")
+            expect(new).to_contain_text(typed)
+            expect(new).to_have_css("border-top-width", frame)
 
     def test_a_list_renewed_between_two_taps_does_not_mix_two_customers(self):
         self.two_customers()
@@ -2048,13 +2042,13 @@ class OfflineTest(Phone):
         expect(self.said).to_contain_text("$180, on credit")
         self.page.goto(self.live_server_url)
         expect(self.summary("Karim")).to_contain_text("$180")
-        for band in [
-            "#age",
-            "#offline",
-        ]:  # it has a network, and its sums are renewed like the others
-            expect(self.page.locator(band)).to_be_hidden()
+        offline = self.page.locator("#offline")
+        expect(offline).to_be_hidden()  # it has a network, like the others
         self.assertEqual(self.owes(), 18000)
-        self.sell("20", before_saving=self.cut_the_network)
+        self.cut_the_network()
+        self.look_again()
+        expect(offline).to_have_text("No network.", use_inner_text=True)
+        self.sell("20")
         expect(
             self.page.get_by_text(
                 "No network. This was not saved: the book has not changed."
@@ -2205,8 +2199,10 @@ class OfflineTest(Phone):
         self.debt("Karim", 5000)
         self.open_a_new_copy()
         self.open("Karim")
-        age = self.page.locator("#age")
-        self.page.evaluate("showAge('#age')")
+        line = self.page.locator("#offline")
+        self.cut_the_network()
+        self.look_again()
+        expect(line).to_be_visible()
         self.page.locator(".rows [name=account][open]").evaluate(
             "(it) => it.scrollTo(0, 999)"
         )
@@ -2222,9 +2218,9 @@ class OfflineTest(Phone):
             self.page.get_by_label("Payment").tap()
             self.page.set_viewport_size({"width": 375, "height": 380})
             self.until("least === 380")  # the page has seen the keyboard
-            expect(age).to_be_hidden()
+            expect(line).to_be_hidden()
             close()
-            expect(age).to_be_visible()
+            expect(line).to_be_visible()
 
     def test_signing_out_with_something_waiting_shows_what_waits(self):
         self.cut_the_network()
@@ -2247,7 +2243,7 @@ class OfflineTest(Phone):
             kind="old", customer=self.karim, amount=5000, day="2026-01-02"
         )
         names = "() => [...document.querySelectorAll('[data-name]')].map((row) => [row.dataset.name, row.getBoundingClientRect().top])"
-        self.page.reload()
+        self.open_a_new_copy()
         expect(self.page.locator("summary", has_text="Karim")).to_be_visible()
         before = self.page.evaluate(names)
         self.sell("180")

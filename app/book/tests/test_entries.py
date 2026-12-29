@@ -1405,8 +1405,8 @@ class EntriesTest(TestCase):
         page = self.pay(amount="110", answer="message")
         self.assertEqual(self.offered(page), (["Karim"], []))
         edit = reverse("edit", args=[self.karim.pk])
-        self.assertContains(
-            page, f'<a class="other alone" href="{edit}">Add WhatsApp number</a>'
+        self.assertRegex(
+            page.content.decode(), f'<a [^>]*href="{edit}">Add WhatsApp number</a>'
         )
         back = self.answer(self.client.get(edit), phone="03 123 456")
         self.assertContains(

@@ -1,4 +1,5 @@
 import io
+from itertools import groupby
 from threading import Lock
 from uuid import UUID, uuid4
 
@@ -71,7 +72,7 @@ def owed(request):
         request,
         "book/owed.html",
         {
-            "owing": sorted(owing, key=lambda row: (row[1].since, row[0].name)),
+            "months": by_month(owing),
             "others": [(c, account) for c, account in everyone if not account.unpaid],
             "totals": {
                 c: sum(account.owes[c] for account in accounts.values())
@@ -81,6 +82,25 @@ def owed(request):
             "currency": usual_currency(request.user),
         },
     )
+
+
+def by_month(owing):
+    """The customers who owe, under the month of their oldest debt: the oldest month first, then the oldest day.
+
+    A day that is ahead of the server (a phone just after midnight) counts as this month.
+    """
+    today = timezone.localdate()
+    rows = sorted(owing, key=lambda row: (row[1].since, row[0].name))
+    return [
+        {
+            "first": first,
+            "ago": (today.year - first.year) * 12 + today.month - first.month,
+            "rows": list(group),
+        }
+        for first, group in groupby(
+            rows, key=lambda row: min(row[1].since, today).replace(day=1)
+        )
+    ]
 
 
 def customers_with(accounts):

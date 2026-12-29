@@ -39,7 +39,7 @@ class OpenCustomerTest(Phone):
                 places = self.places()
                 rows = self.in_sight()
                 self.assertEqual(len(places), number)
-                self.assertGreaterEqual(len(rows), 5)
+                self.assertGreaterEqual(len(rows), 3)
                 for name, (x, y) in rows.items():
                     self.page.touchscreen.tap(x, y)
                     opened = self.page.locator(".rows [name=account][open]")

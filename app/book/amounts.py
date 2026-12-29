@@ -84,6 +84,11 @@ def show_day(day: date) -> str:
     return date_format(day, "j M" if day.year == timezone.localdate().year else "j M Y")
 
 
+def show_month(day: date) -> str:
+    """September, and the year only when it is not this one."""
+    return date_format(day, "F" if day.year == timezone.localdate().year else "F Y")
+
+
 def read_phone(text: str, country_code: str) -> str:
     """The international number without +, as WhatsApp wants it: 03 123 456 gives 9613123456.
 
