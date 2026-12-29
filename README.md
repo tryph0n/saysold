@@ -62,7 +62,7 @@ The share image, `site/preview.png`, is drawn from `site/preview.html` by `uv ru
 
 ## How it is built
 
-The maintainer takes every design decision. AI agents write the code, the tests, the docs and the text of the issues, in a workflow that the maintainer designed. The maintainer reads each issue, and each pull request, sometimes after the merge. For each issue, one agent builds it, a separate agent checks the result against the issue, and a corrector fixes what it finds. The CI must pass before each merge.
+The maintainer takes every design decision. AI agents write the code, the tests, the docs and the text of the issues, in a workflow that the maintainer designed. The maintainer reads each issue, and each pull request before its merge. For each issue, one agent builds it, a separate agent checks the result against the issue, and a corrector fixes what it finds. The CI must pass before each merge.
 
 ## Licence
 
