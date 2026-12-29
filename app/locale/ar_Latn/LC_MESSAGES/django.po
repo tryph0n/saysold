@@ -771,7 +771,7 @@ msgstr ""
 msgid "Forget the rest: %(sum)s (it will not be paid)"
 msgstr ""
 
-#: book/templates/book/sum.html:7
+#: book/templates/book/sum.html:9
 msgid "Currency"
 msgstr ""
 
