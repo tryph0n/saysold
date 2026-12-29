@@ -147,28 +147,31 @@ class SellTest(Phone):
         expect(total).to_have_value("123")
 
     def test_the_keys_go_on_in_the_field_in_use_when_the_focus_is_lost(self):
-        """The phone is turned and turned back. The field is in sight with its edge, and the extra key stays off as "Packs" are whole."""
+        """The phone is turned and turned back. The field is in sight with its edge, and the extra key stays off as "Packs" are whole.
+
+        After a currency the keys are for the total, also in Safari, which gives no focus to a radio button at a tap.
+        """
         self.page.set_viewport_size({"width": 320, "height": 568})
         self.choose()
         self.tap(*"1234")
         packs, total = self.page.get_by_label("Packs"), self.page.get_by_label("Total")
         packs.tap()
         self.tap("7")
-        edges = """() => ["packs", "amount"].map((id) => getComputedStyle(document.getElementById(id).closest(".field, .money")).outline)"""
-        in_use = self.page.evaluate(edges)
+        edges = """() => ["packs", "amount"].map((id) => getComputedStyle(document.getElementById(id).closest(".field, .money")).outlineStyle)"""
         self.page.set_viewport_size({"width": 568, "height": 320})
         expect(self.page.locator(".keypad")).to_be_hidden()
         self.page.set_viewport_size({"width": 320, "height": 568})
         expect(self.page.locator(".keypad")).to_be_visible()
         expect(self.page.locator("input:focus")).to_have_count(0)
-        self.assertEqual(self.page.evaluate(edges), in_use)
+        self.assertEqual(self.page.evaluate(edges), ["solid", "none"])
         self.assertTrue(packs.evaluate(ON_TOP))
         point = self.page.get_by_role("button", name="Decimal point")
         expect(point).to_be_disabled()
         self.tap("5")
         expect(packs).to_have_value("75")
         expect(total).to_have_value("1,234")
-        self.page.locator(".sum fieldset label", has_text="LBP").tap()
+        self.page.get_by_role("radio", name="LBP").evaluate("(it) => it.click()")
+        self.assertEqual(self.page.evaluate(edges), ["none", "solid"])
         self.tap("000")
         expect(total).to_have_value("1,234,000")
 

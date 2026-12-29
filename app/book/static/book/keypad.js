@@ -82,6 +82,12 @@ if (keypad) {
     if (!keypad.contains(target)) next = target.matches("[inputmode]") ? target : form.elements.amount;
     lay(); // a customer has just been chosen: the phone must not open its keyboard for a moment
   });
+  form.addEventListener("click", ({ target }) => { // Safari gives these no focus at a tap, and may leave it in the field
+    if (!target.closest("[type=radio], summary") || next === form.elements.amount) return;
+    next.blur();
+    next = form.elements.amount;
+    aim();
+  });
 }
 
 // ---------- Where do the keys type?
