@@ -58,6 +58,8 @@ uv run python -m http.server 8000 -d docs
 
 The build lists every text without a translation: it then shows in English. English is the source, Arabic is online as a draft. To add a language, add one line to `PAGES` in `site/build.py` with `"draft": True`, run the build, translate the `page.po` it writes, run the build again.
 
+The share image, `site/preview.png`, is drawn from `site/preview.html` by `uv run python site/preview.py`; the build copies it to `docs/`. Other sites show its address, so it keeps its name.
+
 ## Licence
 
 MIT, see `LICENSE`.

@@ -7,11 +7,13 @@
 2. Brings the locale/<language>/LC_MESSAGES/page.po of each page up to date with it.
 3. Lists every string that is missing, marked fuzzy, or has lost a placeholder: it shows in English.
 4. Writes docs/index.html (English, the source) and docs/ar/index.html (Arabic, a draft).
+5. Copies the share image, preview.png. preview.py draws it.
 
 A string to fix ends the script with an error code, except for a language marked as a draft.
 """
 
 import re
+import shutil
 import sys
 from io import BytesIO
 from pathlib import Path
@@ -25,6 +27,7 @@ from markupsafe import Markup
 SRC = Path(__file__).resolve().parent
 DOCS = SRC.parent / "docs"  # the folder that GitHub Pages serves
 LOCALE = SRC / "locale"
+SITE_URL = "https://tryph0n.github.io/saysold/"  # a share image needs a whole address
 
 # One line for each page. "draft": the page says so, search engines are told to leave it, untranslated strings are allowed.
 PAGES = {
@@ -155,6 +158,7 @@ def main():
             page=page,
             pages=PAGES,
             up="../" * page["file"].count("/"),
+            site_url=SITE_URL,
         )
         target = DOCS / page["file"]
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -171,6 +175,7 @@ def main():
                 print(f"{language}  {kind}: {message.id}")
             if not page["draft"]:
                 to_fix += len(problems)
+    shutil.copyfile(SRC / "preview.png", DOCS / "preview.png")
     return 1 if to_fix else 0
 
 

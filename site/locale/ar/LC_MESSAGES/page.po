@@ -34,7 +34,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: saysold public page 1\n"
 "Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
-"POT-Creation-Date: 2026-12-28 10:49+0100\n"
+"POT-Creation-Date: 2026-12-29 19:13+0100\n"
 "PO-Revision-Date: 2026-12-26 09:22+0000\n"
 "Last-Translator: Machine translation, no fluent reader yet\n"
 "Language: ar\n"
@@ -60,149 +60,154 @@ msgstr ""
 "دفتر مجاني على الهاتف لتجار الملابس بالجملة الذين يستوردون: من عليه دين لك، وكم تكلّف القطعة "
 "فعلًا، وما الذي لا يُباع. الأداة لم تُصنع بعد: هذه الصفحة تعرض الخطة."
 
-#: page.html:54
+#. what the share image shows, for somebody who does not see it. The image itself is in English.
+#: page.html:42
+msgid "SaySold on a phone: the customers who owe you, how much, and since which month."
+msgstr "‏SaySold على الهاتف: الزبائن الذين عليهم ديون لك، والمبلغ، ومنذ أي شهر."
+
+#: page.html:61
 msgid "Skip to the page"
 msgstr "انتقل إلى الصفحة"
 
-#: page.html:60
+#: page.html:67
 msgid "saysold, first version, debts and sales"
 msgstr "saysold، النسخة الأولى، الديون والمبيعات"
 
-#: page.html:66
+#: page.html:73
 msgid "Language of the page"
 msgstr "لغة الصفحة"
 
-#: page.html:68
+#: page.html:75
 msgid "(draft)"
 msgstr ""
 
-#: page.html:75
+#: page.html:82
 msgid "Work in progress. Some texts are still in English, and nobody has proofread this translation."
 msgstr "هذه الصفحة قيد الإعداد. بعض النصوص ما زالت بالإنجليزية، ولم يراجع أحد النص العربي."
 
-#: page.html:83
+#: page.html:90
 msgid "Know who owes you, what to buy again, and what to clear."
 msgstr "اعرف من عليه دين لك، وماذا تشتري من جديد، وأي بضاعة يجب تصريفها."
 
-#: page.html:84
+#: page.html:91
 msgid ""
 "saysold is a free tool for clothing wholesalers, made for iPhone and Android. You write a sale in"
 " a few taps."
 msgstr ""
 
-#: page.html:85
+#: page.html:92
 msgid "First version: debts and sales."
 msgstr "النسخة الأولى: الديون والمبيعات."
 
-#: page.html:85
+#: page.html:92
 msgid "The rest of this page is the plan."
 msgstr "بقية هذه الصفحة هي الخطة."
 
-#: page.html:87
+#: page.html:94
 #, fuzzy
 msgid "Example, one piece: you think you earn"
 msgstr "مثال، قطعة واحدة: تظن أنك تربح"
 
-#: page.html:88
+#: page.html:95
 #, fuzzy
 msgid "After freight, customs and port"
 msgstr "بعد الشحن والجمارك والمرفأ"
 
-#: page.html:94
+#: page.html:101
 msgid "Example of the phone screen"
 msgstr "مثال لشاشة الهاتف"
 
-#: page.html:96 phone_strings.html:3
+#: page.html:103 phone_strings.html:3
 msgctxt "phone"
 msgid "Owed to you"
 msgstr "ديون الزبائن"
 
-#: page.html:96 phone_strings.html:29
+#: page.html:103 phone_strings.html:29
 msgctxt "phone"
 msgid "26 Dec"
 msgstr "26 كانون الأول"
 
-#: page.html:97 phone_strings.html:18
+#: page.html:104 phone_strings.html:18
 #, python-brace-format
 msgctxt "phone"
 msgid "LBP {n}"
 msgstr "{n} ل.ل."
 
-#: page.html:101 phone_strings.html:19
+#: page.html:108 phone_strings.html:19
 msgctxt "phone"
 msgid "Hadi"
 msgstr "هادي"
 
-#: page.html:102 phone_strings.html:20
+#: page.html:109 phone_strings.html:20
 msgctxt "phone"
 msgid "Rana"
 msgstr "رنا"
 
-#: page.html:103 phone_strings.html:21
+#: page.html:110 phone_strings.html:21
 msgctxt "phone"
 msgid "Samir"
 msgstr "سمير"
 
-#: page.html:104 phone_strings.html:22
+#: page.html:111 phone_strings.html:22
 msgctxt "phone"
 msgid "Karim"
 msgstr "كريم"
 
-#: page.html:106 phone_strings.html:23
+#: page.html:113 phone_strings.html:23
 #, python-brace-format
 msgctxt "phone"
 msgid "since {date}"
 msgstr ""
 
-#: page.html:111
+#: page.html:118
 msgid "Example. Names and figures are invented."
 msgstr ""
 
-#: page.html:115
+#: page.html:122
 msgid "Try it in the phone"
 msgstr ""
 
-#: page.html:116
+#: page.html:123
 msgid "The phone needs JavaScript to answer."
 msgstr ""
 
-#: page.html:118
+#: page.html:125
 msgid "Write a sale on credit"
 msgstr ""
 
-#: page.html:119
+#: page.html:126
 msgid "Customer, amount, one tap. The debt goes up."
 msgstr ""
 
-#: page.html:120
+#: page.html:127
 msgid "Take a payment"
 msgstr ""
 
-#: page.html:121
+#: page.html:128
 msgid "Tap the name, type the amount. The debt goes down."
 msgstr ""
 
-#: page.html:122
+#: page.html:129
 msgid "Send the account"
 msgstr ""
 
-#: page.html:123
+#: page.html:130
 msgid "The message lists what is not paid. You send it yourself."
 msgstr ""
 
-#: page.html:129
+#: page.html:136
 msgid "Where it will help in your day"
 msgstr "متى سيساعدك خلال يومك"
 
-#: page.html:133
+#: page.html:140
 msgid "Get paid"
 msgstr "قبض الديون"
 
-#: page.html:134
+#: page.html:141
 msgid "In the morning, before the first customer."
 msgstr "في الصباح، قبل أول زبون."
 
-#: page.html:135
+#: page.html:142
 #, fuzzy
 msgid ""
 "You see who owes you, how much and since when. After each payment, your customer can receive his "
@@ -212,19 +217,19 @@ msgstr ""
 "ترى من عليه دين لك، وكم المبلغ، ومنذ متى. بلمسة واحدة تفتح رسالة واتساب مهذبة. تقرؤها وترسلها "
 "بنفسك."
 
-#: page.html:136
+#: page.html:143
 msgid "A customer can pay in parts, in dollars or in local money."
 msgstr ""
 
-#: page.html:140
+#: page.html:147
 msgid "Buy better"
 msgstr "شراء أفضل"
 
-#: page.html:141
+#: page.html:148
 msgid "Before you order, or on a buying trip."
 msgstr "قبل أن تطلب البضاعة، أو في رحلة شراء."
 
-#: page.html:142
+#: page.html:149
 msgid ""
 "You see what one piece really cost you, the last price you paid, what sells and about how much is"
 " left. A Translate button opens an outside translator: Turkish, Mandarin or Cantonese."
@@ -232,127 +237,127 @@ msgstr ""
 "ترى كم كلّفتك القطعة فعلًا، وآخر سعر دفعته، وما الذي يُباع، وكم بقي تقريبًا. زر الترجمة يفتح "
 "مترجمًا خارجيًا: التركية أو الصينية (الماندرين) أو الكانتونية."
 
-#: page.html:143
+#: page.html:150
 msgid "What you owe each supplier stays in his own currency."
 msgstr ""
 
-#: page.html:147
+#: page.html:154
 msgid "Clear what does not sell"
 msgstr "تصريف البضاعة الراكدة"
 
-#: page.html:148
+#: page.html:155
 msgid "When the shop is quiet."
 msgstr "عندما يكون المحل هادئًا."
 
-#: page.html:149
+#: page.html:156
 msgid ""
 "You see the models that do not move, and which customers to offer them to. What each one already "
 "owes you is beside the name."
 msgstr "ترى الموديلات التي لا تُباع، والزبائن الذين يمكنك أن تعرضها عليهم. دين كل زبون ظاهر بجانب اسمه."
 
-#: page.html:152
+#: page.html:159
 msgid ""
 "One condition: writing a sale must be faster than in your paper notebook. If it is slower, that "
 "screen will be redone."
 msgstr "شرط واحد: يجب أن يكون تسجيل البيع أسرع من الدفتر الورقي. إذا كان أبطأ، سنعيد تصميم هذه الشاشة."
 
-#: page.html:153
+#: page.html:160
 #, fuzzy
 msgid "What comes first: debts and sales. Then goods, port and true cost."
 msgstr "في البداية: الديون والبيع بالكتابة. ثم الصوت. ثم البضاعة والمرفأ والكلفة الحقيقية."
 
-#: page.html:158
+#: page.html:165
 msgid "What does one piece really cost you?"
 msgstr "كم تكلّفك القطعة فعلًا؟"
 
-#: page.html:159
+#: page.html:166
 msgid ""
 "The supplier's price, plus everything you paid to bring the goods in, divided by the number of "
 "pieces."
 msgstr "سعر المورّد، زائد كل ما دفعته لإحضار البضاعة، مقسومًا على عدد القطع."
 
-#: page.html:163
+#: page.html:170
 #, fuzzy
 msgid "You pay the supplier in"
 msgstr "تدفع للمورّد بعملة"
 
-#: page.html:165
+#: page.html:172
 #, fuzzy
 msgid "US dollars"
 msgstr "الدولار الأميركي"
 
-#: page.html:166
+#: page.html:173
 #, fuzzy
 msgid "Chinese yuan"
 msgstr "اليوان الصيني"
 
-#: page.html:167
+#: page.html:174
 #, fuzzy
 msgid "Turkish lira"
 msgstr "الليرة التركية"
 
-#: page.html:171
+#: page.html:178
 msgid "Supplier's price, whole order"
 msgstr "سعر المورّد، للطلبية كلها"
 
-#: page.html:172
+#: page.html:179
 msgid "Freight"
 msgstr "الشحن"
 
-#: page.html:173
+#: page.html:180
 msgid "Customs"
 msgstr "الجمارك"
 
-#: page.html:174
+#: page.html:181
 msgid "Port and other fees"
 msgstr "رسوم المرفأ ورسوم أخرى"
 
-#: page.html:175
+#: page.html:182
 msgid "Number of pieces"
 msgstr "عدد القطع"
 
-#: page.html:176
+#: page.html:183
 msgid "Your selling price, one piece"
 msgstr "سعر بيعك للقطعة الواحدة"
 
-#: page.html:191 page.html:349
+#: page.html:198 page.html:356
 msgid "Example figures. Type yours over them. They stay in this page and go nowhere."
 msgstr "هذه أرقام للمثال. اكتب أرقامك مكانها. تبقى في هذه الصفحة ولا تُرسل إلى أي مكان."
 
-#: page.html:192 page.html:348
+#: page.html:199 page.html:355
 msgid "Empty the boxes"
 msgstr "أفرغ الخانات"
 
-#: page.html:193
+#: page.html:200
 msgid "The calculation needs JavaScript. The result shown is the example."
 msgstr "الحساب يحتاج إلى JavaScript. النتيجة الظاهرة هي نتيجة المثال."
 
-#: page.html:199
+#: page.html:206
 msgid "What you think you earn"
 msgstr "ما تظن أنك تربحه"
 
-#: page.html:202
+#: page.html:209
 msgid "Selling price less the supplier's price"
 msgstr "سعر البيع ناقص سعر المورّد"
 
-#: page.html:205
+#: page.html:212
 msgid "What you really earn"
 msgstr "ما تربحه فعلًا"
 
-#: page.html:208
+#: page.html:215
 msgid "Selling price less the true cost"
 msgstr "سعر البيع ناقص الكلفة الحقيقية"
 
-#: page.html:211
+#: page.html:218
 msgid "True cost of one piece"
 msgstr "الكلفة الحقيقية للقطعة:"
 
-#: page.html:212 page.html:332
+#: page.html:219 page.html:339
 #, python-brace-format
 msgid "You earn {real} on each piece, not {think}."
 msgstr "تربح {real} في كل قطعة، وليس {think}."
 
-#: page.html:213
+#: page.html:220
 msgid ""
 "Rent, wages and debts nobody pays are not counted. For customs, type the amount your customs "
 "broker gives you."
@@ -360,11 +365,11 @@ msgstr ""
 "الإيجار والأجور والديون التي لا يدفعها أحد غير محسوبة هنا. في خانة الجمارك، اكتب المبلغ الذي "
 "يحدده لك المخلّص الجمركي."
 
-#: page.html:222
+#: page.html:229
 msgid "Goods waiting at the port: one line"
 msgstr "بضاعة تنتظر في المرفأ: سطر واحد"
 
-#: page.html:223
+#: page.html:230
 #, fuzzy
 msgid ""
 "While the goods wait: one status, two dates and a short note. When they arrive, you add what you "
@@ -373,7 +378,7 @@ msgstr ""
 "عندما تنتظر البضاعة: حالة واحدة، وتاريخان، وملاحظة قصيرة. عندما تصل، تضيف ما دفعته للشحن والجمارك"
 " والمرفأ. اشتريت محليًا؟ اختر «مستلمة»: لا مرفأ ولا تواريخ."
 
-#: page.html:224
+#: page.html:231
 msgid ""
 "No container tracking, no customs forms, no fees worked out for you. Your forwarder and your "
 "customs broker know these better than an app."
@@ -381,56 +386,56 @@ msgstr ""
 "لا تتبّع للحاويات، ولا أوراق جمركية، ولا حساب للرسوم. وكيل الشحن والمخلّص الجمركي يعرفان هذا أفضل"
 " من أي تطبيق."
 
-#: page.html:227
+#: page.html:234
 #, fuzzy
 msgid "You fill in"
 msgstr "أنت تملأ"
 
-#: page.html:228
+#: page.html:235
 msgid "Istanbul, at the port 20 Dec, free until 29 Dec"
 msgstr "إسطنبول، في المرفأ 20 كانون الأول، المهلة المجانية حتى 29 كانون الأول"
 
-#: page.html:229
+#: page.html:236
 msgid "You see, on 26 December"
 msgstr "أنت ترى، يوم 26 كانون الأول"
 
-#: page.html:231
+#: page.html:238
 msgid "Istanbul"
 msgstr "إسطنبول"
 
-#: page.html:231
+#: page.html:238
 msgid "At the port for 6 days. Free until 29 Dec."
 msgstr "في المرفأ منذ 6 أيام. المهلة المجانية حتى 29 كانون الأول."
 
-#: page.html:232
+#: page.html:239
 msgid "Izmir"
 msgstr "إزمير"
 
-#: page.html:232
+#: page.html:239
 msgid "At the port for 8 days. Free until 27 Dec."
 msgstr "في المرفأ منذ 8 أيام. المهلة المجانية حتى 27 كانون الأول."
 
-#: page.html:232
+#: page.html:239
 msgid "1 day left"
 msgstr "بقي يوم واحد"
 
-#: page.html:233
+#: page.html:240
 msgid "Guangzhou"
 msgstr "غوانزو"
 
-#: page.html:233
+#: page.html:240
 msgid "At the port for 12 days. Free until 24 Dec."
 msgstr "في المرفأ منذ 12 يومًا. المهلة المجانية حتى 24 كانون الأول."
 
-#: page.html:233
+#: page.html:240
 msgid "Date passed"
 msgstr "انتهت المهلة"
 
-#: page.html:233
+#: page.html:240
 msgid "Note: held by customs, one paper is missing."
 msgstr "ملاحظة: محجوزة في الجمارك، تنقص ورقة واحدة."
 
-#: page.html:235
+#: page.html:242
 msgid ""
 "Example. The free date is the one your forwarder gives you. A line stands out when 2 days or "
 "fewer are left."
@@ -438,66 +443,66 @@ msgstr ""
 "هذا مثال. وكيل الشحن يعطيك تاريخ نهاية المهلة المجانية. يظهر السطر بلون آخر عندما يبقى يومان أو "
 "أقل."
 
-#: page.html:240
+#: page.html:247
 msgid "Is it for you?"
 msgstr "هل يناسبك؟"
 
-#: page.html:242
+#: page.html:249
 msgid "For you if"
 msgstr "يناسبك إذا"
 
-#: page.html:242
+#: page.html:249
 msgid "Not for you if"
 msgstr "لا يناسبك إذا"
 
-#: page.html:244
+#: page.html:251
 #, fuzzy
 msgid "You buy clothes abroad or locally and sell them by the pack"
 msgstr "كنت تشتري الملابس من الخارج أو محليًا وتبيعها بالرزمة"
 
-#: page.html:244
+#: page.html:251
 msgid "You sell by the piece and need a till"
 msgstr "كنت تبيع بالقطعة وتحتاج إلى صندوق كاشير"
 
-#: page.html:245
+#: page.html:252
 msgid "Some customers pay you later"
 msgstr "كان بعض زبائنك يدفعون لاحقًا"
 
-#: page.html:245
+#: page.html:252
 msgid "You need invoices or accounting"
 msgstr "كنت تحتاج إلى فواتير أو محاسبة"
 
-#: page.html:246
+#: page.html:253
 msgid "You order without being sure what is left, or what you paid last time"
 msgstr "كنت تطلب البضاعة ولا تعرف تمامًا كم بقي عندك، أو كم دفعت آخر مرة"
 
-#: page.html:246
+#: page.html:253
 msgid "An app you keep up to date already tells you"
 msgstr "كان عندك تطبيق تملؤه بانتظام ويخبرك بذلك"
 
-#: page.html:247
+#: page.html:254
 #, fuzzy
 msgid "An estimate of what is left is enough"
 msgstr "كان يكفيك تقدير لما بقي عندك"
 
-#: page.html:247
+#: page.html:254
 #, fuzzy
 msgid "You count stock size by size"
 msgstr "كنت تعدّ المخزون مقاسًا مقاسًا"
 
-#: page.html:248
+#: page.html:255
 msgid "Your notebook is on paper or in WhatsApp"
 msgstr "كان دفترك على الورق أو في واتساب"
 
-#: page.html:248
+#: page.html:255
 msgid "You want your figures to stay on your phone only"
 msgstr "كنت تريد أن تبقى أرقامك في هاتفك فقط"
 
-#: page.html:255
+#: page.html:262
 msgid "What you can use today"
 msgstr "ما يمكنك استعماله اليوم"
 
-#: page.html:256
+#: page.html:263
 msgid ""
 "On the pages we read, no tool was at once in Arabic, free with no limit, with debts, packs and "
 "true cost. That is the only reason to build saysold."
@@ -505,11 +510,11 @@ msgstr ""
 "في الصفحات التي قرأناها، لم نجد أداة تجمع كل هذا: اللغة العربية، والمجانية بلا حد، والديون، "
 "والرزم، والكلفة الحقيقية. هذا هو السبب الوحيد لصنع saysold."
 
-#: page.html:257
+#: page.html:264
 msgid "We read these pages on 26 December 2026. We did not try the apps."
 msgstr "قرأنا هذه الصفحات في 26 كانون الأول 2026. لم نجرّب التطبيقات."
 
-#: page.html:262
+#: page.html:269
 #, fuzzy
 msgid ""
 "The closest free app we saw, on Android. Arabic and English, customers and suppliers, works "
@@ -518,19 +523,19 @@ msgstr ""
 "أقرب تطبيق مجاني رأيناه، على أندرويد. بالعربية والإنجليزية، للزبائن والمورّدين، يعمل بلا إنترنت، "
 "ويرسل تذكيرًا عبر واتساب. وهو يكتب العملية من جملة تقولها أو تكتبها."
 
-#: page.html:263
+#: page.html:270
 #, fuzzy
 msgid ""
 "Its free version covers 100 customers on one device, according to a copy of its page from "
 "November 2026."
 msgstr "نسخته المجانية تكفي 100 زبون على جهاز واحد، بحسب نسخة من صفحته تعود إلى تشرين الثاني 2026."
 
-#: page.html:264
+#: page.html:271
 #, fuzzy
 msgid "If you only need to know who owes you, try this one first."
 msgstr "إذا كنت تريد فقط أن تعرف من عليه دين لك، فجرّب هذا التطبيق أولًا."
 
-#: page.html:268
+#: page.html:275
 #, fuzzy
 msgid ""
 "Arabic, debts, stock and profit, works without network, on Android. We saw no shipments, customs "
@@ -539,13 +544,13 @@ msgstr ""
 "بالعربية، فيه الديون والمخزون والربح، ويعمل بلا إنترنت، على أندرويد. لم نجد فيه الشحنات ولا "
 "الجمارك ولا الرزم."
 
-#: page.html:272
+#: page.html:279
 msgid ""
 "Arabic, sales on credit, sizes and colours, import costs shared over the products, and a link to "
 "an AI assistant. You pay after a trial. Take it if you want a full business program."
 msgstr ""
 
-#: page.html:276
+#: page.html:283
 msgid ""
 "Stock and customer debts, in French and English. We saw no Arabic. The free plan stops at 25 "
 "products."
@@ -553,16 +558,16 @@ msgstr ""
 "المخزون وديون الزبائن، بالفرنسية والإنجليزية. لم نجد فيه العربية. النسخة المجانية تتوقف عند 25 "
 "منتجًا."
 
-#: page.html:282
+#: page.html:289
 msgid "Your figures: who sees them"
 msgstr "أرقامك: من يراها؟"
 
-#: page.html:284
+#: page.html:291
 #, fuzzy
 msgid "What does it cost?"
 msgstr "كم يكلّف؟"
 
-#: page.html:285
+#: page.html:292
 #, fuzzy
 msgid ""
 "Nothing for you. The person who installs it pays for a small server: about 7 euros a month, at "
@@ -571,11 +576,11 @@ msgstr ""
 "لا شيء عليك. الشخص الذي يركّبه يدفع أجرة سيرفر صغير: نحو 7 يورو في الشهر، بأسعار 25 كانون الأول "
 "2026."
 
-#: page.html:286
+#: page.html:293
 msgid "Who keeps them?"
 msgstr "من يحفظها؟"
 
-#: page.html:287
+#: page.html:294
 msgid ""
 "The person who installs saysold on a server for you. That person can technically read everything:"
 " names, debts, prices. It must be someone you trust."
@@ -583,47 +588,47 @@ msgstr ""
 "الشخص الذي يركّب لك saysold على سيرفر. يستطيع هذا الشخص تقنيًا أن يقرأ كل شيء: الأسماء والديون "
 "والأسعار. يجب أن يكون شخصًا تثق به."
 
-#: page.html:288
+#: page.html:295
 #, fuzzy
 msgid "Each business has its own separate notebook. No business sees another one."
 msgstr "سيكون لكل تاجر دفتره المنفصل. لا يرى أي تاجر دفتر تاجر آخر."
 
-#: page.html:289
+#: page.html:296
 msgid "And without network?"
 msgstr "وبلا إنترنت؟"
 
-#: page.html:290
+#: page.html:297
 msgid ""
 "Photos and shipments stop. You can still type a sale, a payment or a new customer, and read your "
 "lists as they were at the last connection. What you type waits in the phone. It leaves when you "
 "open saysold with a network. If the phone is lost before that, it is lost too."
 msgstr ""
 
-#: page.html:291
+#: page.html:298
 msgid "Can you leave?"
 msgstr "هل يمكنك ترك الأداة؟"
 
-#: page.html:292
+#: page.html:299
 #, fuzzy
 msgid "Yes. One button gives you everything in one Excel file."
 msgstr "نعم. زر واحد سيعطيك جداولك في ملفات تُفتح في Excel. الصور تأتي على حدة."
 
-#: page.html:293
+#: page.html:300
 msgid "And by voice?"
 msgstr ""
 
-#: page.html:294
+#: page.html:301
 msgid ""
 "Maybe, much later: you say the sale, and you still record it with one tap. What you say would "
 "then go through an outside AI service."
 msgstr ""
 
-#: page.html:300
+#: page.html:307
 #, fuzzy
 msgid "Photos and social networks"
 msgstr "الصور وشبكات التواصل"
 
-#: page.html:301
+#: page.html:308
 #, fuzzy
 msgid ""
 "Later: a Share button in the phone, with the photo and the text ready. You choose WhatsApp, "
@@ -633,7 +638,7 @@ msgstr ""
 "لاحقًا: زر مشاركة في الهاتف، والصورة والنص جاهزان. تختار واتساب أو فيسبوك أو إنستغرام. يُحفظ حساب"
 " الزبون على شبكات التواصل في بطاقته. لن ينشر saysold بدلًا منك، ولن يعرض قائمة متابعيك."
 
-#: page.html:302
+#: page.html:309
 #, fuzzy
 msgid ""
 "To plan posts and answer comments on Facebook and Instagram, use Meta's own tool. Meta presents "
@@ -642,19 +647,19 @@ msgstr ""
 "لتنظيم المنشورات والرد على التعليقات على فيسبوك وإنستغرام، استعمل أداة Meta نفسها. تقول Meta إنها"
 " مجانية."
 
-#: page.html:306
+#: page.html:313
 msgid "For developers"
 msgstr "للمبرمجين"
 
-#: page.html:308
+#: page.html:315
 msgid "Open source, MIT licence."
 msgstr ""
 
-#: page.html:309
+#: page.html:316
 msgid "Django, one code base, made for the phone first."
 msgstr "Django، شيفرة واحدة، مصممة للهاتف أولًا."
 
-#: page.html:310
+#: page.html:317
 msgid ""
 "Translations with gettext: one model, one file per language. They translate the screens, never "
 "the names you type."
@@ -662,23 +667,23 @@ msgstr ""
 "الترجمة بواسطة gettext: نموذج واحد، وملف واحد لكل لغة. تُترجم الشاشات فقط، ولا تُترجم الأسماء "
 "التي تكتبها."
 
-#: page.html:311
+#: page.html:318
 msgid "English first. Arabic comes next, then Turkish and Chinese."
 msgstr ""
 
-#: page.html:312
+#: page.html:319
 msgid "Code of the tool, of this page, and the guide to install it:"
 msgstr ""
 
-#: page.html:322
+#: page.html:329
 msgid "Published by"
 msgstr "الناشر:"
 
-#: page.html:323
+#: page.html:330
 msgid "Hosted by"
 msgstr "الاستضافة:"
 
-#: page.html:324
+#: page.html:331
 #, fuzzy
 msgid ""
 "This page has no cookie and no visitor count. GitHub, which hosts it, logs visitors' internet "
@@ -687,79 +692,79 @@ msgstr ""
 "هذه الصفحة بلا ملفات تعريف ارتباط (cookies) وبلا عدّاد زوار. تستضيفها GitHub وتسجّل عناوين "
 "الإنترنت للزوار. ترسل Google الخطوط، فتصل إليها هذه العناوين أيضًا."
 
-#: page.html:330
+#: page.html:337
 msgid "Fill in the supplier's price, the pieces and your selling price."
 msgstr "املأ سعر المورّد وعدد القطع وسعر بيعك."
 
-#: page.html:331
+#: page.html:338
 msgid "Correct the marked box first."
 msgstr "صحّح الخانة المعلَّمة أولًا."
 
-#: page.html:333
+#: page.html:340
 #, fuzzy
 msgid "Both figures are the same, to the cent."
 msgstr "لا فرق بين الرقمين، حتى بالسنت."
 
-#: page.html:334
+#: page.html:341
 #, python-brace-format
 msgid "At this price you lose {loss} on each piece."
 msgstr "بهذا السعر تخسر {loss} في كل قطعة."
 
-#: page.html:335
+#: page.html:342
 msgid "At this price you earn nothing on the piece."
 msgstr "بهذا السعر لا تربح شيئًا في القطعة."
 
-#: page.html:336
+#: page.html:343
 msgid "Type a number, for example 1200."
 msgstr "اكتب رقمًا، مثل 1200."
 
-#: page.html:337
+#: page.html:344
 msgid "The number cannot be below zero."
 msgstr "لا يمكن أن يكون الرقم أقل من صفر."
 
-#: page.html:338
+#: page.html:345
 msgid "Type a whole number, 1 or more."
 msgstr "اكتب عددًا صحيحًا، 1 أو أكثر."
 
-#: page.html:339
+#: page.html:346
 #, python-brace-format
 msgid "Empty, so counted as zero: {fields}."
 msgstr "خانات فارغة، حُسبت صفرًا: {fields}."
 
-#: page.html:340
+#: page.html:347
 msgid ", "
 msgstr "، "
 
-#: page.html:341
+#: page.html:348
 #, fuzzy
 msgid "1 US dollar = how many yuan?"
 msgstr "1 دولار أميركي = كم يوانًا؟"
 
-#: page.html:342
+#: page.html:349
 #, fuzzy
 msgid "1 US dollar = how many Turkish lira?"
 msgstr "1 دولار أميركي = كم ليرة تركية؟"
 
-#: page.html:343
+#: page.html:350
 #, fuzzy
 msgid "Type the rate you paid."
 msgstr "اكتب سعر الصرف الذي دفعت به."
 
-#: page.html:344
+#: page.html:351
 #, fuzzy
 msgid "The rate must be above zero."
 msgstr "يجب أن يكون سعر الصرف أكبر من صفر."
 
-#: page.html:345
+#: page.html:352
 #, fuzzy, python-brace-format
 msgid "Supplier's price in dollars: {amount}. The other boxes stay in dollars."
 msgstr "سعر المورّد بالدولار: {amount}. الخانات الأخرى تبقى بالدولار."
 
-#: page.html:346
+#: page.html:353
 msgid "Your figures stay in this page and go nowhere."
 msgstr "تبقى أرقامك في هذه الصفحة ولا تُرسل إلى أي مكان."
 
-#: page.html:347
+#: page.html:354
 msgid "Show the example again"
 msgstr "أعد إظهار المثال"
 
