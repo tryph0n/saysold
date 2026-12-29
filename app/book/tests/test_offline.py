@@ -13,7 +13,7 @@ from django.core.signals import request_finished, request_started
 from django.test import override_settings, tag
 from django.utils import timezone
 
-from book.amounts import without_marks
+from book.amounts import read_amount, show_amount, without_marks
 from book.ledger import make_book
 from book.models import Customer, Entry
 
@@ -928,7 +928,7 @@ class OfflineTest(Phone):
         self.page.locator(".sum label", has_text="$").tap()
         self.page.get_by_label("Sum").fill("50")
         self.page.get_by_role("button", name="Save").tap()
-        expect(self.waiting.locator(".typed")).to_contain_text("50$")
+        expect(self.waiting.locator(".typed")).to_contain_text("$50")
         expect(self.waiting.locator(".reason")).to_have_text(
             "Write the goods brought back in LBP, the currency of their sale."
         )
@@ -1052,6 +1052,36 @@ class OfflineTest(Phone):
         self.page.goto(self.live_server_url)
         self.assertEqual(list(self.places()), ["Karim", "Rana", "Zamir"])
 
+    def test_a_waiting_sum_is_the_one_that_the_server_will_write(self):
+        def shown(typed, currency):
+            return self.page.evaluate("(sum) => sumOf(...sum)", [typed, currency])
+
+        for typed, currency in [
+            ("1250000", "LBP"),
+            ("1500.00", "LBP"),
+            ("0510", "USD"),
+            ("0.50", "USD"),
+            ("1250.5", "USD"),
+            ("1,250.05", "USD"),
+            ("1.500", "USD"),  # not one dollar and a half
+            ("1 500 000,50", "USD"),
+        ]:
+            with self.subTest(typed, currency=currency):
+                self.assertEqual(
+                    shown(typed, currency),
+                    show_amount(read_amount(typed, currency), currency),
+                )
+        for typed, currency, as_typed in [
+            ("1.5000", "USD", "$1.5000"),
+            ("0.500", "USD", "$0.500"),
+            ("1,500,50", "USD", "$1,500,50"),
+            ("1.5", "LBP", "LBP\u00a01.5"),
+        ]:
+            with self.subTest(typed, currency=currency):
+                self.assertEqual(shown(typed, currency), as_typed)
+                with self.assertRaises(ValueError):
+                    read_amount(typed, currency)
+
     def test_the_row_of_a_customer_says_what_waits_for_him(self):
         self.debt("Karim", 51000)
         self.debt("Samir", 7000)
@@ -1060,8 +1090,8 @@ class OfflineTest(Phone):
         self.cut_the_network()
         self.open("Karim")
         self.pay("510")
-        self.sell("40")
-        words = "Not sent yet: Payment, 510, $; On credit, 40, $"
+        self.sell("1250000", before_saving=lambda: self.tick("LBP"))
+        words = "Not sent yet: Payment, $510; On credit, LBP\u00a01,250,000"
         expect(self.page.locator("[data-name=Karim] .who")).to_have_attribute(
             "data-unsent", words
         )
@@ -1079,7 +1109,7 @@ class OfflineTest(Phone):
         expect(self.page.locator("#waiting summary")).to_be_visible()
         expect(self.page.locator("#waiting summary")).to_contain_text("Not sent yet: 2")
         expect(self.page.locator("#waiting .last")).to_have_text(
-            "Karim, 40, $, On credit"
+            "Karim, LBP\u00a01,250,000, On credit"
         )
         self.page.get_by_role("link", name="New sale").tap()
         expect(self.page.locator("[data-name=Karim] .who")).to_have_attribute(
@@ -1088,7 +1118,7 @@ class OfflineTest(Phone):
         self.page.goto(self.live_server_url)
         self.bring_the_network_back()
         expect(self.page.locator("main [data-unsent]")).to_have_count(0)
-        expect(self.summary("Karim")).to_contain_text("$40")
+        expect(self.summary("Karim")).to_contain_text("LBP\u00a01,250,000")
 
     # The statement that the customer receives. It asks for money: it never leaves with sums that are not sure.
 
@@ -1496,7 +1526,7 @@ class OfflineTest(Phone):
         self.open("Karim")
         self.expect_no_statement("[name=account][open]")
         expect(self.page.locator("[data-name=Karim] nav")).to_have_attribute(
-            "data-unsent", "Not sent yet: Payment, 1.5000, $"
+            "data-unsent", "Not sent yet: Payment, $1.5000"
         )
         self.close_customer()
         self.open("Samir")
@@ -1745,7 +1775,7 @@ class OfflineTest(Phone):
         self.cut_the_network()
         self.open("Karim")
         self.pay("510")
-        whole = "Not sent yet: Payment, 510, $"
+        whole = "Not sent yet: Payment, $510"
         expect(self.page.locator("[data-name=Karim] .who")).to_have_attribute(
             "data-unsent", whole
         )
@@ -1935,7 +1965,7 @@ class OfflineTest(Phone):
         for count in [0, 1]:
             self.page.get_by_role("button", name="Remove").tap()
             expect(self.page.locator("#waiting .removed")).to_have_count(count)
-        self.assertIn("Karim, 180, $, On credit", answers[0])
+        self.assertIn("Karim, $180, On credit", answers[0])
         expect(self.page.get_by_text("It will try again")).to_be_hidden()
 
     def test_a_customer_page_says_when_it_is_only_a_copy(self):

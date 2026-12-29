@@ -88,12 +88,26 @@ function read(form, button) {
   return data;
 }
 
-// What was typed, word for word: Karim, 180, $, On credit.
+// What was typed, with each sum as Django shows it: Karim, $180, On credit.
 function typed(form, button) {
-  const words = [...form.elements]
-    .filter((field) => "typed" in field.dataset && field !== button && field.value && (field.type !== "radio" || field.checked))
-    .map((field) => [field.dataset.word, field.dataset.typed || field.value].filter(Boolean).join(" "));
+  const fields = [...form.elements].filter((field) => "typed" in field.dataset && field !== button && field.value);
+  const currency = fields.find((field) => field.type === "radio" && field.checked)?.dataset.typed;
+  const words = fields.filter((field) => field.type !== "radio").map((field) => {
+    const word = field.inputMode === "decimal" ? sumOf(field.value.trim(), currency) : field.dataset.typed || field.value;
+    return [field.dataset.word, word].filter(Boolean).join(" ");
+  });
   return [form.dataset.typed, ...words, button.dataset.typed || button.textContent.trim()].filter(Boolean);
+}
+
+// The sum that read_amount in amounts.py will read, in the form of show_amount. A form that is refused, or that only Django
+// reads (Arabic digits, for example), stays as typed: "1.500" is fifteen hundred, and must say so before it leaves. Zero and
+// a sum over the limit keep their value here: Django refuses them in words.
+function sumOf(text, currency) {
+  const [, whole, mark, point, cents = ""] = text.match(/^([1-9]\d{0,2}([., ])\d{3}(?:\2\d{3})*|\d+)(?:([.,])(\d\d?))?$/) ?? [];
+  const unclear = !whole || (mark && mark === point) || (currency === "LBP" && Number(cents));
+  const number = unclear ? text : whole.replace(/[., ]|^0+(?=\d)/g, "").replace(/\B(?=(\d{3})+$)/g, ",")
+    + (Number(cents) ? `.${cents.padEnd(2, "0")}` : "");
+  return (currency === "LBP" ? "LBP\u00a0" : "$") + number;
 }
 
 async function leave(form, button) {
@@ -391,7 +405,7 @@ function mark() {
   const words = new Map();
   for (const item of unsent) {
     const place = placeOf(item), { typed } = item;
-    const entry = [typed.at(-1), ...typed.slice(1, -1)].join(", "); // Payment, 510, $
+    const entry = [typed.at(-1), ...typed.slice(1, -1)].join(", "); // Payment, $510
     if (place) words.set(place, [...(words.get(place) ?? []), entry]);
   }
   for (const [place, entries] of words) {
