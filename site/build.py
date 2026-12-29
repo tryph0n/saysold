@@ -7,7 +7,7 @@
 2. Brings the locale/<language>/LC_MESSAGES/page.po of each page up to date with it.
 3. Lists every string that is missing, marked fuzzy, or has lost a placeholder: it shows in English.
 4. Writes docs/index.html (English, the source) and docs/ar/index.html (Arabic, a draft).
-5. Copies the share image, preview.png. preview.py draws it.
+5. Copies static/ (the screens, their font, the icon) and the share image, preview.png, that preview.py draws.
 
 A string to fix ends the script with an error code, except for a language marked as a draft.
 """
@@ -22,7 +22,6 @@ from babel.messages.catalog import Catalog
 from babel.messages.extract import extract_from_file
 from babel.messages.pofile import read_po, write_po
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from markupsafe import Markup
 
 SRC = Path(__file__).resolve().parent
 DOCS = SRC.parent / "docs"  # the folder that GitHub Pages serves
@@ -34,7 +33,7 @@ PAGES = {
     "en": {"dir": "ltr", "name": "English", "file": "index.html", "draft": False},
     "ar": {"dir": "rtl", "name": "العربية", "file": "ar/index.html", "draft": True},
 }
-TEMPLATES = ["page.html", "phone_strings.html"]
+TEMPLATES = ["page.html"]
 HEADERS = {
     "project": "saysold public page",
     "version": "1",
@@ -120,15 +119,6 @@ def reader(catalog):
     return (lambda text: pgettext(None, text)), pgettext
 
 
-def ltr(text):
-    """An amount stays left to right, also inside an Arabic sentence."""
-    return Markup('<bdi dir="ltr">{}</bdi>').format(text)
-
-
-def usd(amount):
-    return ltr(f"${amount:,.2f}")
-
-
 def main():
     pot = collect()
     to_fix = 0
@@ -144,7 +134,6 @@ def main():
             trim_blocks=True,
             lstrip_blocks=True,
         )
-        env.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "sort_keys": False}
         gettext, pgettext = reader(catalog)
         env.install_gettext_callables(
             gettext,
@@ -152,7 +141,6 @@ def main():
             newstyle=True,
             pgettext=pgettext,
         )
-        env.filters.update(usd=usd, ltr=ltr)
         html = env.get_template("page.html").render(
             language=language,
             page=page,
@@ -175,6 +163,9 @@ def main():
                 print(f"{language}  {kind}: {message.id}")
             if not page["draft"]:
                 to_fix += len(problems)
+    # Emptied first: a screen removed from static/ must not stay online.
+    shutil.rmtree(DOCS / "screens", ignore_errors=True)
+    shutil.copytree(SRC / "static", DOCS, dirs_exist_ok=True)
     shutil.copyfile(SRC / "preview.png", DOCS / "preview.png")
     return 1 if to_fix else 0
 
