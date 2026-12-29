@@ -318,11 +318,15 @@ body:has(.sell[data-chosen]) > footer { display: none; }
 .sell[data-chosen] .row { flex: 1 1 8rem; inline-size: auto; min-block-size: var(--tap); padding: 0; border: 0; font-size: var(--size-title); }
 .sell[data-chosen] .row::after { display: none; }
 .sell[data-chosen] .row .name { font-weight: 600; line-height: 1.15; }
+.sell.tight .customers { padding-block-end: 0; }
+.sell.tight .row { font-size: var(--size-text); }
+.sell.tight .row bdi { display: block; overflow: hidden; white-space: nowrap; }
 .another { display: flex; align-items: center; min-block-size: var(--tap); font-size: var(--size-small); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
 .sell > .problem { margin: 0 var(--edge) var(--s2); }
 .rest { display: flex; flex: 1; flex-direction: column; }
 .fields { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .fields > * { flex: 1 1 100%; }
+.fields .field > span:first-child { display: block; margin-inline-end: -10px; } /* "Paid now, in LBP" on one line at 320px */
 .fields > .field { flex: 1 1 8rem; } /* two side by side, one above the other in large text */
 .rest > .fields { padding: 0 var(--edge) var(--s2); }
 .app .fields input { font-size: calc(var(--fit, 1) * min(var(--size-sum), 9vw)); font-weight: 600; }
@@ -333,10 +337,10 @@ body:has(.sell[data-chosen]) > footer { display: none; }
 .fields .note { padding-inline: 10px; }
 .till { position: relative; }
 /* One line right above the total, for what is typed out of sight. The script shows it over the end of the fields, which leave
-   its height free under them: a line that comes or goes moves nothing. */
+   its height free under them: a line that comes or goes moves nothing. Two lines of large text push the total down. */
 .above { display: flex; align-items: center; min-block-size: 44px; padding-inline: 10px; background: var(--ground); font-size: min(var(--size-text), 7vw); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; overflow-wrap: anywhere; }
 .script .above { position: absolute; inset-inline: var(--edge); inset-block-end: 100%; }
-.script .rest > .fields { padding-block-end: 48px; }
+.script .rest > .fields { padding-block-end: max(48px, var(--line, 0px)); }
 .till .money { scroll-margin-block-start: 50px; }
 /* The first button of the form is the one that the Enter key taps, and the main one has its place at the end of the line. In
    large text it is under the other. */
@@ -346,13 +350,18 @@ body:has(.sell[data-chosen]) > footer { display: none; }
 /* The keypad (keypad.html). keypad.js shows it when everything has room; then the sum, the keys and the button never leave
    the screen, and what is above them scrolls behind them. Its height comes from the screen alone: a line that comes or goes
    above moves no key. */
-.app .payment:has(.keypad:not([hidden])) { position: sticky; inset-block-end: 0; z-index: 1; gap: 6px; padding-block-end: max(var(--edge), env(safe-area-inset-bottom)); background: var(--ground); }
+.app :is(.payment, .till):has(.keypad:not([hidden])) { position: sticky; inset-block-end: 0; z-index: 1; gap: 6px; padding-block-end: max(var(--edge), env(safe-area-inset-bottom)); background: var(--ground); }
 .app nav.card :is(a, summary, .send *) { scroll-margin-block-end: var(--under, 0); } /* what takes the focus comes above it */
+.sell:has(.keypad:not([hidden])) .customers { position: sticky; inset-block-start: 0; z-index: 1; }
+.fields :is(.field, input, summary) { scroll-margin-block: var(--over, 0px) calc(var(--under, 0px) + var(--line, 0px)); }
 .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; block-size: clamp(194px, 100dvh - 530px, 300px); touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
 .key { position: relative; display: grid; place-items: center; min-block-size: 0; padding: 0; border-radius: var(--round-inset); background: var(--card); font-size: min(var(--size-title), 36px); font-weight: 500; line-height: 1; touch-action: inherit; }
 .key::before { content: ""; position: absolute; inset: -3px; } /* no dead place between two keys */
-.app div.sum > label:has(> .told:not([hidden])) { position: relative; color: transparent; }
+.app :is(div.sum > label, .field):has(> .told:not([hidden])) { position: relative; }
+.app div.sum > label:has(> .told:not([hidden])), .field:has(> .told:not([hidden])) > span:first-child { color: transparent; }
 .told { position: absolute; inset-inline: 0; inset-block-start: 50%; translate: 0 -50%; color: var(--alert); font-size: min(var(--size-text), 6vw); font-weight: 600; line-height: 1.15; } /* two lines at most, beside the currencies */
+.field > .told { inset-inline: var(--s3); inset-block-start: 6px; translate: none; font-size: var(--size-small); line-height: 1.05; } /* above the digits */
+.key[aria-disabled=true] { background: none; color: var(--soft); }
 form:has([name="currency"][value="USD"]:checked) .key.lbp, form:has([name="currency"][value="LBP"]:checked) .key.usd { display: none; }
 
 /* ---------- the bottom of a page: what is said and what waits, a third of the screen at most, above its buttons. It lies

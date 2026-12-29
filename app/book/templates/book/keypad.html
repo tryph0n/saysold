@@ -1,4 +1,4 @@
-{% load i18n %}{# The keys under the sum of a form, for keypad.js: hidden until it finds room for them. No key saves, and none is a stop of Tab. #}
+{% load i18n %}{# The keys under the sum of a payment, a sale or an old debt, for keypad.js: hidden until it finds room for them. No key saves, and none is a stop of Tab. #}
 <div class="keypad" dir="ltr" hidden>
   {% for digit in "123456789" %}<button type="button" class="key" tabindex="-1" value="{{ digit }}">{{ digit }}</button>
   {% endfor %}

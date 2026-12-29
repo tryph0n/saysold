@@ -1,8 +1,8 @@
-// The keypad under the sum of a payment (keypad.html). It is one more way to type in the field: what comes from a keyboard,
-// a paste or the menu of the phone stays as it came, and Django alone says which sums it accepts.
+// The keypad under the sum of a payment, a sale or an old debt (keypad.html). It is one more way to type in the field: what
+// comes from a keyboard, a paste or the menu of the phone stays as it came, and Django alone says which sums it accepts.
 // It needs nothing from queue.js but `withCommas`, and tells it nothing but the "input" event of the field.
 
-const keypad = document.querySelector(".payment .keypad");
+const keypad = document.querySelector(".app .keypad");
 const form = keypad?.closest("form");
 const status = keypad?.querySelector("[role=status]");
 const told = keypad?.querySelector(".told"); // why a key typed nothing, in the place of the label until the next key
@@ -12,12 +12,18 @@ const told = keypad?.querySelector(".told"); // why a key typed nothing, in the 
 // It is there only when the whole name, the sum, every key and the button are in sight together. Else the phone opens its own
 // keyboard. Nobody is ever without both: inputmode="none" comes and goes with the keys.
 function lay() {
-  const account = form.closest("[name=account][open]"); // the page of a customer has no keypad
-  if (!account) return hush();
-  const name = account.querySelector("summary"), owing = account.querySelector(".owing");
-  watch(account, name);
-  const shown = !keypad.hidden, cut = account.classList.contains("tight");
+  const account = form.closest("[name=account][open]"), sale = form.isConnected && form.matches(".sell[data-chosen]");
+  if (!account && !sale) return hush(); // the page of a customer has no keypad
+  const shown = !keypad.hidden;
   keypad.hidden = false;
+  const fits = account ? fitsPayment(account, shown) : fitsSale();
+  keypad.hidden = !fits;
+  if (fits !== shown) for (const field of form.querySelectorAll("[inputmode]")) change(field, fits);
+}
+
+function fitsPayment(account, shown) {
+  const name = account.querySelector("summary"), owing = account.querySelector(".owing"), cut = account.classList.contains("tight");
+  watch(account, name);
   // With what is owed under the name, else with both on one line if the name is not cut, else what is owed scrolls away.
   const words = name.querySelector("bdi");
   const fits = [[false, owing?.offsetHeight ?? 0], [true, 0], [false, 0]].some(([tight, more]) => {
@@ -28,9 +34,25 @@ function lay() {
   else {
     account.style.removeProperty("--under");
     account.classList.toggle("tight", cut && !shown);
-    keypad.hidden = true;
   }
-  if (fits !== shown) for (const field of form.querySelectorAll("[inputmode]")) change(field, fits);
+  return fits;
+}
+
+// The name, one row of the fields, the line that says what the others hold, and all that is under it. That line counts for its
+// least height: the keys must not go away because of what is typed.
+function fitsSale() {
+  const [name, line, till, field] = [".customers", ".above", ".till", ".fields .field"].map((part) => form.querySelector(part));
+  const words = name.querySelector("[aria-current] bdi");
+  watch(name, till);
+  const fits = [false, true].some((tight) => { // the name as it is, else on one line if it is not cut
+    form.classList.toggle("tight", tight);
+    return name.offsetHeight + parseFloat(getComputedStyle(line).minBlockSize) + till.offsetHeight + field.offsetHeight <= document.documentElement.clientHeight
+      && words.scrollWidth <= words.clientWidth;
+  });
+  if (!fits) form.classList.remove("tight");
+  form.style.setProperty("--over", `${name.offsetHeight}px`);
+  form.style.setProperty("--under", `${fits ? till.offsetHeight : 0}px`);
+  return fits;
 }
 
 function change(field, ours) {
@@ -50,7 +72,15 @@ function watch(...boxes) {
   watched = boxes;
   watched.forEach((box) => sizes.observe(box));
 }
-if (keypad) sizes.observe(form);
+if (keypad) {
+  sizes.observe(form);
+  addEventListener("resize", lay); // a long form keeps its height
+  form.addEventListener("focusin", ({ target }) => {
+    lay(); // a customer has just been chosen: the phone must not open its keyboard for a moment
+    // Packs are whole: no point and no zeros by three. Not "disabled", which would take the focus of the field away.
+    for (const key of keypad.querySelectorAll(".usd, .lbp")) key.ariaDisabled = target.dataset.keyboard === "numeric";
+  });
+}
 
 // ---------- A key
 
@@ -64,7 +94,7 @@ function press(character) {
     field.focus({ preventScroll: true });
     field.setSelectionRange(field.value.length, field.value.length);
   }
-  const { value, selectionEnd: end } = field, grouped = plainSum.test(value);
+  const { value, selectionEnd: end } = field, grouped = field.dataset.keyboard !== "numeric" && plainSum.test(value);
   let { selectionStart: start } = field;
   // Erase takes the selection, or what is before the cursor. Not a comma alone: it would come back at once.
   const nothing = () => (grouped ? /^,*$/.test(value.slice(start, end)) : start === end);
@@ -117,7 +147,7 @@ let pause;
 function say(field) {
   clearTimeout(pause);
   pause = setTimeout(() => {
-    status.textContent = `${field.closest("label").querySelector(".unit").innerText} ${field.value || 0}`;
+    status.textContent = `${field.dataset.keyboard === "numeric" ? "" : form.querySelector(".figure .unit").innerText} ${field.value || 0}`.trim();
   }, 1000);
 }
 function hush() {
@@ -129,10 +159,12 @@ function hush() {
 // A key types when the finger leaves the screen. Not at "click": two thumbs that overlap give none, and a digit would be lost.
 // They type in the order in which they came down. A finger may roll a little over the edge of the key. One that goes away, or
 // two that zoom, type nothing.
+const KEY = ".key:not([aria-disabled=true])";
 const pressed = new Map(); // by finger
 const typedAt = new WeakMap(); // by key
 keypad?.addEventListener("pointerdown", ({ target, button, pointerId, clientX: x, clientY: y }) => {
-  if (!button && target.closest(".key")) pressed.set(pointerId, { key: target.closest(".key"), x, y });
+  const key = target.closest(KEY);
+  if (!button && key) pressed.set(pointerId, { key, x, y });
 });
 addEventListener("pointercancel", ({ pointerId }) => pressed.delete(pointerId));
 addEventListener("pointerup", ({ pointerId, clientX, clientY, timeStamp }) => {
@@ -148,7 +180,7 @@ addEventListener("pointerup", ({ pointerId, clientX, clientY, timeStamp }) => {
 });
 // The click that follows has typed already. One that comes alone is of a screen reader.
 keypad?.addEventListener("click", ({ target, detail, timeStamp }) => {
-  const key = target.closest(".key");
+  const key = target.closest(KEY);
   if (key && !(detail && timeStamp - typedAt.get(key) < 1000)) press(key.value);
 });
 keypad?.addEventListener("mousedown", (event) => event.preventDefault()); // the focus stays where it is, between two keys too

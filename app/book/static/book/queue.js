@@ -586,7 +586,7 @@ function showField() {
   if (!field.matches(".rows .payment input, .app .sell input:not([type=search])")) return;
   const { form } = field, account = form.closest("[name=account]"), money = $(".money", form);
   if (account && $("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
-  for (const it of money.contains(field) ? [$(".main", form), money, field] : [field.closest(".field")]) it.scrollIntoView({ block: "nearest" });
+  for (const it of money.contains(field) ? [$(".main", form), money, field] : [field.closest(".field"), field]) it.scrollIntoView({ block: "nearest" });
   sign();
 }
 addEventListener("click", showField);
@@ -628,11 +628,12 @@ function sign() {
   const form = line.closest("form"), currency = form.elements.currency.value;
   const typed = [...form.querySelectorAll(".rest > .fields input:not([type=hidden])")].filter(({ value }) => value.trim()).map(({ name, type, value }) => {
     const text = type === "date" ? new Date(`${value}T12:00`).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })
-      : ["paid", "pack_price"].includes(name) ? sumOf(value.trim(), currency) : value.trim();
+      : ["paid", "pack_price"].includes(name) ? sumOf(value.trim(), currency) : value.trim().replace(/^(.{20}).{2,}/u, "$1\u2026"); // a long model
     return name === "packs" && text === "1" ? line.dataset.one : line.dataset[name].replace("{}", () => `\u2068${text}\u2069`); // Arabic and Latin side by side
   });
   line.dataset.words ??= line.textContent;
   line.textContent = typed.join(", ") || line.dataset.words;
+  form.style.setProperty("--line", `${line.offsetHeight}px`);
   line.classList.toggle("gone", !hiddenParts(form).length);
 }
 addEventListener("click", (event) => {

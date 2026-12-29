@@ -207,8 +207,8 @@ msgid "Sale"
 msgstr ""
 
 #: book/models.py:31 book/templates/book/sell.html:2
-#: book/templates/book/sell.html:13 book/templates/book/sell.html:53
-#: book/templates/book/sell.html:55
+#: book/templates/book/sell.html:13 book/templates/book/sell.html:54
+#: book/templates/book/sell.html:56
 msgid "Old debt"
 msgstr ""
 
@@ -488,7 +488,7 @@ msgid "For another country, start with + and its code."
 msgstr ""
 
 #: book/templates/book/edit.html:13 book/templates/book/entry.html:24
-#: book/templates/book/sell.html:53
+#: book/templates/book/sell.html:54
 msgid "Yes, save"
 msgstr ""
 
@@ -782,15 +782,15 @@ msgstr ""
 msgid "%(sum)s paid now"
 msgstr ""
 
-#: book/templates/book/sell.html:53 book/templates/book/sell.html:58
+#: book/templates/book/sell.html:54 book/templates/book/sell.html:59
 msgid "Paid"
 msgstr ""
 
-#: book/templates/book/sell.html:53 book/templates/book/sell.html:57
+#: book/templates/book/sell.html:54 book/templates/book/sell.html:58
 msgid "On credit"
 msgstr ""
 
-#: book/templates/book/sell.html:55
+#: book/templates/book/sell.html:56
 msgid "Save old debt"
 msgstr ""
 

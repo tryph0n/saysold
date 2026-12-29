@@ -56,6 +56,8 @@ class SellTest(Phone):
         self.page.get_by_role("button", name="Correct it").tap()
         expect(self.page.get_by_role("alert")).to_contain_text("more than the sale")
         expect(self.page.locator(".row:visible")).to_have_text("Karim")
+        # The keys are gone, so each number has the keyboard of the phone.
+        expect(self.page.locator(".key:visible, [inputmode=none]")).to_have_count(0)
         for label, value in typed.items():
             field = self.page.get_by_label(label)
             expect(field).to_be_visible()
@@ -68,10 +70,55 @@ class SellTest(Phone):
             (self.karim, 3, 20000, "shirts", 5000),
         )
 
+    def tap(self, *names):
+        for name in names:
+            self.page.get_by_role("button", name=name, exact=True).tap()
+
+    def test_a_sale_typed_with_the_keypad_is_saved_as_it_was_shown(self):
+        """Packs are whole, and the cents of the two other sums follow the rule of a payment."""
+        self.choose()
+        packs = self.page.get_by_label("Packs")
+        packs.tap()
+        self.tap(*"1200")
+        point = self.page.get_by_role("button", name="Decimal point")
+        expect(point).to_be_disabled()
+        point.tap(force=True)
+        expect(packs).to_have_value("1200")
+        self.page.get_by_text("Model and price of a pack").tap()
+        for label in ["Paid now", "Price of a pack"]:
+            with self.subTest(label):
+                field = self.page.get_by_label(label)
+                field.tap()
+                self.tap(*"12", "Decimal point", *"500")
+                expect(field).to_have_value("12.50")
+                told = self.page.locator(".field", has=field).locator(".told")
+                expect(told).to_have_text("Cents have two digits.")
+        self.page.get_by_label("Total").tap()
+        self.tap(*"15000", "On credit")
+        expect(self.said).to_contain_text("$15,000")
+        sale = Entry.objects.get()
+        self.assertEqual(
+            (sale.amount, sale.currency, sale.packs, sale.paid, sale.pack_price),
+            (1500000, "USD", 1200, 1250, 1250),
+        )
+
+    def test_an_old_debt_typed_with_the_keypad_is_saved_with_its_day(self):
+        self.choose(path="/old/")
+        self.page.get_by_label("Since").fill("2026-01-15")
+        self.page.locator(".sum fieldset label", has_text="LBP").tap()
+        self.page.get_by_label("Still owed").tap()
+        self.tap("9", "000", "000", "Save old debt")
+        expect(self.said).to_contain_text("9,000,000")
+        debt = Entry.objects.get()
+        self.assertEqual(
+            (debt.customer, debt.kind, debt.amount, debt.currency, str(debt.day)),
+            (self.karim, "old", 9000000, "LBP", "2026-01-15"),
+        )
+
     def test_what_is_typed_out_of_sight_is_said_right_above_the_total(self):
         self.page.set_viewport_size({"width": 320, "height": 568})
         line = self.page.locator(".above")
-        for size, first in [(100, "model"), (200, "packs")]:
+        for size in (100, 200):
             with self.subTest(size):
                 self.choose()
                 self.page.evaluate(
@@ -91,12 +138,14 @@ class SellTest(Phone):
                         "10\\W* packs, \\W*LBP\\s200,000\\W* paid now, \\W*shirts"
                     )
                 )
-                line.tap()
-                field = self.page.locator(f"#{first}")
-                expect(field).to_be_focused()
-                self.assertTrue(
-                    field.evaluate("""(field) => {
-                        const { left, top, bottom } = field.getBoundingClientRect();
-                        return field.contains(document.elementFromPoint(left + 8, (top + bottom) / 2));
-                    }""")
-                )
+                for name in ["packs", "model"]:
+                    line.tap()
+                    field = self.page.locator(f"#{name}")
+                    expect(field).to_be_focused()
+                    self.assertTrue(
+                        field.evaluate("""(field) => {
+                            const { left, top, bottom } = field.getBoundingClientRect();
+                            return field.contains(document.elementFromPoint(left + 8, (top + bottom) / 2));
+                        }""")
+                    )
+                    self.page.keyboard.press("End")  # else a quick second tap
