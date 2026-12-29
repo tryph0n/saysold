@@ -1,2 +1,0 @@
-{% load money %}{# The sums of an account, one line per currency. #}
-<span class="owes" data-live>{% for currency, left in sums.items %}{% if left %}<bdi>{{ left|money:currency }}</bdi>{% endif %}{% endfor %}</span>

@@ -592,14 +592,15 @@ class OfflineTest(Phone):
 
     def test_the_part_paid_now_shows_the_currency_of_the_sale_on_each_page(self):
         def follows_the_sale():
-            for currency, other in [("LBP", "$"), ("$", "LBP")]:
+            label = self.page.locator("label", has=self.page.locator("#paid"))
+            for currency in ["LBP", "$"]:
                 self.page.locator(".sum fieldset label", has_text=currency).tap()
-                expect(self.page.locator(".paid b", has_text=currency)).to_be_visible()
-                expect(self.page.locator(".paid b", has_text=other)).to_be_hidden()
+                expect(label).to_have_text(
+                    f"Paid now, in {currency}", use_inner_text=True
+                )
 
         self.page.get_by_role("link", name="New sale").tap()
         self.page.get_by_role("button", name="Karim").tap()
-        self.page.get_by_text("A part is paid now").tap()
         follows_the_sale()
         self.page.get_by_label("Total").fill("180")
         self.page.get_by_label("Paid now").fill("200")
@@ -619,7 +620,6 @@ class OfflineTest(Phone):
         self,
     ):
         def as_an_older_page():
-            self.page.get_by_text("A part is paid now").tap()
             self.page.get_by_label("Paid now").fill("4,475,000")
             self.page.locator("form.sell").evaluate(
                 """(form) => form.insertAdjacentHTML(
@@ -643,10 +643,7 @@ class OfflineTest(Phone):
     def test_two_things_to_say_about_one_entry_are_two_sentences(self):
         self.sell(
             "1.5000",
-            before_saving=lambda: (
-                self.page.get_by_text("A part is paid now").tap(),
-                self.page.get_by_label("Paid now").fill("500,000"),
-            ),
+            before_saving=lambda: self.page.get_by_label("Paid now").fill("500,000"),
         )
         expect(self.waiting.locator(".reason")).to_have_text(
             "“1.5000” is not clear. Write it like 1500 or 1,500.50. "
@@ -1132,9 +1129,9 @@ class OfflineTest(Phone):
             "Karim, LBP\u00a01,250,000, On credit"
         )
         self.page.get_by_role("link", name="New sale").tap()
-        expect(self.page.locator("[data-name=Karim] .who")).to_have_attribute(
-            "data-unsent", words
-        )
+        names = self.page.locator(".customers .rows")
+        expect(names).to_contain_text("Karim")
+        expect(names).not_to_contain_text(re.compile(r"\$|LBP"))  # others may read it
         self.page.goto(self.live_server_url)
         expect(self.summary("Karim")).to_contain_text("Not sent yet")
         self.assertEqual(self.places(), before)
@@ -1804,18 +1801,6 @@ class OfflineTest(Phone):
         self.expect_statement("#said", "Total: $400")
         held[0].abort()  # and now it is really cut
         self.expect_no_statement("#said")
-
-    def test_a_new_customer_is_a_button_only_when_nobody_matches(self):
-        self.debt("Samir")
-        self.open_a_new_copy()
-        with self.page.expect_response("**/sell/"):
-            self.look_again()
-        self.page.goto(self.live_server_url + "/sell/")
-        for typed, frame in [("sam", "0px"), ("samuel", "2px")]:
-            self.find(typed)
-            new = self.page.locator("button.new")
-            expect(new).to_contain_text(typed)
-            expect(new).to_have_css("border-top-width", frame)
 
     def test_a_list_renewed_between_two_taps_does_not_mix_two_customers(self):
         self.two_customers()

@@ -33,6 +33,14 @@ class ChooseWithKeyboardTest(Phone):
                 return
         self.fail(f"Tab never stopped on {name}")
 
+    def back_to_other_customer(self):
+        another = self.page.get_by_role("button", name="Other customer")
+        for _ in range(8):  # through the fields above the total
+            self.page.keyboard.press("Shift+Tab")
+            if another.evaluate("link => link === document.activeElement"):
+                return
+        self.fail("Shift+Tab never stopped on Other customer")
+
     def written(self, amount=18000):
         self.wait_for(
             lambda: Entry.objects.filter(amount=amount).exists(), "the entry is written"
@@ -101,8 +109,7 @@ class ChooseWithKeyboardTest(Phone):
         self.page.keyboard.press("Tab")
         self.page.keyboard.press("Enter")
         self.page.keyboard.type("66")
-        self.page.keyboard.press("Shift+Tab")  # the new customer, then "Other customer"
-        self.page.keyboard.press("Shift+Tab")
+        self.back_to_other_customer()
         for _ in range(8):  # the key stays down: the browser repeats it
             self.page.keyboard.down("Enter")
         self.page.keyboard.up("Enter")
@@ -129,8 +136,7 @@ class ChooseWithKeyboardTest(Phone):
         self.tab_to(first)
         self.page.keyboard.press("Enter")
         self.page.keyboard.type("180")
-        self.page.keyboard.press("Shift+Tab")  # the customer, then "Other customer"
-        self.page.keyboard.press("Shift+Tab")
+        self.back_to_other_customer()
         self.page.keyboard.press("Enter")
         self.assertEqual(self.page.evaluate("document.activeElement.type"), "search")
         expect(self.page.locator(".customers .row:visible")).to_have_count(3)

@@ -93,6 +93,7 @@ function read(form, button) {
 function typed(form, button) {
   const fields = [...form.elements].filter((field) => "typed" in field.dataset && field !== button && field.value);
   const currency = fields.find((field) => field.type === "radio" && field.checked)?.dataset.typed;
+  fields.sort((one, other) => ("word" in one.dataset) - ("word" in other.dataset)); // the total, then the part paid of it
   const words = fields.filter((field) => field.type !== "radio").map((field) => {
     const word = (field.dataset.keyboard ?? field.inputMode) === "decimal" ? // keypad.js puts the keyboard of the phone away
       sumOf(field.value.trim(), currency) : field.dataset.typed || field.value;
@@ -159,6 +160,7 @@ function tell(form, text) {
 function show(main) {
   dropTokens(main);
   $("main").replaceWith(main);
+  watchSums();
   scrollTo(0, 0);
   $(".problem", main)?.scrollIntoView({ block: "nearest" }); // a question is beside its field, maybe far down
 }
@@ -581,10 +583,10 @@ const header = new ResizeObserver(([{ target }]) => {
 // payment". After a tap, never before its end: the page would move under the finger.
 function showField() {
   const field = document.activeElement;
-  if (!field.matches(".rows .payment input")) return;
-  const { form } = field, account = form.closest("[name=account]");
-  if ($("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
-  for (const it of [$(".main", form), $(".money", form), field]) it.scrollIntoView({ block: "nearest" });
+  if (!field.matches(".rows .payment input, .app .sell input:not([type=search])")) return;
+  const { form } = field, account = form.closest("[name=account]"), money = $(".money", form);
+  if (account && $("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
+  for (const it of money.contains(field) ? [$(".main", form), money, field] : [field.closest(".field")]) it.scrollIntoView({ block: "nearest" });
 }
 addEventListener("click", showField);
 
@@ -597,10 +599,14 @@ function fitSum(field) {
     if (field.scrollWidth <= field.clientWidth) break;
   }
 }
+// All the sums of the form: another currency makes the sign longer, and the field shorter.
 // Not at "change": it also comes when the customer closes, and a field that is not shown has no width to fit.
-addEventListener("input", ({ target }) => target.matches(".rows .payment input") && fitSum(target.form.elements.amount));
-// Also when the customer opens, and when the phone is turned.
-if (theList()) new ResizeObserver(([{ target }]) => fitSum(target)).observe($(".payment [name=amount]"));
+addEventListener("input", ({ target }) => target.matches(".app :is(.payment, .sell) input:not([type=search])")
+  && target.form.querySelectorAll("[inputmode]").forEach(fitSum));
+// Also when the form opens, when it comes back with what was typed, and when the phone is turned.
+const widths = new ResizeObserver((fields) => fields.forEach(({ target }) => fitSum(target)));
+const watchSums = () => document.querySelectorAll(".app :is(.payment, .sell) [inputmode]").forEach((field) => widths.observe(field));
+watchSums();
 
 // "Back" of the phone closes him too: while he is open, the history has one more entry, which says who he is. Every way to
 // close goes back over this entry, and "popstate" does the rest: an entry left behind would take a "Back" that does nothing.
@@ -678,14 +684,15 @@ addEventListener("keydown", (event) => {
 
 // What opens stands under the finger, and the list too when it is back. So the second of two quick taps at one place does
 // nothing, but in a field, where it only starts to type. A tap elsewhere, or after something was typed, always counts.
-let toggled; // the tap that has just opened or closed a customer
+const CHOICE = ".sell :is(a.row, .new, .another)";
+let toggled; // the tap that has just opened or closed a customer, or chosen one for a sale
 let stopped; // a second tap has begun on a key
 const isSecond = ({ clientX: x, clientY: y, timeStamp: at }) => // half a second, and a finger
   toggled && at - toggled.at < 500 && Math.hypot(x - toggled.x, y - toggled.y) < 48;
 addEventListener("click", (event) => {
   const { clientX: x, clientY: y, timeStamp: at, target } = event, second = stopped || isSecond(event);
   stopped = false;
-  toggled = (second || target.closest(".rows [name=account] > summary")) && { x, y, at };
+  toggled = (second || target.closest(`.rows [name=account] > summary, ${CHOICE}`)) && { x, y, at };
   if (!second || target.matches("[inputmode]")) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -706,27 +713,37 @@ addEventListener("click", (event) => {
     history.pushState({ open: account.dataset.key ?? "", search: $("[data-search]").value }, "");
     payFor(account);
   }
-  const choice = event.target.closest(".sell :is(a.row, .new, .another)");
+  const choice = event.target.closest(CHOICE);
   if (!choice) return;
   event.preventDefault(); // the link stays for a page without the script: here the page stays
-  const form = choice.closest("form"), { name, customer, amount } = form.elements;
-  $("[aria-current]", form)?.removeAttribute("aria-current");
-  if (choice.matches(".another")) { // everybody is back, the sum stays
-    delete form.dataset.chosen;
-    customer.value = "";
-    delete customer.dataset.typed;
-    return choice.matches(":focus-visible") ? name.focus() : document.activeElement.blur(); // a finger: no keyboard over the list
+  const { dataset, elements: { name, customer, amount } } = choice.closest("form");
+  if (!choice.matches(".another")) {
+    choose(choice);
+    return amount.focus(); // straight to the sum, keyboard open: one tap less. In this handler, or a phone may not open it
   }
-  choice.setAttribute("aria-current", "true");
-  form.dataset.chosen = "";
-  customer.value = choice.dataset.key ?? ""; // a new customer has no key: the name is the choice
-  if (customer.value) {
-    customer.dataset.typed = choice.dataset.name;
-    name.value = ""; // and everybody is back in the list, for "Other customer"
-    name.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  amount.focus(); // straight to the sum, keyboard open: one tap less. In this handler, or a phone may not open it
+  $("[aria-current]")?.removeAttribute("aria-current"); // everybody is back, and what was typed stays
+  delete dataset.chosen;
+  customer.value = "";
+  delete customer.dataset.typed;
+  scrollTo(0, 0);
+  if (choice.matches(":focus-visible")) name.focus();
+  else document.activeElement.blur(); // a finger: no keyboard over the list
 });
+
+// The second step of a sale or an old debt. A new customer has no key: the name in the search is the choice.
+function choose(row) {
+  const { dataset, elements: { name, customer } } = row.closest("form");
+  $("[aria-current]")?.removeAttribute("aria-current");
+  row.setAttribute("aria-current", "true");
+  dataset.chosen = "";
+  customer.value = row.dataset.key ?? "";
+  if (customer.value) {
+    customer.dataset.typed = row.dataset.name;
+    name.value = ""; // and everybody is back in the list, for "Other customer"
+    filter(true); // without an "input" event: after one, the second of two quick taps would count
+  }
+  scrollTo(0, 0); // the name was maybe far down the list
+}
 
 // A held Enter repeats: it would choose, then save, what nobody confirmed, or open and close a customer again and again.
 // Space waits for the release, so it is safe.

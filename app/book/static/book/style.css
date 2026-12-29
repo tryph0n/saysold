@@ -95,10 +95,10 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 .icon { flex: none; inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* An arrow is two borders of a square, and no icon in the page: two icons on each of a thousand rows took a fifth of
    the time to draw the first screen. It follows the direction of the text. */
-.app .back::before, :is(.app .row, .menu .card a)::after { content: ""; flex: none; inline-size: 12px; block-size: 12px; border: solid; border-radius: 1px; rotate: 45deg; }
+.app .back::before, :is(.app .row, .menu .card a, .fields summary)::after { content: ""; flex: none; inline-size: 12px; block-size: 12px; border: solid; border-radius: 1px; rotate: 45deg; }
 .app .back::before { margin: 6px; margin-inline: 9px 3px; border-width: 0; border-block-end-width: 2px; border-inline-start-width: 2px; }
-:is(.app .row, .menu .card a)::after { margin: 6px; margin-inline: 3px 9px; border-width: 0; border-block-start-width: 2px; border-inline-end-width: 2px; color: var(--soft); }
-[dir="rtl"] :is(.app .row, .menu .card a)::after, [dir="rtl"] .app .back::before { rotate: -45deg; }
+:is(.app .row, .menu .card a, .fields summary)::after { margin: 6px; margin-inline: 3px 9px; border-width: 0; border-block-start-width: 2px; border-inline-end-width: 2px; color: var(--soft); }
+[dir="rtl"] :is(.app .row, .menu .card a, .fields summary)::after, [dir="rtl"] .app .back::before { rotate: -45deg; }
 
 /* The top of a page: the way back, then the title on the ground. */
 .app .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-block-size: 56px; padding: calc(var(--s1) + env(safe-area-inset-top)) var(--side) var(--s1); font-weight: 600; }
@@ -152,7 +152,7 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 
 /* Beside its field. A question is no mistake: no red, no warning sign. */
 .app .problem { padding: 10px var(--s3); border-radius: var(--round-inset); background: var(--card); color: var(--alert); font-weight: 600; }
-.app .card .problem { background: var(--inset); }
+.app :is(.card, .money) .problem { background: var(--inset); }
 .app .question { color: var(--ink); }
 
 /* The buttons of a page, at its bottom: the second one, then the main one. With large text, one above the other. */
@@ -276,7 +276,7 @@ main:has([name="account"][open]), main:has([name="account"][open]) + footer > * 
 .app .send .alone, .app .unsure { grid-column: 1 / -1; }
 .app .unsure { display: none; align-items: center; min-block-size: var(--tap); animation: late 1ms .6s backwards; }
 
-.app .payment { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; gap: var(--s2); margin-block-start: auto; padding: 0 var(--edge) max(var(--s3), env(safe-area-inset-bottom)); }
+.app :is(.payment, .till) { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; gap: var(--s2); margin-block-start: auto; padding: 0 var(--edge) max(var(--s3), env(safe-area-inset-bottom)); }
 /* The card is the field: its edge says so, and which one is in use. A tap on an empty part of it goes to the sum. */
 .app .money { position: relative; isolation: isolate; padding: 6px 12px 8px; border: 2px solid var(--soft); border-radius: var(--round-card); background: var(--card); }
 .app .money:has([inputmode]:focus) { outline: 3px solid var(--ink); outline-offset: -3px; }
@@ -294,6 +294,48 @@ main:has([name="account"][open]), main:has([name="account"][open]) + footer > * 
 .app div.sum :checked + span { background: var(--action); color: var(--on-action); }
 .app div.sum :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .app .failed { display: block; padding: 10px var(--s3); border-radius: var(--round-inset); background: var(--inset); color: var(--alert); font-size: 1em; font-weight: 600; }
+
+/* ---------- a sale and an old debt (sell.html), in two steps: who, then how much. queue.js turns the tap on a name into a
+   choice, and the form says that there is one (data-chosen). */
+.app .customers { display: block; }
+.customers .rows { padding-block: 0; overflow: hidden; }
+/* A thousand names: only those in sight are drawn. The line above the first one in sight, whoever it is, is cut away. */
+.customers .row { margin-block-start: -1.5px; padding-inline: 0; outline-offset: -3px; content-visibility: auto; contain-intrinsic-block-size: auto 44px; }
+.known { display: none; padding-block: var(--s3); font-weight: 600; }
+.customers .new[hidden] + .known { display: block; }
+.sell:has([data-search]:placeholder-shown) .rows:not(:has([data-name])), .sell:not([data-chosen]) :is(.rest, .another) { display: none; }
+/* Without the script nothing can be chosen but by a link, and a new name has none: the sum shows as soon as it is typed. */
+html:not(.script) .new:not([aria-current]) { display: none; }
+html:not(.script) .sell:has([data-search]:not(:placeholder-shown)) .rest { display: flex; }
+
+/* The second step fills the screen, with the sum and the buttons at its end, near the thumb. What is said at the bottom of a
+   page would come between them: it waits for the first step, as under a customer who is open. */
+.sell[data-chosen] { display: flex; flex-direction: column; min-block-size: 100vh; min-block-size: 100dvh; }
+body:has(.sell[data-chosen]) > footer { display: none; }
+.sell[data-chosen] :is(legend, .find, .known, .row:not([aria-current])) { display: none; }
+.sell[data-chosen] .customers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); padding: 0 var(--side) var(--s2); background: var(--ground); }
+.sell[data-chosen] .rows { display: contents; }
+.sell[data-chosen] .row { flex: 1 1 8rem; inline-size: auto; min-block-size: var(--tap); padding: 0; border: 0; font-size: var(--size-title); }
+.sell[data-chosen] .row::after { display: none; }
+.sell[data-chosen] .row .name { font-weight: 600; line-height: 1.15; }
+.another { display: flex; align-items: center; min-block-size: var(--tap); font-size: var(--size-small); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+.sell > .problem { margin: 0 var(--edge) var(--s2); }
+.rest { display: flex; flex: 1; flex-direction: column; }
+.fields { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.fields > * { flex: 1 1 100%; }
+.fields > .field { flex: 1 1 8rem; } /* two side by side, one above the other in large text */
+.rest > .fields { padding: 0 var(--edge) var(--s2); }
+.app .fields input { font-size: calc(var(--fit, 1) * min(var(--size-sum), 9vw)); font-weight: 600; }
+.app .fields #model { font-size: min(var(--size-text), 9vw); font-weight: 500; }
+.fields summary { justify-content: space-between; padding-inline: 10px; }
+.app .fields summary::after { rotate: 135deg; }
+.app .fields [open] > summary::after { rotate: -45deg; }
+.fields .note { padding-inline: 10px; }
+.till { position: relative; }
+/* The first button of the form is the one that the Enter key taps, and the main one has its place at the end of the line. In
+   large text it is under the other. */
+.answers { display: flex; flex-flow: row-reverse wrap-reverse; gap: var(--s2); }
+.answers > .button { flex-basis: 40%; }
 
 /* The keypad (keypad.html). keypad.js shows it when everything has room; then the sum, the keys and the button never leave
    the screen, and what is above them scrolls behind them. Its height comes from the screen alone: a line that comes or goes
@@ -405,15 +447,12 @@ small:where(:not(.app *)) { display: block; font-size: .9375rem; font-weight: 40
 .who:where(:not(.app *)) { flex: 1 1 7rem; min-inline-size: 0; font-weight: 600; overflow-wrap: anywhere; } /* too narrow, the sums go under the name */
 .owes:where(:not(.app *)) { display: grid; justify-items: end; flex: none; margin-inline-start: auto; font-size: min(1.125rem, 6.5vw); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .empty:where(:not(.app *)) { display: grid; gap: 12px; padding: 32px 16px; }
-.known { display: none; padding-block: 16px; font-weight: 600; }
-
-.rest { display: grid; gap: 12px; }
-main:where(:not(.app)) > form:not(.sell), .rest, main:where(:not(.app)) > nav, .more, main:where(:not(.app)) > h2, main:where(:not(.app)) > .note { padding-inline: 16px; }
-main:where(:not(.app)) > form:not(.sell), .payment:where(:not(.app *)) { display: grid; gap: 14px; padding-block: 14px; }
+main:where(:not(.app)) > form, main:where(:not(.app)) > nav, .more, main:where(:not(.app)) > h2, main:where(:not(.app)) > .note { padding-inline: 16px; }
+main:where(:not(.app)) > form, .payment:where(:not(.app *)) { display: grid; gap: 14px; padding-block: 14px; }
 :is(.money, .figure):where(:not(.app *)) { display: contents; }
 nav:where(:not(.app *)) { display: grid; gap: 10px; padding-block-end: 14px; }
 .more :is(a, button) { display: flex; align-items: center; inline-size: 100%; min-block-size: 52px; padding: 0; border-block-start: 1px solid var(--line); text-align: start; text-decoration: none; }
-.more summary, .rest summary { text-decoration: underline; text-underline-offset: .25em; }
+.more summary { text-decoration: underline; text-underline-offset: .25em; }
 main:where(:not(.app)) > h2 { padding-block: 16px 6px; }
 
 /* ---------- typing a sum */
@@ -429,35 +468,9 @@ div.sum:where(:not(.app *)) { position: relative; display: grid; grid-template-c
 :where(:not(.app *)) > .sum :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .field:where(:not(.app *)) { display: grid; grid-template-columns: minmax(6rem, 2fr) 3fr; align-items: center; gap: 12px; }
 .tall { grid-template-columns: 1fr; gap: 4px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.two .other { min-block-size: 56px; font-size: 1.1875rem; }
 .note:where(:not(.app *)) { font-size: .9375rem; color: var(--soft); }
 .problem:where(:not(.app *)) { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
 .problem:not(.question):where(:not(.app *)) { border-inline-start: 5px solid var(--alert); }
-
-/* The part paid now has the currency of the sale: say which one. */
-.paid:where(:not(.app *)) { position: relative; }
-.paid input { inline-size: 100%; padding-inline-end: 52px; }
-.paid b { display: none; position: absolute; inset-block: 0; inset-inline-end: 12px; align-items: center; }
-form:has([name="currency"][value="USD"]:checked) .paid .usd, form:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
-
-/* ---------- a sale: first the customer, then the sum. The customers are links with the role of a button, so to move the
-   focus chooses nobody. queue.js turns a tap into a choice, and the form says that there is one (data-chosen). */
-.customers { display: block; padding-block-start: 4px; }
-button.row { inline-size: 100%; padding-inline: 0; text-align: start; }
-/* Somebody matches: "new customer" is one more line of the list. Nobody does: it is the button. */
-.new { overflow-wrap: anywhere; }
-.sell .rows:not(:has([data-name]:not([hidden]))) .new { justify-content: center; min-block-size: 56px; margin-block: 14px; padding-inline: 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; }
-.customers input[type="search"]:placeholder-shown ~ .new { display: none; }
-.customers .new[hidden] + .known { display: block; }
-.sell:not([data-chosen]) :is(.rest, .another) { display: none; }
-.sell[data-chosen] :is(input[type="search"], .known, .row:not([aria-current])) { display: none; }
-/* Without the script nothing can be chosen but by a link, and a new name has none: the sum shows as soon as it is typed. */
-html:not(.script) .sell:has([data-search]:not(:placeholder-shown)) .rest { display: grid; }
-html:not(.script) .new:not([aria-current]) { display: none; }
-.another { display: grid; align-items: center; min-block-size: 48px; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
-.rest { padding-block: 14px; }
-.rest details p { margin-block-end: 8px; }
 
 /* ---------- what was just said, and what waits. Waiting is basted: a dashed line, until the server sews it. */
 footer:where(:not(.app)) > .main { inline-size: auto; margin: 0 16px; }

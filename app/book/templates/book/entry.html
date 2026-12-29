@@ -19,7 +19,7 @@
   {% if form.sale %}<p class="field"><label for="id_sale">{{ form.sale.label }}</label>{{ form.sale }}</p>{% endif %}
   {% if line.record.kind == "old" %}{% translate "Since" as label %}{% include "book/date.html" %}
   {% else %}{% include "book/day.html" %}{% endif %}
-  {% if form.packs %}{% include "book/goods.html" %}{% endif %}
+  {% if form.packs %}{% include "book/packs.html" %}{% include "book/goods.html" %}{% endif %}
   {% include "book/sure.html" %}
   {% if form.questions %}<button class="main" data-typed="{{ kind }}">{% translate "Yes, save" %}</button>
   {% else %}<button class="main" data-typed="{{ kind }}">{% translate "Save" %}</button>{% endif %}

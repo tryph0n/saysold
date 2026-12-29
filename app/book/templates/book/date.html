@@ -1,3 +1,3 @@
 {# A day to type. Give: label. It is always required: an empty one would be filled by queue.js with another day. #}
-<p class="field"><label for="day">{{ label }}</label><input id="day" type="date" name="day" value="{{ form.day.value|default_if_none:''|stringformat:'s' }}" max="{{ today|date:'Y-m-d' }}" required></p>
+<label class="field"><span>{{ label }}</span><input id="day" type="date" name="day" value="{{ form.day.value|default_if_none:''|stringformat:'s' }}" max="{{ today|date:'Y-m-d' }}" required></label>
 {% include "book/question.html" with field="day" %}

@@ -1,59 +1,62 @@
 {% extends "book/base.html" %}{% load i18n %}
 {% block title %}{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}{% endblock %}
-{% block copy %}{% if not form.errors %}data-copy{% endif %}{% endblock %}{# Not a page that comes back: it holds what was typed. #}
+{% block copy %}class="app"{% if not form.errors %} data-copy{% endif %}{% endblock %}{# Not a page that comes back: it holds what was typed. #}
+{% block look %}class="app dock"{% endblock %}
+{% block age %}{% endblock %}{# No sum here: who owes what is not for the customer who stands in front. #}
+{% block offline %}{% translate "No network." %} <span class="kept">{% translate "What you write is kept here." %}</span>{% endblock %}
 {% block waiting %}{% if kind == "old" %}{{ block.super }}{% endif %}{% endblock %}{# Sixty old debts in a row: each one is written, or it shows here. #}
 {% block main %}
+{# Two steps: who, then how much. Once a customer is chosen (data-chosen), style.css puts the others away and shows the rest. #}
 <form method="post" action="{{ request.path }}" class="sell" {% if chosen or form.name.value and not form.customer.value %}data-chosen{% endif %} data-queue="{% if kind == 'old' %}{% url 'old' %}{% else %}{% url 'owed' %}{% endif %}">
   {% csrf_token %}
   <header class="bar"><a class="back" href="{% url 'owed' %}">{% translate "Back" %}</a>
-    <h1>{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}</h1>
-    <a class="another" role="button" href="{{ request.path }}">{% translate "Other customer" %}</a></header>
-  {% include "book/problems.html" %}
-  {# Once a customer is chosen (data-chosen on the form), style.css puts the others away and shows the rest of the form. #}
-  <fieldset class="rows customers"><legend class="unseen">{% translate "Customer" %}</legend>
+    <h1>{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}</h1></header>
+  <fieldset class="customers"><legend class="heading">{% if kind == "old" %}{% translate "Whose debt?" %}{% else %}{% translate "Who is buying?" %}{% endif %}</legend>
     <input type="hidden" name="customer" autocomplete="off" value="{{ chosen.pk|default:'' }}"{% if chosen %} data-typed="{{ chosen.name }}"{% endif %}>
-    <input type="search" name="name" value="{{ form.name.value|default_if_none:'' }}" maxlength="80" data-search data-typed aria-label="{% translate 'Find a customer, or type a new name' %}" placeholder="{% translate 'Find, or type a new name' %}" autocomplete="off" {% if not customers %}autofocus{% endif %}>
-    {% for customer, account in customers %}
-    {# A link, so that the choice works without the script too (write_first reads ?customer=); queue.js keeps the page. #}
-    <a class="row" role="button" href="?customer={{ customer.pk }}" data-key="{{ customer.pk }}" data-name="{{ customer.name }}"{% if customer == chosen %} aria-current="true"{% endif %}>
-      <span class="who" data-live><bdi>{{ customer.name }}</bdi></span>{% if not form.errors %}{% include "book/owes.html" with sums=account.owes %}{% endif %}</a>
-    {% endfor %}
-    <button type="button" class="row new"{% if form.name.value and not form.customer.value %} aria-current="true"{% endif %}><span>{% blocktranslate with name=form.name.value|default_if_none:"" %}New customer: <bdi>{{ name }}</bdi>{% endblocktranslate %}</span></button>
-    <p class="known">{% translate "This name is in the list. Tap it, or write a longer name." %}</p>
+    <label class="field find"><svg class="icon" aria-hidden="true"><use href="#find"/></svg><span class="unseen">{% translate "Find or add a name" %}</span>
+      <input type="search" name="name" value="{{ form.name.value|default_if_none:'' }}" maxlength="80" data-search data-typed placeholder="{% translate 'Find or add a name' %}" autocomplete="off" {% if not customers %}autofocus{% endif %}></label>
+    <div class="card rows">
+      {% for customer, account in customers %}
+      {# A link, so that the choice works without the script too (write_first reads ?customer=); queue.js keeps the page. #}
+      <a class="row" role="button" href="?customer={{ customer.pk }}" data-key="{{ customer.pk }}" data-name="{{ customer.name }}"{% if customer == chosen %} aria-current="true"{% endif %}><span class="name" data-live><bdi>{{ customer.name }}</bdi></span></a>
+      {% endfor %}
+      <button type="button" class="row new"{% if form.name.value and not form.customer.value %} aria-current="true"{% endif %}><span class="name">{% blocktranslate with name=form.name.value|default_if_none:"" %}New customer: <bdi>{{ name }}</bdi>{% endblocktranslate %}</span></button>
+      <p class="known">{% translate "This name is in the list. Tap it, or write a longer name." %}</p>
+    </div>
+    <a class="another" role="button" href="{{ request.path }}">{% translate "Other customer" %}</a>
   </fieldset>
+  {% include "book/problems.html" %}
   <div class="rest">
-    {% if kind == "old" %}{% translate "Still owed" as label %}{% else %}{% translate "Total" as label %}{% endif %}
-    {% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
-    {% if kind == "old" %}
-    {% translate "Since" as label %}{% include "book/date.html" %}
-    {% else %}
-    {% if form.questions and form.pay.value == "all" %}
-    {% elif form.errors and form.paid.value %}{# It came back: above the button, which may answer a question about it. #}
-    {% include "book/paid.html" with value=form.paid.value %}
-    {% endif %}
-    {% include "book/day.html" %}
-    {% endif %}
-    {% include "book/sure.html" %}
-    {% if form.questions %}
-    <input type="hidden" name="pay" value="{{ form.pay.value }}">
-    <button class="main" data-typed="{% if kind == 'old' %}{% translate 'Old debt' %}{% elif form.pay.value == 'all' %}{% translate 'Paid' %}{% else %}{% translate 'On credit' %}{% endif %}">{% translate "Yes, save" %}</button>
-    {% elif kind == "old" %}
-    <button class="main" data-typed="{% translate "Old debt" %}">{% translate "Save old debt" %}</button>
-    {% else %}
-    <p class="two"><button class="main" name="pay" value="credit">{% translate "On credit" %}</button>
-      <button class="other" name="pay" value="all">{% translate "Paid" %}</button></p>
-    {% endif %}
-    {% if kind == "sale" %}
-    {% if form.questions and form.pay.value == "all" %}{# Paid: all of it, whatever was typed here before. #}
-    {% elif form.errors and form.paid.value %}{# It is above the button. #}
-    {% else %}
-    <details><summary>{% translate "A part is paid now" %}</summary>
-      {% include "book/paid.html" %}</details>
-    {% endif %}
-    <details {% if form.model.value or form.packs.value %}open{% endif %}><summary>{% translate "What was sold" %}</summary>
-      {% include "book/goods.html" %}
-      <p class="note">{% translate "No total? We count packs x price." %}</p></details>
-    {% endif %}
+    <div class="fields">
+      {% if kind == "old" %}
+      {% translate "Since" as label %}{% include "book/date.html" %}
+      {% else %}
+      {% include "book/packs.html" %}
+      {% if not form.questions or form.pay.value != "all" %}{# "Paid" is all of it, whatever was typed here before. #}
+      {% include "book/paid.html" with value=form.paid.value %}
+      {% endif %}
+      {% include "book/day.html" %}
+      <details {% if form.model.value or form.pack_price.value %}open{% endif %}><summary>{% translate "Model and price of a pack" %}</summary>
+        <div class="fields">{% include "book/goods.html" %}<p class="note">{% translate "No total? We count packs x price." %}</p></div></details>
+      {% endif %}
+    </div>
+    <div class="till">
+      {% if kind == "old" %}{% translate "Still owed" as label %}{% else %}{% translate "Total" as label %}{% endif %}
+      <div class="money">{% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value dated=True %}</div>
+      {% include "book/sure.html" %}
+      {# The main button first, and at the end of the line by style.css: the Enter key taps the first one of a form. #}
+      <div class="answers">
+        {% if form.questions %}
+        <input type="hidden" name="pay" value="{{ form.pay.value }}">
+        <button class="main button" data-typed="{% if kind == 'old' %}{% translate 'Old debt' %}{% elif form.pay.value == 'all' %}{% translate 'Paid' %}{% else %}{% translate 'On credit' %}{% endif %}">{% translate "Yes, save" %}</button>
+        {% elif kind == "old" %}
+        <button class="main button" data-typed="{% translate "Old debt" %}">{% translate "Save old debt" %}</button>
+        {% else %}
+        <button class="main button" name="pay" value="credit">{% translate "On credit" %}</button>
+        <button class="button second" name="pay" value="all">{% translate "Paid" %}</button>
+        {% endif %}
+      </div>
+    </div>
   </div>
 </form>
 {% endblock %}
