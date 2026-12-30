@@ -245,6 +245,31 @@ class Phone(StaticLiveServerTestCase):
         if share.get_attribute("open") is None:
             share.locator("summary").tap()
 
+    def expect_statement(self, inside, *sentences):
+        """The three buttons are there, and their text says this. A finger can hit each of them."""
+        if inside not in ("#said", ".receipt"):
+            self.unfold(inside)
+        for button in ["عربي", "3arabi", "English"]:
+            expect(
+                self.page.locator(inside).get_by_role("link", name=button)
+            ).to_be_visible()
+            size = (
+                self.page.locator(inside)
+                .get_by_role("link", name=button)
+                .bounding_box()
+            )
+            self.assertGreaterEqual(min(size["width"], size["height"]), 44)
+        for sentence in sentences:
+            self.assertIn(sentence, self.statement(inside))
+
+    def expect_no_statement(self, inside):
+        if inside not in ("#said", ".receipt"):
+            self.unfold(inside)
+        expect(
+            self.page.locator(inside).get_by_text("The sums are not sure yet.")
+        ).to_be_visible()
+        expect(self.page.locator(f"{inside} .send a:visible")).to_have_count(0)
+
     def look_again(self):
         """The phone was in the pocket, and comes out."""
         self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -1405,31 +1430,6 @@ class OfflineTest(Phone):
         self.assertEqual(self.places(), before)
 
     # The statement that the customer receives. It asks for money: it never leaves with sums that are not sure.
-
-    def expect_statement(self, inside, *sentences):
-        """The three buttons are there, and their text says this. A finger can hit each of them."""
-        if inside not in ("#said", ".receipt"):
-            self.unfold(inside)
-        for button in ["عربي", "3arabi", "English"]:
-            expect(
-                self.page.locator(inside).get_by_role("link", name=button)
-            ).to_be_visible()
-            size = (
-                self.page.locator(inside)
-                .get_by_role("link", name=button)
-                .bounding_box()
-            )
-            self.assertGreaterEqual(min(size["width"], size["height"]), 44)
-        for sentence in sentences:
-            self.assertIn(sentence, self.statement(inside))
-
-    def expect_no_statement(self, inside):
-        if inside not in ("#said", ".receipt"):
-            self.unfold(inside)
-        expect(
-            self.page.locator(inside).get_by_text("The sums are not sure yet.")
-        ).to_be_visible()
-        expect(self.page.locator(f"{inside} .send a:visible")).to_have_count(0)
 
     def watch(self):
         """From now on, note at each frame the statements that a finger could send: their total, and the sum of the row."""

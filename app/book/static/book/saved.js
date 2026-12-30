@@ -8,6 +8,7 @@ const savedPage = (() => {
   const id = () => (location.pathname.startsWith(COMMON) ? location.pathname.slice(COMMON.length, -1) : "");
   const states = Object.fromEntries([...document.querySelectorAll("template[data-state]")].map(({ dataset, content }) => [dataset.state, content]));
   let state = document.querySelector("main .receipt[data-name]") ? "written" : ""; // or one of the templates, "left", or "form"
+  let mine; // the entry as the queue last had it: another tab may send it before "Undo" is tapped
   let last = document.querySelector("main")?.outerHTML; // what the server wrote in <main>, or "" when the phone wrote there
 
   // The way to the page of a new entry. Its copy is written at its own address too: a sw.js of an earlier version knows
@@ -59,10 +60,12 @@ const savedPage = (() => {
     last = "";
   }
 
-  // "Remove" and "Correct it" take the places of "Undo" and "Done" while a person has to decide.
+  // "Undo" is there while the entry waits. "Remove" and "Correct it" take the two places while a person has to decide.
   function setButtons(name) {
-    for (const button of document.querySelectorAll("footer > [data-do]")) button.hidden = name !== "refused";
-    for (const button of document.querySelectorAll("footer > :is(a, .gone)")) button.hidden = name === "refused";
+    for (const button of document.querySelectorAll("footer > :is(a, button)")) {
+      button.hidden = (name === "refused") !== ["remove", "correct"].includes(button.dataset.do);
+    }
+    $("footer > [data-do=undo]")?.classList.toggle("gone", name !== "waiting");
   }
 
   // What was typed. Only the server reads a sum, and counts.
@@ -92,11 +95,12 @@ const savedPage = (() => {
   function follow(items) {
     if (!id() || saving || state === "written" || state === "form") return;
     const item = items.find((one) => one.id === id());
+    if (item) mine = item;
     const now = item?.html ? "refused" : item ? "waiting" : items.some((one) => isRemoval(one, id())) ? "removed" : "";
     if (now && now !== state) put(now, item);
     else if (!now && ["waiting", "refused"].includes(state)) { // from another tab. What is there stays until renew() or noNetwork()
+      if (state === "refused") setButtons("left");
       state = "left";
-      setButtons(state);
     }
     if (state === "waiting") $("main .waits span").textContent = item.noAnswer ? $("main .receipt").dataset.noAnswer : $(".waits span", states.waiting).textContent;
   }
@@ -104,6 +108,7 @@ const savedPage = (() => {
 
   // The page of the server, in the place of what is there. "Done" is the same button: a finger may be on its way.
   function show(page, sure) {
+    if (saving || state === "form") return; // "Undo" is on its way, and this answer may be older. Or something is being typed here
     say(page, sure);
     dropTokens(page);
     const main = $("main", page), html = main.outerHTML;
@@ -122,7 +127,7 @@ const savedPage = (() => {
     offer(document.querySelectorAll("main .send"), sure);
   }
   function changeUndo(fresh) {
-    const old = $("footer > :is(form, .gone)"), button = old && $("button", old);
+    const old = $("footer > :is(form, .gone, [data-do=undo])"), button = old && $("button", old);
     if (fresh) old ? old.replaceWith(fresh) : $("footer > a").before(fresh);
     else if (button) {
       button.classList.add("gone"); // its place stays, for "Done"
@@ -135,7 +140,6 @@ const savedPage = (() => {
     if (!id() || state === "form" || (await waiting()).some((item) => item.id === id() || isRemoval(item, id()))) return;
     const { response, page, sure } = await askSignedIn(location.pathname);
     if (!(response.ok || response.status === 404) || !page.body.dataset.written) throw new Error("not one of our pages");
-    if (saving || state === "form") return; // "Undo" is on its way, and this answer may be older. Or something is being typed here
     show(page, sure());
   }
 
@@ -161,13 +165,18 @@ const savedPage = (() => {
     const button = id() && event.target.closest("footer > :is(a, [data-do])");
     if (!button) return;
     event.preventDefault();
-    if (button.dataset.do) decide(button);
+    if (button.dataset.do) act(button);
     else goTo("/");
   });
 
-  async function decide(button) {
-    const item = (await waiting()).find((one) => one.id === id()); // as it is now: another tab has the same buttons
-    if (!item || saving) return follow(await waiting());
+  async function act(button) {
+    const items = await waiting(), item = items.find((one) => one.id === id()); // as it is now: another tab has the same buttons
+    if (saving) return;
+    if (button.dataset.do === "undo") {
+      if (items.some((one) => isRemoval(one, id()))) return goTo("/");
+      return remove(item ?? mine); // the server may have it: it is told, from the first screen
+    }
+    if (!item) return follow(items);
     if (button.dataset.do === "correct") {
       state = "form";
       reopen(item);

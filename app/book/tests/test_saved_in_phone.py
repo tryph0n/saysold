@@ -192,7 +192,7 @@ class SavedInPhoneTest(Phone):
         expect(self.title).to_have_text("This is not in the book yet.")
         self.assertEqual(self.owes(), 20000)
 
-    def test_done_does_not_move_when_the_page_of_the_server_comes(self):
+    def test_done_and_undo_do_not_move_when_the_page_of_the_server_comes(self):
         for width, height, size in [
             (320, 568, 100),
             (320, 568, 200),
@@ -209,8 +209,10 @@ class SavedInPhoneTest(Phone):
                 self.page.evaluate("""() => {
                     window.places = new Set();
                     const look = () => {
-                        const { x, y, width, height } = document.querySelector("footer > a").getBoundingClientRect();
-                        places.add([x, y, width, height].join());
+                        places.add(["footer > a", "footer button:not([hidden])"].map((one) => {
+                            const { x, y, width, height } = document.querySelector(one).getBoundingClientRect();
+                            return [x, y, width, height];
+                        }).join());
                         requestAnimationFrame(look);
                     };
                     requestAnimationFrame(look);
@@ -221,6 +223,116 @@ class SavedInPhoneTest(Phone):
                 expect(self.page.get_by_role("button", name="Undo")).to_be_visible()
                 self.until("Boolean(timer)")
                 self.assertEqual(self.page.evaluate("places.size"), 1)
+
+    def test_undo_before_the_answer_leaves_nothing_in_the_book(self):
+        """The row of the entry says that it is removed, and no statement counts it or leaves without the server."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        held = []
+
+        def away(route):
+            route.abort()
+
+        def wait_for_the_network():
+            self.cut_the_network()
+            self.pay("110")
+
+        def wait_for_the_answer():
+            self.page.route("**/pay/", lambda route: held.append(route))
+            self.pay("110")
+            self.wait_for(lambda: held, "it is on its way")
+            held.pop().fetch(max_redirects=0)  # the server has it
+
+        def lose_the_answer():
+            self.lose_the_answers("**/pay/")
+            self.pay("110")
+            expect(self.receipt).to_contain_text("No answer yet")
+
+        def open_the_app_again():
+            self.cut_the_network()
+            self.pay("110")
+            expect(self.title).to_have_text("Payment kept in this phone")
+            address = self.page.url
+            self.page.goto("about:blank")
+            self.page.goto(address)
+
+        def send_it_from_another_tab():
+            self.page.route("**/*", away)
+            self.pay("110")
+            expect(self.receipt).to_contain_text("No answer yet")
+            other = self.phone.new_page()
+            other.goto(self.live_server_url)
+            expect(other.locator("#said")).to_contain_text("$110")
+            other.close()
+
+        for arrived, save in [
+            (False, wait_for_the_network),
+            (True, wait_for_the_answer),
+            (True, lose_the_answer),
+            (False, open_the_app_again),
+            (True, send_it_from_another_tab),
+        ]:
+            with self.subTest(save.__name__):
+                Entry.objects.exclude(kind="old").delete()
+                self.open_a_new_copy()
+                self.open("Karim")
+                save()
+                self.assertEqual(self.owes(), 40000 if arrived else 51000)
+                self.page.route("**/cancel/", away)
+                self.page.get_by_role("button", name="Undo").press("Enter")
+                expect(self.page.locator("#waiting .removed")).to_contain_text("$110")
+                expect(self.waiting).to_have_count(1)
+                self.open("Karim")
+                self.expect_no_statement("[name=account][open]")
+                self.page.unroute("**/pay/")
+                self.page.unroute("**/cancel/")
+                self.bring_the_network_back()
+                self.page.evaluate("exchange()")
+                self.expect_statement("[name=account][open]", "Total: $510")
+                self.close_customer()
+                expect(self.waiting).to_have_count(0)
+                expect(self.said).to_have_count(int(arrived))
+                if arrived:
+                    expect(self.said).to_contain_text("Cancelled: payment of $110")
+                self.assertEqual(self.owes(), 51000)
+
+    def test_undo_tapped_again_and_again_removes_one_entry_and_opens_nothing(self):
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.cut_the_network()
+        for _ in range(2):
+            self.sell("180")
+            expect(self.title).to_have_text("Sale kept in this phone")
+            self.done()
+        self.sell("180")
+        box = self.page.get_by_role("button", name="Undo").bounding_box()
+        self.page.wait_for_timeout(600)  # it is not the second tap of "On credit"
+        self.tap_until(box["x"] + box["width"] / 2, box["y"] + 20, ".rows")
+        self.assertEqual(self.page.url, f"{self.live_server_url}/")
+        expect(self.page.locator("[open]:not(#waiting *)")).to_have_count(0)
+        expect(self.page.locator("#waiting .removed")).to_have_count(1)
+        expect(self.waiting).to_have_count(3)
+        self.bring_the_network_back()
+        expect(self.waiting).to_have_count(0)
+        self.assertEqual(self.owes(), 51000 + 36000)
+
+    def test_undo_is_the_way_out_for_an_entry_that_no_server_takes(self):
+        """Its customer is gone, and with them the address that it goes to."""
+        samir = Customer.objects.create(name="Samir")
+        self.page.goto(f"{self.live_server_url}{samir.get_absolute_url()}return/")
+        self.cut_the_network()
+        self.page.get_by_label("Sum").fill("30")
+        self.page.get_by_role("button", name="Save").tap()
+        expect(self.title).to_have_text("Goods brought back, kept in this phone")
+        samir.delete()
+        with self.page.expect_response("**/return/") as answer:
+            self.bring_the_network_back()
+        self.assertEqual(answer.value.status, 404)
+        self.until("Boolean(timer) && !sending")
+        self.page.get_by_role("button", name="Undo").press("Enter")
+        expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
+        expect(self.waiting).to_have_count(0)
+        self.assertEqual(self.owes(), 0)
 
     def test_a_second_quick_tap_does_not_act_on_the_page_that_comes(self):
         """On "Undo" or on "Done", which come under the finger, and then on the first screen."""

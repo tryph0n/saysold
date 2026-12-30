@@ -188,6 +188,7 @@ Until the server has answered, the same page says what the phone knows, and noth
 - The title says where the entry is: "Payment kept in this phone". The leaf, the name and the sum are at the places that they keep afterwards.
 - The sum is the one that was typed. The phone does not calculate, so the page has no "Still owed", no statement and no hour of the sums.
 - One yellow line says what waits: "Not sent yet. It leaves by itself, and then counts in the sums." After a try without an answer: "No answer yet. It will try again."
+- "Undo" is there from the start. It takes the entry out of the phone without a question, and the first screen comes: the entry is a row there, "Removed", until the server knows it. An entry that had arrived is cancelled, and the bar at the bottom says so.
 - When the answer comes, the page of the server takes its place, with nothing to tap. A screen reader says the new title once.
 - What was removed before it left has one card, "Removed". When neither the phone nor the network can tell: "No network. This page cannot be shown now."
 - An entry that was refused, or that has a question, needs a person: "This is not in the book yet." The reason stands in the card, under what was typed. The words of a refusal are red, those of a question are not. "Correct it" is the main button there, and "Remove" the second one, at the places of "Done" and "Undo". The first screen shows the entry too, with the same two buttons.
