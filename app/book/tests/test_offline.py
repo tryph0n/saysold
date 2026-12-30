@@ -530,6 +530,8 @@ class OfflineTest(Phone):
         self.page.get_by_role("button", name="Save").tap()
         expect(self.said).to_contain_text("Corrected: old debt of $170")
         self.assertEqual(self.owes(), 17000)
+        # Without "?done": "Back" and a reload have the copy, and do not wait for a slow network.
+        self.assertEqual(self.page.url, f"{self.live_server_url}/")
 
     def test_what_failed_is_in_sight_under_a_long_form_too(self):
         sale = Entry.objects.create(

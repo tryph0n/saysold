@@ -12,19 +12,31 @@ const savedPage = (() => {
   let last = document.querySelector("main")?.outerHTML; // what the server wrote in <main>, or "" when the phone wrote there
 
   // The way to the page of a new entry. Its copy is written at its own address too: a sw.js of an earlier version knows
-  // no other. No copy yet: the first screen, whose rows say what waits.
+  // no other. No copy yet: "", for the first screen, whose rows say what waits.
   async function pathTo(id) {
     try {
       const pages = await caches.open("pages"), copy = await pages.match(COMMON);
-      if (!copy) return "/";
+      if (!copy) return "";
       await pages.put(addressOf(id), copy);
       return addressOf(id);
     } catch {
-      return "/"; // no room left
+      return ""; // no room left
     }
   }
   const dropCopy = async () => (await caches.open("pages")).delete(location.pathname);
   if (id()) dropCopy().catch(() => {});
+
+  // Right over the first screen: then "Done" goes back to it, or the history would have it twice.
+  function noteFirst() {
+    if (id() && "first" in sessionStorage) history.replaceState({ first: true }, "");
+    delete sessionStorage.first;
+  }
+  noteFirst();
+  function toFirst() {
+    if (!history.state?.first) return goTo("/");
+    keepTap();
+    goBack();
+  }
 
   // Another content. Its title is heard once: it takes the focus of what goes away, or else the line that is there for it
   // says it. This line says a question too, or what is wrong.
@@ -145,8 +157,9 @@ const savedPage = (() => {
 
   // This browser keeps nothing: the page of the entry comes with the answer, and there is no second request that could fail.
   function arrive(id, page) {
-    goTo(() => {
+    goOn(() => {
       history.replaceState(null, "", addressOf(id));
+      noteFirst();
       dropTokens(page);
       last = $("main", page).outerHTML;
       state = "written";
@@ -160,20 +173,20 @@ const savedPage = (() => {
     });
   }
 
-  // The copy of the first screen, in the place of this page: a link would add one more to the history.
+  // A link would add one more page to the history.
   addEventListener("click", (event) => {
     const button = id() && event.target.closest("footer > :is(a, [data-do])");
     if (!button) return;
     event.preventDefault();
     if (button.dataset.do) act(button);
-    else goTo("/");
+    else toFirst();
   });
 
   async function act(button) {
     const items = await waiting(), item = items.find((one) => one.id === id()); // as it is now: another tab has the same buttons
     if (saving) return;
     if (button.dataset.do === "undo") {
-      if (items.some((one) => isRemoval(one, id()))) return goTo("/");
+      if (items.some((one) => isRemoval(one, id()))) return toFirst();
       return remove(item ?? mine); // the server may have it: it is told, from the first screen
     }
     if (!item) return follow(items);
@@ -193,9 +206,9 @@ const savedPage = (() => {
       saving = false;
       return;
     }
-    goTo("/");
+    toFirst();
   }
 
   const noNetwork = () => id() && state !== "form" && (state === "left" || !$("main h1")) && put("missing");
-  return { isOf: (item) => item.id === id(), pathTo, follow, show, renew, arrive, noNetwork };
+  return { isOpen: () => Boolean(id()), isOf: (item) => item.id === id(), pathTo, follow, show, renew, arrive, noNetwork };
 })();

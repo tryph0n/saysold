@@ -784,6 +784,163 @@ class SavedInPhoneTest(Phone):
         expect(self.waiting).to_have_count(0)
         self.assertFalse(Entry.objects.exists())
 
+    def expect_no_form(self, address):
+        """This page, as it is when nobody has typed: no customer is open, and no sum is in a field."""
+        self.page.wait_for_url(self.live_server_url + address)
+        # Without IndexedDB, the same document first has the other page in it, and is then loaded again.
+        on_its_page = self.page.locator(".receipt")
+        expect(on_its_page).to_have_count(int(address.startswith("/saved/")))
+        self.until("Boolean(timer) && !sending")
+        self.assertFalse(
+            self.page.evaluate("""[...document.querySelectorAll("[name=account], input[inputmode]")]
+                .some((one) => one.open || (one.value && one.getClientRects().length))""")
+        )
+
+    def expect_back_and_forward(self, start):
+        """From the page of an entry. The page before was opened after an empty one."""
+        page, book = self.page.url, list(Entry.objects.values())
+        self.page.go_back()
+        self.expect_no_form(start)
+        self.page.go_back()  # and it was there once
+        self.assertEqual(self.page.url, "about:blank")
+        self.page.go_forward()
+        self.expect_no_form(start)
+        self.page.go_forward()
+        self.expect_no_form(page.removeprefix(self.live_server_url))
+        self.assertEqual(list(Entry.objects.values()), book)
+
+    def ways_to_save(self):
+        """The page where it starts, and what a person does there."""
+
+        def sell_to_him():
+            self.page.get_by_role("link", name="New sale").tap()
+            self.page.get_by_label("Total").fill("180")
+            self.page.get_by_role("button", name="On credit", exact=True).tap()
+
+        def give_back():
+            self.page.get_by_role("link", name="Goods brought back").tap()
+            self.page.get_by_label("Sum").fill("30")
+            self.page.get_by_role("button", name="Save").tap()
+
+        def forget_the_rest():
+            self.page.get_by_role("button", name="Forget the rest").tap()
+
+        def pay():
+            self.open("Karim")
+            self.pay("20")
+
+        his = self.karim.get_absolute_url()
+        return [
+            ("/", pay),
+            ("/", lambda: self.sell("180")),
+            (his, pay),
+            (his, sell_to_him),
+            (his, give_back),
+            (his, forget_the_rest),
+        ]
+
+    def test_back_shows_the_page_before_the_form_once_and_forward_the_entry(self):
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        for start, save in self.ways_to_save():
+            with self.subTest(start, save=save.__name__):
+                self.page.goto("about:blank")
+                self.page.goto(self.live_server_url + start)
+                save()
+                self.expect_saved("Karim")
+                self.expect_back_and_forward(start)
+
+    def test_back_is_the_same_in_a_browser_that_keeps_nothing(self):
+        """There the answer writes the page of the entry, with no new document."""
+        self.debt("Karim", 51000)
+        self.page.add_init_script(
+            "IDBFactory.prototype.open = () => { throw new Error('private window') }"
+        )
+        self.open_a_new_copy()
+        for start, save in self.ways_to_save():
+            with self.subTest(start, save=save.__name__):
+                self.page.goto("about:blank")
+                self.page.goto(self.live_server_url + start)
+                save()
+                self.expect_saved("Karim")
+                self.expect_back_and_forward(start)
+
+    def test_done_stays_in_the_app_when_the_first_screen_was_still_loading(self):
+        """Until a page has loaded, a browser puts the next one in its place, unless a tap has just asked for it."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.page.goto("about:blank")
+        # In the page, and nothing is asked of it before the next one: what Playwright runs in a page counts as a tap.
+        self.page.add_init_script("""addEventListener("DOMContentLoaded", () => {
+            if (location.pathname !== "/" || "typed" in sessionStorage) return;
+            sessionStorage.typed = "";
+            document.body.append(Object.assign(new Image(), { src: "/never.png" }));
+            const form = document.querySelector(".payment"), { amount, customer } = form.elements;
+            amount.value = "20";
+            customer.value = document.querySelector("[data-name=Karim]").dataset.key;
+            form.requestSubmit(form.querySelector("button:not([type=button])"));
+        }, { once: true })""")
+        held = []
+        self.page.route("**/never.png", lambda route: held.append(route))
+        self.page.goto(self.live_server_url, wait_until="commit")
+        self.page.wait_for_url("**/saved/*/")
+        self.expect_saved("Karim $20")
+        self.done()
+        self.page.wait_for_url(f"{self.live_server_url}/")
+        held.pop().abort()
+
+    def test_back_shows_no_form_after_a_correction_and_after_undo(self):
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        for typed, act in [
+            ("1.5000", lambda: None),  # refused, and nobody has decided
+            ("1.5000", self.correct_it),  # and nobody has saved
+            ("1.5000", self.correct_and_save),
+            ("20", lambda: self.page.get_by_role("button", name="Undo").press("Enter")),
+        ]:
+            with self.subTest(typed, act=act.__name__):
+                self.page.goto("about:blank")
+                self.page.goto(self.live_server_url)
+                self.cut_the_network()
+                self.open("Karim")
+                self.pay(typed)
+                expect(self.title).to_have_text("Payment kept in this phone")
+                if typed == "1.5000":
+                    self.bring_the_network_back()
+                    expect(self.title).to_have_text("This is not in the book yet.")
+                act()
+                if typed == "20":  # it leads there itself, and the entry is removed
+                    expect(self.page.locator("#waiting .removed")).to_have_count(1)
+                    self.bring_the_network_back()
+                    self.page.go_back()
+                    self.assertEqual(self.page.url, "about:blank")
+                    self.page.go_forward()
+                    self.expect_no_form("/")
+                    expect(self.waiting).to_have_count(0)
+                else:
+                    self.expect_back_and_forward("/")
+                    self.page.get_by_role("button", name="Remove").or_(
+                        self.page.get_by_role("link", name="Done")
+                    ).press("Enter")
+                    self.expect_no_form("/")
+
+    def correct_and_save(self):
+        self.correct_it()
+        self.page.get_by_label("Sum").fill("10")
+        self.page.get_by_role("button", name="Save").tap()
+        self.expect_saved("Karim $10")
+
+    def test_a_page_that_the_browser_brings_back_with_its_form_is_loaded_again(self):
+        """Some browsers keep the whole page for "Back": the browser of these tests does not, so it is told so here."""
+        self.sell("1.5000")
+        self.correct_it()
+        expect(self.page.get_by_label("Total")).to_have_value("1.5000")
+        self.page.evaluate(
+            "dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))"
+        )
+        expect(self.title).to_have_text("This is not in the book yet.")
+        expect(self.page.get_by_label("Total")).to_have_count(0)
+
     def test_before_the_phone_has_a_copy_of_the_page_the_first_screen_says_what_waits(
         self,
     ):

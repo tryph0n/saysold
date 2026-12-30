@@ -88,7 +88,12 @@ addEventListener("submit", async (event) => {
   tellTabs(); // not in the "try": the entry is kept by now, and sendNow() would write it again with another id
   if (!localStorage.askedToKeep) navigator.storage?.persist?.(); // asked once: do not erase the queue to make room
   localStorage.askedToKeep = "yes";
-  goTo(hasPage(form) ? await savedPage.pathTo(id) : form.dataset.queue);
+  const page = hasPage(form) && (await savedPage.pathTo(id));
+  if (!page) return goTo(form.dataset.queue);
+  goOn(() => {
+    going = location.pathname; // "Back" before the page has come: this one is loaded again, or it would stay with `saving`
+    location.replace(page);
+  });
 });
 
 const hasPage = (form) => form.dataset.queue === "/"; // not an old debt: they are copied in a series, and the next form comes
@@ -698,7 +703,9 @@ let going = null; // while history.back() is on its way: what goTo() was asked f
 let keyboard = false; // he was opened with a keyboard
 
 function closeHim() {
-  if (!entry()) return shut();
+  entry() ? goBack() : shut();
+}
+function goBack() {
   if (going === null) history.back(); // twice would leave the app
   going ??= "";
 }
@@ -710,11 +717,28 @@ function goTo(next) {
   closeHim();
   going = next;
 }
-// It comes under the same finger, so the tap that asked for it goes with it.
 function replace(next) {
-  if (toggled) sessionStorage.tap = JSON.stringify(toggled);
+  keepTap();
   if (typeof next === "function") next();
   else location.replace(next);
+}
+// The page of a new entry. "Back" shows the first screen or the page of the customer again, so it comes over them, in the
+// place of the entry of an open customer. Every other page was only a form: it comes in its place, and "Back" never shows it.
+// `next` puts the page in the place of the last entry of the history. The entry is added here and not by location.assign(),
+// which adds none while this page is still loading: "Done" would then leave the app.
+function goOn(next) {
+  if (going !== null) return void (going = () => goOn(next)); // he is being closed
+  const list = location.pathname === "/", over = !entry() && (list || /^\/customer\/[^/]+\/$/.test(location.pathname));
+  if (entry() && keyboard) sessionStorage.row = history.state.open;
+  delete sessionStorage.first;
+  if (list || history.state?.first) sessionStorage.first = ""; // for "Done": see saved.js
+  if (over) history.pushState(null, "");
+  keepTap();
+  next();
+}
+// What comes is under the same finger, so the tap that asked for it goes with it.
+function keepTap() {
+  if (toggled) sessionStorage.tap = JSON.stringify(toggled);
 }
 function takeTap() {
   if ("tap" in sessionStorage) toggled = { ...JSON.parse(sessionStorage.tap), at: performance.now() };
@@ -725,7 +749,8 @@ addEventListener("popstate", () => {
   const next = going;
   going = null;
   if (next) replace(next);
-  else if (!$("[name=account]")) location.replace(location.pathname); // a form has taken the place of the page: see show()
+  // A form has taken the place of the page: see show(). Or the page of an entry comes from the list: see arrive().
+  else if (savedPage.isOpen() || !$("[name=account]")) location.replace(location.pathname);
   else if (entry()) restore(); // "Forward"
   else shut();
 });
@@ -899,8 +924,15 @@ const asked = new URLSearchParams(location.search).get("customer");
 const theirs = asked && $(".sell:not([data-chosen])") && placeOf({ customer: asked });
 if (theirs) choose(theirs);
 takeTap();
+if (location.search === "?done") history.replaceState(history.state, "", location.pathname); // the message was said: "Back" may take the copy
 start(); // at once: on a network that hangs, an iPhone tells "pageshow" only after the end of loading
-addEventListener("pageshow", (event) => event.persisted && ((going = null), doubt(), start())); // the page comes back as it was left
+addEventListener("pageshow", ({ persisted }) => {
+  if (!persisted) return; // else it comes back as it was left
+  if (saving || reopened) return location.reload(); // with a form that was sent, or that belongs to another page: not twice
+  going = null;
+  doubt();
+  start();
+});
 addEventListener("online", exchange);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
