@@ -1990,7 +1990,7 @@ class OfflineTest(Phone):
                 self.page.evaluate(
                     """async (id) => {
                     const body = new URLSearchParams({ csrfmiddlewaretoken: token(), id, answer: "message" });
-                    say(parse(await (await fetch("/pay/", { method: "POST", body })).text()));
+                    say(parse(await (await fetch("/pay/", { method: "POST", body })).text()), true);
                 }""",
                     str(entry.id),
                 )  # the answer to this payment, as exchange() gets it

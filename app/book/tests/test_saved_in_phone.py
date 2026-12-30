@@ -1,14 +1,17 @@
 """The page of an entry from the tap on "Save" until the server has answered, and after a reload."""
 
 import re
+from threading import Event
+from unittest import mock
 from uuid import uuid4
 
 from django.contrib.sessions.models import Session
 from django.utils import timezone
 
 from book.models import Entry
+from book.statement import write_links
 
-from .test_offline import Phone, expect
+from .test_offline import Phone, expect, without_marks
 
 WAITS = "Not sent yet. It leaves by itself, and then counts in the sums."
 KEEP = """(item) => new Promise((kept) => {
@@ -19,6 +22,19 @@ KEEP = """(item) => new Promise((kept) => {
         change.oncomplete = () => { opening.result.close(); kept(); };
     };
 })"""
+
+
+# Each statement that a finger could send, at each frame: the text of its link in English.
+OFFERED = """() => {
+    window.offered = new Set();
+    const look = () => {
+        for (const link of document.querySelectorAll(".send [lang=en]")) {
+            if (link.getClientRects().length) offered.add(new URL(link.href).searchParams.get("text"));
+        }
+        requestAnimationFrame(look);
+    };
+    look();
+}"""
 
 
 class SavedInPhoneTest(Phone):
@@ -340,6 +356,198 @@ class SavedInPhoneTest(Phone):
                 self.assertIn("Nothing left to pay.", self.statement("#said"))
                 self.page.unroute("**/pay/")
                 self.page.unroute("**/statement/")
+
+    def statements(self):
+        """What OFFERED has seen on this page."""
+        return [without_marks(text) for text in self.page.evaluate("[...offered]")]
+
+    def test_two_tabs_that_send_the_same_entries_offer_no_statement_without_one(self):
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        online, held = [], {}
+
+        def hold(route):
+            tab, amount = (
+                route.request.frame.page,
+                route.request.post_data_json["amount"],
+            )
+            if online:
+                held[tab, amount] = route
+            else:
+                route.abort()
+
+        def let(tab, amount):
+            self.wait_for(lambda: (tab, amount) in held, f"${amount} has left")
+            held[tab, amount].continue_()
+
+        self.phone.route("**/pay/", hold)
+        self.phone.set_offline(True)
+        first, second = self.page, self.phone.new_page()
+        for self.page, amount in ((first, "110"), (second, "400")):
+            self.page.goto(self.live_server_url)
+            self.open("Karim")
+            self.pay(amount)
+            expect(self.page.locator(".receipt")).to_contain_text(f"${amount}")
+        self.page = first
+        self.page.evaluate(OFFERED)
+        online.append(True)
+        self.phone.set_offline(False)
+        let(first, "110")
+        self.expect_saved("Still owed $400")
+        let(second, "110")
+        let(second, "400")
+        expect(second.locator("main:not([data-phone]) .receipt")).to_contain_text(
+            "Owes nothing now"
+        )
+        let(first, "400")
+        self.expect_saved("Owes nothing now")
+        expect(self.page.locator("main .send a:visible")).to_have_count(3)
+        self.assertEqual(self.owes(), 0)
+        for text in self.statements():
+            self.assertIn("Nothing left to pay.", text)
+
+    def test_a_statement_goes_away_when_another_tab_writes_or_undoes_an_entry(self):
+        """Both are in sight. It comes back when the server has answered this one again."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.open("Karim")
+        self.pay("110")
+        self.expect_saved("Still owed $400")
+        links = self.page.locator("main .send a:visible")
+        expect(links).to_have_count(3)
+        first, second = self.page, self.phone.new_page()
+        first.route("**/pay/", lambda route: route.abort())  # only the other one sends
+        second.goto(self.live_server_url)
+
+        def write():
+            second.route("**/pay/", lambda route: route.abort())
+            self.open("Karim")
+            self.pay("400")
+            expect(second.locator(".receipt")).to_contain_text("No answer yet")
+
+        def undo():
+            self.expect_saved("Owes nothing now")
+            second.get_by_role("button", name="Undo").tap()
+            expect(second.locator("#said")).to_contain_text("Cancelled")
+
+        def undo_again_and_lose_the_answer():
+            self.lose_the_answers("**/restore/")
+            said = second.locator("#said")
+            said.get_by_role("button", name="Undo").tap()
+            expect(said).to_contain_text("We do not know if this was done.")
+
+        for what, change, words in [
+            ("written, and waiting", write, "Nothing left to pay."),
+            ("undone", undo, "Total: $400"),
+            (
+                "undone, and the answer is lost",
+                undo_again_and_lose_the_answer,
+                "Nothing left to pay.",
+            ),
+        ]:
+            with self.subTest(what):
+                self.until("Boolean(timer) && !sending")
+                asked = []
+                first.route("**/saved/**", lambda route: asked.append(route))  # noqa: B023 - runs inside this turn
+                self.page = second
+                change()
+                self.page = first
+                expect(links).to_have_count(0)
+                second.unroute("**/pay/")
+                self.wait_for(lambda: asked, "the sums are asked again")  # noqa: B023
+                self.assertEqual(links.count(), 0)
+                first.unroute("**/saved/**")
+                for route in asked:
+                    route.continue_()
+                expect(links).to_have_count(3)
+                self.assertIn(words, self.statement("main"))
+
+    def test_a_page_older_than_an_entry_of_another_tab_offers_no_statement(self):
+        """The server had read the book for this page, and the page came after the entry had left."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        read, go, asked = Event(), Event(), []
+        self.addCleanup(go.set)
+
+        def slow(*who):
+            links = write_links(*who)
+            read.set()
+            go.wait(30)
+            return links
+
+        first, second = self.page, self.phone.new_page()
+        his = self.karim.get_absolute_url()
+        first.route(
+            f"**{his}",
+            lambda route: (
+                route.fallback()
+                if route.request.is_navigation_request()
+                else asked.append(route)
+            ),
+        )
+        sent = []  # only by the second one, which wrote it before this page was asked for
+        first.route("**/pay/", lambda route: route.abort())
+        second.route("**/pay/", lambda route: sent.append(route))
+        second.goto(self.live_server_url)
+        self.page = second
+        self.open("Karim")
+        self.pay("400")
+        self.wait_for(lambda: sent, "the payment has left")
+        with mock.patch("book.views.write_links", slow):
+            first.evaluate("(address) => { location.href = address; }", his)
+            self.wait_for(read.is_set, "the book is read")
+            sent[0].continue_()
+            self.expect_saved("Still owed $110")
+            self.page = first
+            go.set()
+            self.unfold(".person")
+        self.wait_for(lambda: asked, "the sums are asked again")
+        links = first.locator(".person .send a:visible")
+        self.assertEqual(links.count(), 0)
+        asked[0].continue_()
+        expect(links).to_have_count(3)
+        self.assertIn("Total: $110", self.statement(".person"))
+
+    def test_a_removed_payment_is_in_no_statement_that_comes_before_its_removal(self):
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.cut_the_network()
+        for amount in ("110", "400"):
+            self.open("Karim")
+            self.pay(amount)
+            expect(self.receipt).to_contain_text(f"${amount}")
+            self.done()
+        self.page.evaluate(OFFERED)
+        tries, removal = [], []
+
+        def answer(route):
+            if route.request.post_data_json["amount"] == "400":  # written, and lost
+                route.fetch(max_redirects=0)
+                return route.abort()
+            tries.append(route)
+            return route.fulfill(status=500) if len(tries) == 1 else None
+
+        self.page.route("**/pay/", answer)
+        self.page.route("**/cancel/", lambda route: removal.append(route))
+        self.bring_the_network_back()
+        self.wait_for(lambda: len(tries) == 2, "the first payment has left again")
+        self.assertEqual(self.owes(), 11000)
+        self.page.locator("#waiting summary").tap()
+        self.waiting.filter(has_text="$400").get_by_role("button", name="Remove").tap()
+        expect(self.page.locator("#waiting .removed")).to_have_count(1)
+        tries[1].continue_()
+        expect(self.said).to_contain_text("$110")
+        self.wait_for(lambda: removal, "the removal has left")
+        self.assertEqual(self.said.locator("a:visible").count(), 0)
+        removal[0].continue_()
+        expect(self.said).to_contain_text("Cancelled")
+        self.until("Boolean(timer) && !sending")
+        self.assertEqual(self.owes(), 40000)
+        self.open("Karim")
+        self.unfold()
+        expect(self.page.locator("main .send a:visible")).to_have_count(3)
+        for text in self.statements():
+            self.assertIn("Total: $400", text)
 
     def test_an_ended_session_leads_to_signing_in_and_the_entry_leaves_after_it(self):
         self.cut_the_network()

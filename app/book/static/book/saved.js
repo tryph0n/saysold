@@ -87,13 +87,11 @@ const savedPage = (() => {
   const isRemoval = ({ url }, id) => url === removalOf(id);
 
   // The page of the server, in the place of what is there. "Done" is the same button: a finger may be on its way.
-  function show(page) {
-    if (state !== "written") doubt(); // as in say(): what was offered before does not count this entry
-    say(page);
+  function show(page, sure) {
+    say(page, sure);
     dropTokens(page);
     const main = $("main", page), html = main.outerHTML;
     document.body.dataset.written = page.body.dataset.written;
-    unsent = unsent.filter((item) => item.id !== id()); // it is written now
     if (html !== last) {
       change(() => {
         $("main").replaceWith(main);
@@ -104,10 +102,7 @@ const savedPage = (() => {
     }
     state = "written";
     sayOffline(false);
-    for (const box of document.querySelectorAll("main .send")) {
-      if (removing(box)) box.dataset.old = "";
-      else delete box.dataset.old;
-    }
+    offer(document.querySelectorAll("main .send"), sure);
   }
   function changeUndo(fresh) {
     const old = $("footer > :is(form, .gone)"), button = old && $("button", old);
@@ -121,13 +116,10 @@ const savedPage = (() => {
   // The sums and the statement of the page come together: another phone may write for this customer.
   async function renew() {
     if (!id() || (await waiting()).some((item) => item.id === id() || isRemoval(item, id()))) return;
-    const doubts = () => [...document.querySelectorAll("main .send")].map((box) => box.doubts).join(), before = doubts();
-    const { response, page } = await askSignedIn(location.pathname);
+    const { response, page, sure } = await askSignedIn(location.pathname);
     if (!(response.ok || response.status === 404) || !page.body.dataset.written) throw new Error("not one of our pages");
     if (saving) return; // "Undo" is on its way, and this answer may be older
-    const doubted = doubts() !== before;
-    show(page);
-    if (doubted) doubt();
+    show(page, sure());
   }
 
   // This browser keeps nothing: the page of the entry comes with the answer, and there is no second request that could fail.
