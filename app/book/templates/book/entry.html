@@ -11,7 +11,7 @@
   {% else %}{% blocktranslate with name=customer.name %}{{ kind }}: <bdi>{{ name }}</bdi>{% endblocktranslate %}{% endif %}</h1>
 <form method="post" action="{{ request.path }}" class="card sheet" data-typed="{{ customer.name }}" {% if not line %}data-queue="{% url 'owed' %}"{% endif %}
   data-next="{% url 'owed' %}" {% if form.name %}data-owes="{{ account.owes_only }}"{% endif %}>
-  {% csrf_token %}
+  {% csrf_token %}{% if line %}{% once %}{% endif %}
   {% include "book/problems.html" %}
   {% if form.name and form.customer.value and not form.errors.customer %}<input type="hidden" name="customer" value="{{ form.customer.value }}">
   {% elif form.name %}<label class="field"><span>{% translate "Customer" %}</span><input id="id_name" name="name" value="{{ form.name.value }}" maxlength="80" autocomplete="off"></label>
@@ -34,7 +34,7 @@
   <button class="main button" data-typed="{{ kind }}">{% if form.questions %}{% translate "Yes, save" %}{% else %}{% translate "Save" %}{% endif %}</button>
 </form>
 {% if line %}
-<form method="post" action="{% url 'cancel' line.last %}" class="card links" data-next="{% url 'owed' %}" data-failed="{% translate "No network. Nothing was undone: it is still in the book." %}">{% csrf_token %}
+<form method="post" action="{% url 'cancel' line.last %}" class="card links" data-next="{% url 'owed' %}" data-failed="{% translate "No network. Nothing was undone: it is still in the book." %}">{% csrf_token %}{% once %}
   <button>{% if line.corrected %}{% translate "Undo the last correction" %}{% else %}{{ cancel }}{% endif %}</button></form>
 {% if line.record.author %}<p class="note author">{% blocktranslate with name=line.record.author %}Written by {{ name }}{% endblocktranslate %}</p>{% endif %}
 {% endif %}

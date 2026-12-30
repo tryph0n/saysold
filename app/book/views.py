@@ -1,7 +1,7 @@
 import io
 from itertools import groupby
 from threading import Lock
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from django.conf import settings
 from django.contrib import messages
@@ -163,11 +163,16 @@ def saved(request, entry_id):
 
 
 def sent_id(request):
-    """The id drawn by the phone. Without JavaScript there is none."""
+    """The id of what is sent, drawn by the phone. Without JavaScript, only a form with {% once %} has one.
+
+    There, as in queue.js, the same thing sent twice has one id, and another sum on the same page has another one: it is
+    refused in words, and not taken for the first.
+    """
     try:
-        return UUID(request.POST.get("id", ""))
+        drawn = UUID(request.POST.get("id", ""))
     except ValueError:
         return None
+    return drawn if by_script(request) else uuid5(drawn, request.POST.urlencode())
 
 
 def sent_before(request):
@@ -298,9 +303,10 @@ def correct(request, last):
         with (
             transaction.atomic()
         ):  # only now, after the long calculation. So look again before writing.
-            if was_changed(last):
+            written = sent_before(request)  # a second tap, while the first one was read
+            if not written and was_changed(last):
                 return refuse(request, last, lines)
-            return say(request, form.save(), _("Corrected: %(what)s"))
+            return say(request, written or form.save(), _("Corrected: %(what)s"))
     return render(
         request,
         "book/entry.html",

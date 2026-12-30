@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django import template
 from django.utils.html import format_html
 from django.utils.safestring import SafeString, mark_safe
@@ -13,6 +15,13 @@ register.filter("amount", amounts.show_amount)
 register.filter("apart", statement.apart)
 register.filter("refusals", forms.refusals)
 register.inclusion_tag("book/send.html")(statement.send_box)
+
+
+@register.simple_tag(name="once")
+def draw_id() -> SafeString:
+    """Two quick taps on this form count once, also without the script: see views.sent_id. Not for a page kept in the phone."""
+    return format_html('<input type="hidden" name="id" value="{}">', uuid4())
+
 
 LONG = len("999,999,999")
 

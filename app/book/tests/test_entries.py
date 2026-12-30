@@ -28,6 +28,7 @@ from book.ledger import make_book
 from book.models import Customer, Entry
 from book.names import plain
 from book.sign_in import SignInForm
+from book.store import load_book
 from book.views import EXPORTING
 
 from .names import DIFFERENT, SAME
@@ -143,7 +144,6 @@ class EntriesTest(TestCase):
             self.assertContains(
                 self.sell(id=same, answer="message"), f'data-done="{same}"'
             )
-            self.assertRedirects(self.sell(id=same), f"/saved/{same}/")
         self.assertEqual(Entry.objects.count(), 1)
 
     def test_a_sale_whose_answer_was_lost_is_announced_once(self):
@@ -1372,10 +1372,55 @@ class EntriesTest(TestCase):
                 )
                 self.assertContains(page, said, count=1)
                 self.assertContains(page, f'data-done="{same}"')
-                page = self.client.post(reverse(name, args=[last]), more | {"id": same})
-                self.assertRedirects(page, f"/saved/{same}/")
             self.assertEqual(self.account().owes["USD"], owed)
         self.assertEqual(Entry.objects.count(), 4)
+
+    def test_two_taps_without_the_script_count_once_and_lead_to_the_same_page(self):
+        old = {"customer": self.karim.pk, "amount": "420", "currency": "USD"}
+        self.client.post("/old/", old | {"day": "2029-12-20"})
+        said = self.client.get("/old/?done")
+        self.sell()
+        self.sell()
+        root, sale, other = [e.id for e in Entry.objects.order_by("number")]
+        opened = self.client.get(reverse("correct", args=[sale]))
+        change = PageForm(self.client.get(reverse("correct", args=[other]))).fields
+        for name, entry, fields, title in [
+            ("cancel", root, PageForm(said, after='id="said"').fields, "Cancelled"),
+            ("cancel", sale, PageForm(opened, after="</form>").fields, "Cancelled"),
+            ("correct", other, change | {"amount": "170"}, "Corrected"),
+        ]:
+            with self.subTest(name, entry=entry):
+                url = reverse(name, args=[entry])
+                first, second = (self.client.post(url, fields) for _ in range(2))
+                self.assertRedirects(second, first.url)
+                self.assertContains(self.client.get(second.url), f"<h1>{title}</h1>")
+                self.assertEqual(Entry.objects.filter(replaces=entry).count(), 1)
+
+    def test_a_second_tap_without_the_script_while_the_first_is_read_counts_once(self):
+        self.sell()
+        url, taps = reverse("correct", args=[Entry.objects.get().id]), []
+        change = PageForm(self.client.get(url)).fields | {"amount": "170"}
+
+        def slow_book():
+            if not taps:
+                taps.append("on its way")
+                taps[0] = self.client.post(url, change)
+            return load_book()
+
+        with mock.patch("book.views.load_book", slow_book):
+            answer = self.client.post(url, change)
+        self.assertRedirects(answer, taps[0].url)
+        self.assertEqual(self.account().owes["USD"], 17000)
+
+    def test_another_sum_on_the_page_of_a_saved_correction_is_refused_in_words(self):
+        """Without the script: not saved, and not taken for a second tap either."""
+        self.sell()
+        url = reverse("correct", args=[Entry.objects.get().id])
+        fields = PageForm(self.client.get(url)).fields
+        self.client.post(url, fields | {"amount": "170"})
+        page = self.client.post(url, fields | {"amount": "160"})
+        self.assertContains(page, "Nothing was saved", status_code=409)
+        self.assertEqual(self.account().owes["USD"], 17000)
 
     def test_what_is_said_waits_for_the_next_page_when_the_phone_goes_there(self):
         self.assertNotContains(self.sell(id=uuid4(), answer="done"), "Sale written")
@@ -1410,13 +1455,12 @@ class EntriesTest(TestCase):
     def test_two_people_correct_the_same_line_and_the_second_is_told(self):
         self.sell()
         url = reverse("correct", args=[Entry.objects.get().id])
-        seen_by_both = PageForm(self.client.get(url)).fields
-        self.client.post(url, seen_by_both | {"amount": "170"})
+        early, late = (PageForm(self.client.get(url)).fields for _ in range(2))
+        self.client.post(url, early | {"amount": "170"})
         last = Entry.objects.last().id
         for name in ["correct", "cancel"]:
             url = reverse(name, args=[Entry.objects.first().id])
-            late = seen_by_both | {"amount": "160"}
-            page = self.client.post(url, late)
+            page = self.client.post(url, late | {"amount": "160"})
             self.assertContains(page, "Nothing was saved", status_code=409)
             self.assertContains(page, f'href="/saved/{last}/"', status_code=409)
             page = self.client.post(url, late | {"answer": "message"})

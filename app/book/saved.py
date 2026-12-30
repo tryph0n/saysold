@@ -4,8 +4,6 @@ Its address holds the id of the entry and nothing else. Everything comes from th
 it is still true after a reload, or an hour later when somebody else has corrected the line.
 """
 
-from uuid import uuid4
-
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
@@ -54,7 +52,6 @@ def describe(entry, user):
             "undo": reverse(
                 "restore" if entry.kind == "cancel" else "cancel", args=[entry.id]
             ),
-            "undo_id": uuid4(),  # two quick taps send the same one: they count once
             "dropped": no_longer_counting(versions[0], after),
         }
         if entry.kind == "cancel" and not context["dropped"]:

@@ -22,6 +22,6 @@
 </section>
 {% endfor %}{% endif %}
 {% endblock %}
-{% block dock %}{% if undo %}{% include "book/undo.html" with next=here id=undo_id look="button second" %}{% endif %}
+{% block dock %}{% if undo %}{% include "book/undo.html" with next=here look="button second" %}{% endif %}
 {# With "?done", the phone has no copy of this address: the first screen comes with the sums after the entry. #}
 <a class="main button" href="{% url 'owed' %}?done">{% translate "Done" %}</a>{% endblock %}
