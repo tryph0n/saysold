@@ -2,6 +2,8 @@
 
 A notebook on the phone for clothing wholesalers: who owes you, since when, and what you sold.
 
+![Three screens of the app: everybody who owes you, by month; one customer with each sale and what is left to pay; a new sale with its keypad.](site/readme.png)
+
 **First version: debts and sales, in English. Not used in a real business yet.** The public page, https://tryph0n.github.io/saysold/, shows what it does and what is planned.
 
 ```
@@ -63,6 +65,8 @@ The build lists every text without a translation: it then shows in English. Engl
 The app screens on the page are pages of the app: the build runs its views on a notebook with invented names and sums (`site/screens.py`). After a change of a template, a view or the style of the app, run the build and commit `docs/` too: the CI fails when they differ. The scripts of the app do not run in the build: after a change of what `queue.js` or `sale.js` draws, check the `fill_...` functions of `site/screens.py`.
 
 The share image, `site/preview.png`, is drawn from `site/preview.html` by `uv run python site/preview.py`; the build copies it to `docs/`. Other sites show its address, so it keeps its name.
+
+The picture at the top of this file, `site/readme.png`, shows three of the app screens. After a change that a reader can see on them, draw it again with `uv run python site/readme_image.py`, after the build.
 
 ## How it is built
 

@@ -16,6 +16,7 @@ What the scripts of the app write in the phone (a sum typed, no network, an entr
 | `screens.py` | The invented notebook, and each screen from the app, with its style and font. `build.py` calls it |
 | `static/` | Copied as it is to `docs/` by `build.py`: the icon |
 | `preview.png` | The share image, drawn by `preview.py`. Other sites show its address: the file keeps its name |
+| `readme.png` | The picture of the README, drawn by `readme_image.py` from the built page |
 
 ## Colours
 
