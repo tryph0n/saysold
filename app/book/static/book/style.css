@@ -94,11 +94,11 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 /* <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>, with the names of icons.html. */
 .icon { flex: none; inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* An arrow is two borders of a square, and no icon in the page: two icons on each of a thousand rows took a fifth of
-   the time to draw the first screen. It follows the direction of the text. */
-.app .back::before, :is(.app .row, .links a, .fields summary)::after { content: ""; flex: none; inline-size: 12px; block-size: 12px; border: solid; border-radius: 1px; rotate: 45deg; }
+   the time to draw the first screen. It follows the direction of the text: its borders by themselves, its turn with --way. */
+[dir="rtl"] { --way: -1; }
+.app .back::before, :is(.app .row, .links a, .fields summary)::after { content: ""; flex: none; inline-size: 12px; block-size: 12px; border: solid; border-radius: 1px; rotate: calc(var(--way, 1) * 45deg); }
 .app .back::before { margin: 6px; margin-inline: 9px 3px; border-width: 0; border-block-end-width: 2px; border-inline-start-width: 2px; }
 :is(.app .row, .links a, .fields summary)::after { margin: 6px; margin-inline: 3px 9px; border-width: 0; border-block-start-width: 2px; border-inline-end-width: 2px; color: var(--soft); }
-[dir="rtl"] :is(.app .row, .links a, .fields summary)::after, [dir="rtl"] .app .back::before { rotate: -45deg; }
 
 /* The top of a page: the way back, then the title on the ground. */
 .app .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-block-size: 56px; padding: calc(var(--s1) + env(safe-area-inset-top)) var(--side) var(--s1); font-weight: 600; }
@@ -383,8 +383,8 @@ body:has(.sell[data-chosen]) > footer { display: none; }
 .app .fields input { font-size: calc(var(--fit, 1) * min(var(--size-sum), 9vw)); font-weight: 600; }
 .app .fields #model { font-size: min(var(--size-text), 9vw); font-weight: 500; }
 .fields summary { justify-content: space-between; padding-inline: 10px; }
-.app .fields summary::after { rotate: 135deg; }
-.app .fields [open] > summary::after { rotate: -45deg; }
+.app .fields summary::after { rotate: calc(var(--way, 1) * 135deg); }
+.app .fields [open] > summary::after { rotate: calc(var(--way, 1) * -45deg); }
 .fields .note { padding-inline: 10px; }
 .till { position: relative; }
 /* One line right above the total, for what is typed out of sight. The script shows it over the end of the fields, which leave
