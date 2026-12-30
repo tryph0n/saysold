@@ -854,6 +854,7 @@ function start() {
     exchange();
   });
 }
+if ($("[data-search]")?.value) filter(true); // on a slow network, a name may be typed before this script comes
 if ($("[name=account]") && entry()) restore();
 else if ($(".rows [name=account]") && "row" in sessionStorage) backToRow();
 // The copy of a sale has no customer: without network, the one of the address is chosen here. Not in the list: ask who.

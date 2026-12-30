@@ -2097,6 +2097,21 @@ class OfflineTest(Phone):
                 name,
             )
 
+    def test_a_name_typed_before_the_script_comes_is_searched(self):
+        phone = self.browser.new_context(  # a first visit: no worker has the script
+            service_workers="block", storage_state=self.phone.storage_state()
+        )
+        self.addCleanup(phone.close)
+        page, held = phone.new_page(), []
+        page.route("**/queue*.js", lambda route: held.append(route))
+        page.goto(f"{self.live_server_url}/sell/", wait_until="commit")
+        page.locator("input[data-search]").fill("فاطمة")
+        self.wait_for(lambda: held, "the script is asked")
+        expect(page.get_by_role("button", name="Karim")).to_be_visible()
+        held[0].continue_()
+        expect(page.get_by_text("New customer: فاطمة")).to_be_visible()
+        expect(page.get_by_role("button", name="Karim")).to_be_hidden()
+
     def test_a_payment_under_another_spelling_goes_to_the_same_customer(self):
         self.cut_the_network()
         self.page.get_by_role("link", name="New sale").tap()
