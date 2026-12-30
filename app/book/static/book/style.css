@@ -446,8 +446,9 @@ form:has([name="currency"][value="USD"]:checked) .key.lbp, form:has([name="curre
 /* ---------- the bottom of a page: what is said and what waits, a third of the screen at most, above its buttons. It lies
    over the page and queue.js makes the page longer by its height, and never shorter: a line that comes or goes
    moves nothing, also at the end of the list. */
-footer > :is(.button, form, [name="account"]) { flex: 1 1 40%; }
-footer > form > .button { inline-size: 100%; }
+footer > :is(.button, [name="account"]), footer > form > .button { flex: 1 1 40%; }
+footer > form { display: contents; } /* its button stands beside the others, and what failed is above them all */
+footer > form > .failed { flex-basis: 100%; }
 .news { flex-basis: 100%; max-block-size: 33vh; overflow: auto; overscroll-behavior: contain; }
 .script .news { position: absolute; inset-inline: 0; inset-block-end: 100%; padding-inline: var(--edge); background: var(--ground); }
 .notice { padding: var(--s2) 10px 0; font-size: var(--size-small); font-weight: 500; }

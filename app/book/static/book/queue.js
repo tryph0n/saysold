@@ -185,12 +185,13 @@ function sayDone(form, page) {
   form.remove();
 }
 
-// Say it beside the button that was tapped. For "Undo", in the bar at the bottom, which stays.
+// Say it beside the button that was tapped. For "Undo", in the bar at the bottom, which stays, or above the buttons of the
+// page: they stand on the bottom of the screen, so nothing moves under a finger that taps again.
 function tell(form, text) {
   const line = form.closest(".said"), place = line ? $("p", line) : form;
   $(".failed", place)?.remove();
   if (!text) return;
-  place.append(Object.assign(document.createElement("small"), { className: "failed", role: "alert", textContent: text }));
+  place[form.matches("footer > form") ? "prepend" : "append"](Object.assign(document.createElement("small"), { className: "failed", role: "alert", textContent: text }));
   $(".failed", place).scrollIntoView({ block: "nearest" }); // under the last button of a long form, it would be out of sight
 }
 

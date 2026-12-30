@@ -197,7 +197,7 @@ Until the server has answered, the same page says what the phone knows, and noth
 A correction, "Undo" and a cancellation wait for the answer on their own page, because only the server has the line that they change.
 
 - The answer is the page itself, with its sums and its statement. Nothing more is asked, so nothing can fail after the book has changed.
-- Without an answer, what is true stands beside the button that was tapped: "No network. This was not saved: the book has not changed." or "No answer. We do not know if this was done." The page then stays as it is, and only its statement goes away: the same button is tapped again, and counts once.
+- Without an answer, what is true stands beside the button that was tapped: "No network. This was not saved: the book has not changed." or "No answer. We do not know if this was done." The page then stays as it is, and only its statement goes away: the same button is tapped again, and counts once. On the page of an entry the words stand above "Undo" and "Done", across the whole width, so neither button moves.
 - "Undo" in the bar at the bottom leads to this page from the first screen and from the page of a customer. Over a form it stays, and the bar says what was done: what is half typed would be lost.
 
 ## Buttons, fields and messages

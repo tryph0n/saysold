@@ -472,16 +472,29 @@ class OfflineTest(Phone):
         expect(self.waiting).to_have_count(0)
         self.assertEqual(self.owes(), 0)
 
+    def buttons_at_each_size(self):
+        """Where "Undo" and "Done" are. The size of setUp comes last, and stays."""
+        places = []
+        for width, height, text in [(320, 568, 200), (375, 667, 200), (375, 667, 100)]:
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.text_at(text)
+            for role, name in [("button", "Undo"), ("link", "Done")]:
+                box = self.page.get_by_role(role, name=name).bounding_box()
+                places.append((width, text, name, box))
+        return places
+
     def test_undo_without_network_says_that_nothing_was_undone_and_stays(self):
         self.sell("1,800")
         self.expect_saved("$1,800")
         self.cut_the_network()
+        before = self.buttons_at_each_size()
         self.page.get_by_role("button", name="Undo").tap()
         expect(
             self.page.get_by_text(
                 "No network. Nothing was undone: it is still in the book."
             )
         ).to_be_visible()
+        self.assertEqual(self.buttons_at_each_size(), before)
         self.expect_saved("$1,800")
         self.assertEqual(self.owes(), 180000)
         self.bring_the_network_back()
