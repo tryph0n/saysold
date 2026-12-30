@@ -837,6 +837,29 @@ class OfflineTest(Phone):
             )  # on this same page, ready for the next debt
         self.assertEqual(self.owes(), 30000)
 
+    def test_undo_in_the_bar_keeps_an_old_debt_that_is_half_typed(self):
+        """The bar is out of the way while a customer is chosen, and comes back with the list."""
+        self.lose_the_answers("**/sell/")
+        self.sell("180")
+        self.done()
+        expect(self.waiting).to_have_count(1)
+        self.page.goto(f"{self.live_server_url}/old/")
+        self.page.get_by_role("button", name="Karim").tap()
+        typed = self.page.get_by_label("Still owed")
+        typed.fill("300")
+        self.page.unroute("**/sell/")
+        self.page.evaluate("exchange()")
+        expect(self.said).to_contain_text("Sale written")
+        self.page.get_by_role("button", name="Other customer").tap()
+        self.said.get_by_role("button", name="Undo").tap()
+        expect(self.said).to_contain_text("Cancelled")
+        self.page.get_by_role("button", name="Karim").tap()
+        expect(typed).to_have_value("300")
+        self.page.get_by_label("Since").fill("2026-01-05")
+        self.page.get_by_role("button", name="Save old debt").tap()
+        expect(self.said).to_contain_text("$300")
+        self.assertEqual(self.owes(), 30000)
+
     def test_a_sale_is_shown_and_sent_before_the_page_has_finished_loading(self):
         """An iPhone waits for every file of the page before it says "pageshow", and one of them may never come."""
         held = []
