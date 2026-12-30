@@ -92,7 +92,7 @@ class ChooseWithKeyboardTest(Phone):
                 self.page.keyboard.press("Enter")
                 entry = self.written(int(amount) * 100)
                 self.assertEqual((entry.kind, entry.customer.name), ("sale", middle))
-                self.page.wait_for_url(self.live_server_url + "/")
+                self.expect_saved(middle)
 
     def test_enter_on_a_customer_in_the_middle_chooses_it_and_the_old_debt_is_saved(
         self,
@@ -164,7 +164,7 @@ class ChooseWithKeyboardTest(Phone):
         self.page.keyboard.press("Enter")
         self.page.keyboard.type("180")
         self.page.keyboard.press("Enter")
-        expect(self.waiting).to_contain_text(name)
+        expect(self.page.locator(".receipt")).to_contain_text(name)
         self.bring_the_network_back()
         self.assertEqual(self.written().customer.name, name)
 

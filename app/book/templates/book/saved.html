@@ -1,6 +1,7 @@
 {% extends "book/base.html" %}{% load i18n money %}{# What was written, and what is owed now: see saved.py. Without an entry: it was removed, it is not in the book yet, or a form was not saved (views.refuse). #}
 {% block title %}{% firstof title _("This is not in the book yet.") %}{% endblock %}
-{% block copy %}class="app"{% endblock %}
+{# data-also: the copy of the first screen is renewed from here, so that "Done" shows the sums after the entry. #}
+{% block copy %}class="app" data-also="{% url 'owed' %}"{% endblock %}
 {% block look %}class="app dock"{% endblock %}
 {% block main %}
 {% if not entry %}<div class="card sheet"><h1>{% firstof title _("This is not in the book yet.") %}</h1>
@@ -13,17 +14,21 @@
     <p class="{% if entry.day.year == today.year or entry.kind == "old" %}unseen{% else %}note{% endif %}">{{ entry.day|long_day }}</p></div>
 </header>
 {% if last %}<section class="card sheet"><p>{% translate "This was changed since." %}</p><a class="button second" href="{{ last }}">{% translate "See the last change" %}</a></section>{% endif %}
-{% for person in people %}<section class="card receipt">
+{% for person in people %}<section class="card receipt" data-key="{{ person.customer.pk }}" data-name="{{ person.customer.name }}"{% if person.account %} data-sums="{{ person.account.stamp }}"{% endif %}>
   {% if forloop.first and kind %}<p class="note">{{ kind }}</p>{% endif %}
   <h2><bdi>{{ person.customer.name }}</bdi></h2>
   {% if forloop.first %}{{ entry.amount|sum:entry.currency }}{% include "book/facts.html" %}{% endif %}
   {% if person.account %}{% if forloop.first and advance_said %}{% include "book/still.html" with account=person.account said=True %}{% else %}{% include "book/still.html" with account=person.account %}{% endif %}{% endif %}
+  {% include "book/waits.html" %}
   {% if person.links %}{% include "book/send.html" with customer=person.customer account=person.account links=person.links %}{% endif %}
 </section>
 {% endfor %}{% endif %}
 {% endblock %}
+{# One entry is told here. What else waits is on the first screen, one "Done" away. #}
+{% block waiting %}{% endblock %}
 {% block dock %}{% if not entry %}{% include "book/phone_states.html" %}{% endif %}
-{% if undo %}{% include "book/undo.html" with next=here look="button second" %}
-{% elif not entry and not title %}<button type="button" class="button second gone">{% translate "Undo" %}</button>{# it holds the place: "Done" must not move when the entry comes #}{% endif %}
-{# With "?done", the phone has no copy of this address: the first screen comes with the sums after the entry. #}
+<p class="unseen" role="status"></p>{# saved.js says a new title here, for a screen reader #}
+{% block undo %}{% if undo %}{% include "book/undo.html" with look="button second" %}
+{% elif not entry and not title %}<button type="button" class="button second gone">{% translate "Undo" %}</button>{# it holds the place: "Done" must not move when the entry comes #}{% endif %}{% endblock %}
+{# With "?done", the browser asks for the page. saved.js shows its copy, with the sums after the entry. #}
 <a class="main button" href="{% url 'owed' %}?done">{% translate "Done" %}</a>{% endblock %}

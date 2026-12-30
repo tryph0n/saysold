@@ -142,17 +142,18 @@ class KeypadTest(Phone):
         self.tap("Erase", "3")
         self.assertEqual(self.shown(), "1,23|4.50")
         self.save.tap()
-        expect(self.said).to_contain_text("$1,234.50")
+        self.expect_saved("$1,234.50")
         self.assertEqual(Entry.objects.get(kind="payment").amount, 123450)
 
     def test_what_is_pasted_stays_as_it_is_and_is_read_or_refused_as_shown(self):
         self.debt("Karim", 900000000, "LBP")
         self.open_a_new_copy()
-        for text, key, shown, said in [
-            ("١٥٠٠", None, "١٥٠٠", "LBP\u00a01,500"),
-            ("١٥٠٠", "7", "١٥٠٠7", "LBP\u00a015,007"),
-            ("1 500 000", None, "1 500 000", "LBP\u00a01,500,000"),
-            ("1 500 000", "7", "1 500 0007", "is not clear"),
+        asked, page = ".news", "main:not([data-phone]) .receipt"
+        for text, key, shown, place, said in [
+            ("١٥٠٠", None, "١٥٠٠", asked, "LBP\u00a01,500"),
+            ("١٥٠٠", "7", "١٥٠٠7", asked, "LBP\u00a015,007"),
+            ("1 500 000", "7", "1 500 0007", asked, "is not clear"),
+            ("1 500 000", None, "1 500 000", page, "LBP\u00a01,500,000"),
         ]:
             with self.subTest(text, key=key):
                 self.open_karim("LBP")
@@ -162,7 +163,7 @@ class KeypadTest(Phone):
                     self.tap(key)
                 expect(self.sum).to_have_value(shown)
                 self.save.tap()
-                expect(self.page.locator(".news")).to_contain_text(said)
+                expect(self.page.locator(place)).to_contain_text(said)
                 expect(self.opened).to_have_count(0)
 
     def test_no_key_turns_cents_into_thousands(self):
@@ -197,7 +198,7 @@ class KeypadTest(Phone):
         self.put("", 0, 0)
         self.tap(*"12", "Decimal point", *"500")
         self.save.tap()
-        expect(self.said).to_contain_text("$12.50")
+        self.expect_saved("$12.50")
         self.assertEqual(Entry.objects.get(kind="payment").amount, 1250)
 
     def test_a_keyboard_goes_on_after_the_keys(self):
@@ -266,7 +267,7 @@ class KeypadTest(Phone):
         self.page.set_viewport_size({"width": 667, "height": 375})
         expect(self.keys).to_be_hidden()
         self.save.tap()
-        expect(self.said).to_contain_text("$1,234.50")
+        self.expect_saved("$1,234.50")
         self.assertEqual(Entry.objects.get(kind="payment").amount, 123450)
 
     def test_fingers_that_type_fast_lose_no_digit_and_double_none(self):

@@ -181,6 +181,16 @@ One page says what was written and what is owed now. It is the answer to "is it 
 - At the bottom: "Done" is the main button, and "Undo" the second one. "Undo" is there only while it undoes what the page says. After a later change, a card at the top says so and leads to the last one.
 - When somebody else has changed the line first, "Nothing was saved" is the title of one card, which leads to the last change. It is not red: nothing is wrong, a person must look again.
 - No tick and no green: a payment and a cancellation look alike, and the words say which one it is.
+- "Undo" keeps its place when it is not there, and "Done" is the same button from the start to the end: it never moves, and it leads to the first screen.
+
+Until the server has answered, the same page says what the phone knows, and nothing more. It comes at once, with or without network.
+
+- The title says where the entry is: "Payment kept in this phone". The leaf, the name and the sum are at the places that they keep afterwards.
+- The sum is the one that was typed. The phone does not calculate, so the page has no "Still owed", no statement and no hour of the sums.
+- One yellow line says what waits: "Not sent yet. It leaves by itself, and then counts in the sums." After a try without an answer: "No answer yet. It will try again."
+- When the answer comes, the page of the server takes its place, with nothing to tap. A screen reader says the new title once.
+- What was removed before it left has one card, "Removed". When neither the phone nor the network can tell: "No network. This page cannot be shown now."
+- An entry that was refused, or that has a question, needs a person: the first screen comes, with its reason.
 
 ## Buttons, fields and messages
 

@@ -3,6 +3,7 @@
 // In the phone, the queue (IndexedDB) holds the forms that the server has not confirmed yet, and the
 // copies (Cache, "pages") are the last version of the main pages, which sw.js shows. A copy holds no key
 // that could be old: the id is drawn at each save, the CSRF token is read in the cookie at each sending.
+// saved.js shows the page of an entry after saving.
 
 document.documentElement.classList.add("script"); // style.css: what a page without the script has to show
 const $ = (selector, inside = document) => inside.querySelector(selector);
@@ -72,17 +73,19 @@ addEventListener("submit", async (event) => {
   const data = read(form, button);
   // The day of the phone, 2026-12-31. A refused entry that is corrected keeps the day when it was written.
   if (!data.get("day")) data.set("day", reopened?.fields.find(([name]) => name === "day")[1] ?? new Date().toLocaleDateString("sv"));
-  const customer = data.get("customer") || form.action.match(/customer\/([^/]+)/)?.[1];
+  const customer = data.get("customer") || form.action.match(/customer\/([^/]+)/)?.[1], id = crypto.randomUUID();
   try {
-    await keep({ url: form.action, fields: [...data], customer, name: data.get("name"), typed: typed(form, button) }, reopened?.id);
+    await keep({ id, url: form.action, fields: [...data], customer, name: data.get("name"), typed: typed(form, button) }, reopened?.id);
   } catch {
     saving = false;
     return sendNow(form, button, data); // this browser keeps nothing
   }
   if (!localStorage.askedToKeep) navigator.storage?.persist?.(); // asked once: do not erase the queue to make room
   localStorage.askedToKeep = "yes";
-  goTo(form.dataset.queue);
+  goTo(hasPage(form) ? await savedPage.pathTo(id) : form.dataset.queue);
 });
+
+const hasPage = (form) => form.dataset.queue === "/"; // not an old debt: they are copied in a series, and the next form comes
 
 function read(form, button) {
   const data = new FormData(form);
@@ -127,7 +130,7 @@ async function sendNow(form, button, data = read(form, button)) {
   const next = form.dataset.queue ?? form.dataset.next, content = String(new URLSearchParams(data));
   if (form.dataset.content !== content) Object.assign(form.dataset, { content, id: crypto.randomUUID() });
   data.set("id", form.dataset.id);
-  data.set("answer", next ? "done" : "message");
+  data.set("answer", hasPage(form) ? "page" : next ? "done" : "message");
   const offline = !navigator.onLine; // before sending: after, nobody knows if it had left
   saving = button.disabled = true;
   tell(form, "");
@@ -135,6 +138,7 @@ async function sendNow(form, button, data = read(form, button)) {
   const { response, page, signedOut } = await ask(form.action, { method: "POST", body: new URLSearchParams(data) }).catch(() => ({}));
   if (signedOut) return goTo(response.url); // with the page to come back to
   if (page?.body.dataset.done === form.dataset.id) {
+    if (hasPage(form)) return savedPage.arrive(form.dataset.id, page);
     if (next) return goTo(next + "?done"); // an address without a copy: the new page, with its message
     say(page);
   } else if (response?.status === 422) {
@@ -142,6 +146,7 @@ async function sendNow(form, button, data = read(form, button)) {
   } else {
     const footer = $("footer").dataset;
     tell(form, offline ? form.dataset.failed ?? footer.failed : footer.unsure);
+    toggled = null; // nothing came under the finger, and the same button is to be tapped again
     doubt(); // a statement asked before this moment may be older than what the server has just done
   }
   saving = button.disabled = false;
@@ -175,27 +180,33 @@ async function exchange() {
   sending = true;
   clearTimeout(timer);
   let written = 0, gone; // `gone`: left the phone, no answer yet
+  let sure = false; // the last thing that was written came with the page that is open: no need to ask for it again
   try {
     for (const item of (await waiting()).filter((item) => !item.html)) { // a refused one, or one with a question, waits for the person
       const body = new URLSearchParams(item.fields);
-      const more = { id: item.id, answer: "message", nth: written + 1, csrfmiddlewaretoken: token() };
+      const more = { id: item.id, answer: savedPage.isOf(item) ? "page" : "message", nth: written + 1, csrfmiddlewaretoken: token() };
       for (const [name, value] of Object.entries(more)) body.set(name, value);
       gone = navigator.onLine && item.id;
-      const { response, page } = await askSignedIn(item.url, { method: "POST", body });
+      const late = async () => (sayOffline(), await note(item.id, { noAnswer: true }), showWaiting());
+      const { response, page } = await askSignedIn(item.url, { method: "POST", body }, late);
       gone = null;
       if (!(await waiting()).some((one) => one.id === item.id)) continue; // removed on its way: the removal follows
       const reason = response.status === 422 && [...page.querySelectorAll(".problem p")].map((line) => line.textContent).join(" ");
       // An entry leaves the phone only when Django names it as done. Whatever else comes back (404, 403,
       // 500, the page of a hotel Wi-Fi), it stays, and it will be sent again.
-      if (page.body.dataset.done === item.id) await forget(item.id);
+      if (page.body.dataset.done === item.id) {
+        await forget(item.id);
+        if ((sure = savedPage.isOf(item))) savedPage.show(page); // at once: the sums of the other pages take long
+      } else if (response.status >= 500) await note(item.id, { noAnswer: true }); // it may have failed after it wrote
       else if (reason) await note(item.id, { reason, asks: !$(".problem:not(.question)", page), html: page.documentElement.outerHTML });
       await showWaiting(); // before the message: never "Not sent yet" beside "Sale written"
       if (say(page) && !item.removed) written += 1;
     }
-    const { copy, also } = $("main").dataset; // a page without data-copy may hold a question: leave it alone
+    const { copy, also, entry: blank } = $("main").dataset; // a page without data-copy may hold a question: leave it alone
     if (copy === "") await renew(location.pathname);
-    for (const box of document.querySelectorAll("[data-customer]")) await askStatement(box);
-    if (also) await renew(also);
+    if (!sure) await savedPage.renew();
+    for (const box of document.querySelectorAll("[data-customer]:not(.receipt *)")) await askStatement(box); // savedPage has its own
+    for (const url of [also, blank]) if (url) await renew(url);
     sayOffline(false); // for a page that has no copy, and so no sums to renew
     timer = setTimeout(exchange, $("[data-customer][data-old]") ? SOON : 60000); // even when all is sure: another phone may write
   } catch {
@@ -211,21 +222,21 @@ async function exchange() {
 }
 
 // After 3 seconds without an answer the page says so. After 20 the request is given up.
-async function ask(url, options) {
+async function ask(url, options, late = sayOffline) {
   const control = new AbortController();
-  const late = setTimeout(sayOffline, 3000), end = setTimeout(() => control.abort(), 20000);
+  const waited = setTimeout(late, 3000), end = setTimeout(() => control.abort(), 20000);
   try {
     const response = await fetch(url, { ...options, signal: control.signal }), page = parse(await response.text());
     return { response, page, signedOut: page.body.dataset.written && new URL(response.url).pathname === "/login/" };
   } finally {
-    clearTimeout(late);
+    clearTimeout(waited);
     clearTimeout(end);
   }
 }
 
 // When the session is over, the copies go away and the queue stays.
-async function askSignedIn(url, options) {
-  const answer = await ask(url, options);
+async function askSignedIn(url, options, late) {
+  const answer = await ask(url, options, late);
   if (!answer.signedOut) return answer;
   await caches.delete("pages");
   goTo("/login/");
@@ -239,6 +250,7 @@ function sayOffline(offline = true, page = document) {
   line.hidden = !offline;
   $("time", line)?.replaceChildren(written.toLocaleString([], shown));
   sayTime(page);
+  if (offline && page === document) savedPage.noNetwork();
 }
 
 // ".written" is always there, above the list, on the page of a customer and in his payment: the hour of the sums, as Django
@@ -393,16 +405,18 @@ function agrees({ dataset: { customer, sums } }) {
   return !place?.dataset.sums || place.dataset.sums === sums;
 }
 
+// Something of this customer was removed in the phone, and the server may still count it.
+const removing = (customer) => removals.some((item) => placeOf(item)?.dataset.key === customer);
+
 async function askStatement(box) {
   const { customer } = box.dataset, before = box.doubts;
   const { response, page } = await askSignedIn(`/customer/${customer}/statement/`);
   const news = $(".send", page);
   if (!response.ok || !news) throw new Error("not a statement");
   if (box.dataset.customer !== customer) return; // somebody else was opened meanwhile, and has been asked for
-  const removing = removals.some((item) => placeOf(item)?.dataset.key === customer); // the server may still count it
   // `saving`: "Undo" is on its way, and this answer may be older.
   // Refused, and nothing more: a doubt would refuse the next answer too, which may be on its way.
-  if (before !== box.doubts || saving || removing || !agrees(news)) return (box.dataset.old = "");
+  if (before !== box.doubts || saving || removing(customer) || !agrees(news)) return (box.dataset.old = "");
   if (box.innerHTML !== news.innerHTML) box.replaceChildren(...news.childNodes); // the same one stays: a finger may be on it
   box.dataset.sums = news.dataset.sums;
   delete box.dataset.old;
@@ -415,6 +429,7 @@ async function showWaiting() {
   unsent = items.filter((item) => !item.removed);
   removals = items.filter((item) => item.removed);
   mark();
+  savedPage.follow(items);
   const state = JSON.stringify(items.map(({ id, noAnswer, reason }) => [id, noAnswer, reason]));
   if (!box || state === shown) return; // the same rows stay: a finger may be on "Remove"
   shown = state;
@@ -463,13 +478,14 @@ function mark() {
   unsentWords = new Map();
   for (const [place, entries] of words) {
     unsentWords.set(place, $("footer").dataset.unsent.replace("{entry}", () => entries.join("; ")));
-    for (const spot of [...place.querySelectorAll(".person, nav"), ...document.querySelectorAll(`.said [data-customer="${place.dataset.key}"]`)]) {
+    for (const spot of [...place.querySelectorAll(".person, nav"), ...document.querySelectorAll(`:is(.said, .receipt) [data-customer="${place.dataset.key}"]`)]) {
       spot.dataset.unsent = "";
     }
     if (place.matches("[name=account]")) $("summary", place).append($(".unsent").content.cloneNode(true));
   }
   if ($(".person")) tellUnsent($(".person .waits"), $("main"));
   if (opened()) tellUnsent($(".debt .waits"), opened());
+  for (const card of document.querySelectorAll(".receipt[data-name]")) tellUnsent($(".waits", card), card);
 }
 
 // Under the sums of a customer. When entries are sent, their lines keep their place: a finger may be on what is below.
@@ -635,7 +651,7 @@ watchSums();
 // would take a "Back" that does nothing. It is added in the handler of a tap or a key, because browsers skip an entry that
 // nobody asked for.
 const entry = () => history.state?.open !== undefined;
-let going = null; // while history.back() is on its way: the address to open after it, or "" for the page behind him
+let going = null; // while history.back() is on its way: what goTo() was asked for, or "" for the page behind him
 let keyboard = false; // he was opened with a keyboard
 
 function closeHim() {
@@ -644,18 +660,28 @@ function closeHim() {
   going ??= "";
 }
 
-// Another page in the place of this one, and of the entry of an open customer.
-function goTo(url) {
-  if (!entry()) return location.replace(url);
+// Another page in the place of this one, and of the entry of an open customer: its address, or the function that writes it.
+function goTo(next) {
+  if (!entry()) return replace(next);
   if (keyboard) sessionStorage.row = history.state.open;
   closeHim();
-  going = url;
+  going = next;
+}
+// It comes under the same finger, so the tap that asked for it goes with it.
+function replace(next) {
+  if (toggled) sessionStorage.tap = JSON.stringify(toggled);
+  if (typeof next === "function") next();
+  else location.replace(next);
+}
+function takeTap() {
+  if ("tap" in sessionStorage) toggled = { ...JSON.parse(sessionStorage.tap), at: performance.now() };
+  delete sessionStorage.tap;
 }
 
 addEventListener("popstate", () => {
-  const url = going;
+  const next = going;
   going = null;
-  if (url) location.replace(url);
+  if (next) replace(next);
   else if (!$("[name=account]")) location.replace(location.pathname); // a form has taken the place of the page: see show()
   else if (entry()) restore(); // "Forward"
   else shut();
@@ -705,17 +731,18 @@ addEventListener("keydown", (event) => {
   } else if (opened()) closeHim();
 });
 
-// What opens stands under the finger, and the list too when it is back. So the second of two quick taps at one place does
-// nothing, but in a field, where it only starts to type. A tap elsewhere, or after something was typed, always counts.
+// What opens stands under the finger, and the list too when it is back, or the page that comes after "Save". So the second of
+// two quick taps at one place does nothing, but in a field, where it only starts to type. A tap elsewhere, or after something
+// was typed, always counts. So does the click that a key or the script makes: it has no place and no `detail`.
 const CHOICE = ".sell :is(a.row, .new, .another)";
-let toggled; // the tap that has just opened or closed a customer, or chosen one for a sale
+let toggled; // the tap that has just opened or closed a customer, chosen one for a sale, sent a form or left the page after saving
 let stopped; // a second tap has begun on a key
 const isSecond = ({ clientX: x, clientY: y, timeStamp: at }) => // half a second, and a finger
   toggled && at - toggled.at < 500 && Math.hypot(x - toggled.x, y - toggled.y) < 48;
 addEventListener("click", (event) => {
-  const { clientX: x, clientY: y, timeStamp: at, target } = event, second = stopped || isSecond(event);
+  const { clientX: x, clientY: y, timeStamp: at, target, detail: finger } = event, second = stopped || (finger && isSecond(event));
   stopped = false;
-  toggled = (second || target.closest(`[name=account] > summary, .above, ${CHOICE}`)) && { x, y, at };
+  toggled = finger && (second || target.closest(`[name=account] > summary, .above, form button:not([type=button]), footer > a, ${CHOICE}`)) && { x, y, at };
   if (!second || target.matches("[inputmode]")) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -800,12 +827,15 @@ addEventListener("pointerup", ({ target }) => target.closest("a, button, summary
 // ---------- When to work
 
 // What is said at the bottom lies over the page (style.css), which grows by its height to end above it, and never shrinks.
-let room = 0;
-if ($("main.app")) new ResizeObserver(([{ target }]) => {
-  if (target.offsetHeight <= room) return;
-  room = target.offsetHeight;
-  $("footer").style.marginBlockStart = `${room}px`; // no variable on a parent of the list: each row would be styled again
-}).observe($(".news"));
+function watchNews() {
+  let room = 0;
+  new ResizeObserver(([{ target }]) => {
+    if (target.offsetHeight <= room) return;
+    room = target.offsetHeight;
+    $("footer").style.marginBlockStart = `${room}px`; // no variable on a parent of the list: each row would be styled again
+  }).observe($(".news"));
+}
+if ($("main.app")) watchNews();
 
 function start() {
   saving = false;
@@ -824,6 +854,7 @@ else if ($(".rows [name=account]") && "row" in sessionStorage) backToRow();
 const asked = new URLSearchParams(location.search).get("customer");
 const theirs = asked && $(".sell:not([data-chosen])") && placeOf({ customer: asked });
 if (theirs) choose(theirs);
+takeTap();
 start(); // at once: on a network that hangs, an iPhone tells "pageshow" only after the end of loading
 addEventListener("pageshow", (event) => event.persisted && ((going = null), doubt(), start())); // the page comes back as it was left
 addEventListener("online", exchange);

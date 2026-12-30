@@ -70,7 +70,7 @@ class SellTest(Phone):
             expect(field).to_be_visible()
             expect(field).to_have_value(value)
         self.page.get_by_role("button", name="Yes, save").tap()
-        expect(self.said).to_contain_text("$150, $200 paid now")
+        self.expect_saved("$200 paid now")
         sale = Entry.objects.get()
         self.assertEqual(
             (sale.customer, sale.packs, sale.paid, sale.model, sale.pack_price),
@@ -97,6 +97,7 @@ class SellTest(Phone):
         self.page.get_by_role("link", name="New sale").tap()
         self.page.get_by_label("Total").fill("25")
         self.page.get_by_role("button", name="On credit", exact=True).tap()
+        self.done()
         expect(self.waiting).to_contain_text("Samir")
         self.bring_the_network_back()
         expect(self.said).to_contain_text("$25, on credit")
@@ -128,7 +129,7 @@ class SellTest(Phone):
                 expect(told).to_have_text("Cents have two digits.")
         self.page.get_by_label("Total").tap()
         self.tap(*"15000", "On credit")
-        expect(self.said).to_contain_text("$15,000")
+        self.expect_saved("$15,000")
         sale = Entry.objects.get()
         self.assertEqual(
             (sale.amount, sale.currency, sale.packs, sale.paid, sale.pack_price),

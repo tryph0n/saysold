@@ -1,5 +1,5 @@
 {% extends "book/base.html" %}{% load i18n money %}
-{% block copy %}class="app" data-copy data-also="{% url 'sell' %}"{% endblock %}
+{% block copy %}class="app" data-copy data-also="{% url 'sell' %}" data-entry="{% url 'in_phone' %}"{% endblock %}
 {% block look %}class="app dock"{% endblock %}
 {% block main %}
 <header>

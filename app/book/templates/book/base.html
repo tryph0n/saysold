@@ -14,6 +14,7 @@
 <link rel="preload" as="font" type="font/woff2" href="{% static 'book/fonts/readex-pro-latin.woff2' %}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="{% static 'book/fonts/readex-pro-arabic.woff2' %}" crossorigin>
 <link rel="stylesheet" href="{% static 'book/style.css' %}">
+<script src="{% static 'book/saved.js' %}" defer></script>
 <script src="{% static 'book/queue.js' %}" defer></script>
 <script src="{% static 'book/sale.js' %}" type="module"></script>
 <script src="{% static 'book/keypad.js' %}" type="module"></script>
@@ -41,7 +42,7 @@
     {% endblock %}
     <div id="said" role="status">{% for message in messages %}{% with undo=message.extra_tags.split.0 customers=message.extra_tags.split|slice:"1:" %}{# see views.buttons #}
       <div class="said {{ message.level_tag }}"><p>{{ message }}</p>
-        {% if undo %}{% include "book/undo.html" with next=here %}{% endif %}{# here: only on saved.html, whose sums must come again #}
+        {% if undo %}{% include "book/undo.html" %}{% endif %}
         {% for customer in customers %}{% send_box customer %}{% endfor %}
       </div>{% endwith %}{% endfor %}</div>
   </div>

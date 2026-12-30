@@ -22,7 +22,7 @@ with mock.patch.dict(
     ON_A_SERVER = runpy.run_path(config.settings.__file__)
 
 STYLE, SCRIPT = "book/style.css", "book/queue.js"
-FILES = [STYLE, SCRIPT, "book/sale.js", "book/keypad.js"]
+FILES = [STYLE, SCRIPT, "book/saved.js", "book/sale.js", "book/keypad.js"]
 FONTS = ["book/fonts/readex-pro-latin.woff2", "book/fonts/readex-pro-arabic.woff2"]
 
 
@@ -218,7 +218,7 @@ class HashedNamesTest(PhoneWithFiles):
         self.assertEqual(
             [path for path in self.asked if "/static/" in path], [unknown + "?"]
         )
-        self.assertEqual([self.marked(name) for name in names], [True] * 4)
+        self.assertEqual([self.marked(name) for name in names], [True] * 5)
         self.assertFalse(self.in_the_phone(unknown, ""))  # an error is not kept
 
     def test_an_update_brings_the_new_style_and_leaves_the_other_files(self):

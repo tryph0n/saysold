@@ -337,12 +337,13 @@ body:has([name="account"][open]) > main, body:has([name="account"][open]) > foot
 .saved > div { flex: 1; min-inline-size: 0; }
 .app .saved h1 { font-size: min(var(--size-title), 9vw); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .saved .leaf { background: var(--card); }
+:is(.saved, .sheet) h1:focus { outline: 0; } /* saved.js puts it there for a screen reader: nothing to press */
 html:has(.receipt) { scroll-padding-block-end: 6rem; } /* what takes the focus comes above "Undo" and "Done" */
 .receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
 .app .receipt h2 { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .app .receipt > .sum { justify-self: start; font-size: min(var(--size-hero), 12vw); letter-spacing: -.035em; line-height: 1.15; }
 .app .receipt > .long { font-size: min(.77 * var(--size-hero), 9.2vw); }
-.receipt > p { color: var(--soft); }
+.receipt > p:not(.waits) { color: var(--soft); }
 .receipt > .steps, .receipt > .send { margin-block-start: var(--s2); }
 .left + .left { margin-block-start: var(--s2); }
 
@@ -451,7 +452,7 @@ footer.app > form > .button { inline-size: 100%; }
 .app .news { flex-basis: 100%; max-block-size: 33vh; overflow: auto; overscroll-behavior: contain; }
 .script .app .news { position: absolute; inset-inline: 0; inset-block-end: 100%; padding-inline: var(--edge); background: var(--ground); }
 .app .notice { padding: var(--s2) 10px 0; font-size: var(--size-small); font-weight: 500; }
-.forgets .kept { display: none; }
+.forgets .kept, body:has(main[data-phone]) #offline { display: none; } /* the page after saving says it in its card, and has no sums */
 .app #waiting > ul > li, .app #waiting details, .app .said { margin-block-start: var(--s2); padding: 6px var(--s3); border-radius: var(--round-button); background: var(--card); }
 .app #waiting details { background: var(--wait); color: var(--on-wait); }
 .app #waiting summary { flex-wrap: wrap; gap: 0 var(--s2); padding-block: 6px; }

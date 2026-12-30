@@ -64,7 +64,8 @@ class CloseCustomerTest(Phone):
         self.page.reload()
         self.expect_open("Samir")
         self.pay("5")
-        expect(self.said).to_contain_text("Samir")
+        self.expect_saved("Samir")
+        self.done()
         self.find("Zed")
         self.page.get_by_text("Payment from a new customer: Zed").tap()
         self.page.reload()
@@ -105,7 +106,8 @@ class CloseCustomerTest(Phone):
         for amount in ["5", "6"]:
             self.summary("Samir").tap()
             self.pay(amount)
-            expect(self.said).to_contain_text(f"${amount}")
+            self.expect_saved(f"${amount}")
+            self.done()
         self.expect_one_back_to_leave()
 
     def test_a_session_that_ends_while_a_customer_is_open_leaves_nothing_behind(self):
@@ -250,7 +252,8 @@ class CloseCustomerTest(Phone):
     def test_with_the_keyboard_only_a_customer_is_opened_paid_and_left(self):
         self.summary("Walid").tap()
         self.pay("7")
-        expect(self.said).to_contain_text("$7")  # a line at the bottom, with "Undo"
+        self.expect_saved("$7")
+        self.done()
         self.page.locator("[data-search]").focus()
         while self.focused() != "Samir":
             self.assertEqual(self.tab()[0], "behind")
@@ -284,8 +287,12 @@ class CloseCustomerTest(Phone):
             pass
         self.page.keyboard.type("8")
         self.page.keyboard.press("Enter")
-        expect(self.said).to_contain_text("$8")
-        self.assertEqual(self.focused(), "Samir")
+        self.expect_saved("Samir $8")
+        expect(self.title).to_be_focused()  # the page says what was written
+        while self.tab()[1] != "Done":
+            self.assertTrue(self.focus_in_sight())
+        self.page.keyboard.press("Enter")
+        expect(self.summary("Samir")).to_be_focused()
         self.assertEqual(
             [one.customer.name for one in Entry.objects.filter(amount=800)], ["Samir"]
         )

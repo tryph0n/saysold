@@ -196,6 +196,7 @@ class FirstScreenTest(Phone):
                 self.cut_the_network()
                 self.summary("Rana").tap()
                 self.pay("50")
+                self.done()
                 expect(self.summary("Rana")).to_contain_text("Not sent yet")
                 before = self.places()
                 self.bring_the_network_back()
