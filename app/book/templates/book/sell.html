@@ -36,15 +36,14 @@
       {% include "book/paid.html" with value=form.paid.value %}
       {% endif %}
       {% include "book/day.html" %}
-      <details {% if form.model.value or form.pack_price.value %}open{% endif %}><summary>{% translate "Model and price of a pack" %}</summary>
-        <div class="fields">{% include "book/goods.html" %}<p class="note">{% translate "No total? We count packs x price." %}</p></div></details>
+      {% include "book/goods.html" %}
       {% endif %}
     </div>
     <div class="till">
       {% if kind == "old" %}{% translate "Still owed" as label %}{% else %}{% translate "Total" as label %}{% endif %}
       {# For the fields above that are out of sight: queue.js says here what they hold, and shows it only then. The fields themselves are the stops of Tab. #}
       <a class="above" tabindex="-1" {% if kind == "old" %}href="#day" data-day="{% blocktranslate with day="{}" %}Since {{ day }}{% endblocktranslate %}">{% translate "Since" %}{% else %}href="#packs" data-one="{% translate "1 pack" %}" data-packs="{% blocktranslate with number="{}" %}{{ number }} packs{% endblocktranslate %}" data-paid="{% blocktranslate with sum="{}" %}{{ sum }} paid now{% endblocktranslate %}" data-day="{}" data-model="{}" data-pack_price="{% blocktranslate with sum="{}" %}{{ sum }} a pack{% endblocktranslate %}">{% translate "Packs, paid now, model" %}{% endif %}</a>
-      <div class="money">{% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value dated=True %}</div>
+      <div class="money">{% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}</div>
       {% if not form.errors %}{% include "book/keypad.html" %}{% endif %}{# A page that comes back takes the place of this one: the phone has its own keyboard there. #}
       {% include "book/sure.html" %}
       {# The main button first, and at the end of the line by style.css: the Enter key taps the first one of a form. #}

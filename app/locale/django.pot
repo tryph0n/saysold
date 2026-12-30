@@ -207,8 +207,8 @@ msgid "Sale"
 msgstr ""
 
 #: book/models.py:31 book/templates/book/sell.html:2
-#: book/templates/book/sell.html:13 book/templates/book/sell.html:54
-#: book/templates/book/sell.html:56
+#: book/templates/book/sell.html:13 book/templates/book/sell.html:53
+#: book/templates/book/sell.html:55
 msgid "Old debt"
 msgstr ""
 
@@ -354,14 +354,19 @@ msgstr ""
 msgid "Used for nothing"
 msgstr ""
 
-#: book/templates/book/entry.html:7
+#: book/templates/book/entry.html:9
 #, python-format
 msgid "Forget the rest for <bdi>%(name)s</bdi>? It will not be paid."
 msgstr ""
 
-#: book/templates/book/entry.html:8
+#: book/templates/book/entry.html:10
 #, python-format
 msgid "Give an advance back to <bdi>%(name)s</bdi>?"
+msgstr ""
+
+#: book/templates/book/entry.html:11
+#, python-format
+msgid "%(kind)s: <bdi>%(name)s</bdi>"
 msgstr ""
 
 #: book/templates/book/owes.html:10
@@ -458,7 +463,7 @@ msgid ""
 "back: it counts once."
 msgstr ""
 
-#: book/templates/book/state.html:2 book/templates/book/sum.html:5
+#: book/templates/book/state.html:2
 #, python-format
 msgid "Sums from %(time)s"
 msgstr ""
@@ -502,7 +507,7 @@ msgstr ""
 msgid "No network. Nothing was undone: it is still cancelled."
 msgstr ""
 
-#: book/templates/book/base.html:43 book/templates/book/entry.html:31
+#: book/templates/book/base.html:43 book/templates/book/entry.html:37
 msgid "No network. Nothing was undone: it is still in the book."
 msgstr ""
 
@@ -511,8 +516,8 @@ msgid "Undo"
 msgstr ""
 
 #: book/templates/book/account.html:4 book/templates/book/customer.html:7
-#: book/templates/book/customer.html:35 book/templates/book/edit.html:5
-#: book/templates/book/entry.html:5 book/templates/book/owed.html:41
+#: book/templates/book/customer.html:35 book/templates/book/edit.html:7
+#: book/templates/book/entry.html:7 book/templates/book/owed.html:41
 #: book/templates/book/sell.html:12
 msgid "Back"
 msgstr ""
@@ -546,37 +551,32 @@ msgid_plural "%(n)s packs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: book/templates/book/edit.html:8
+#: book/templates/book/edit.html:11
 msgid "Name"
 msgstr ""
 
-#: book/templates/book/edit.html:9
+#: book/templates/book/edit.html:12
 msgid "WhatsApp number"
 msgstr ""
 
-#: book/templates/book/edit.html:10
+#: book/templates/book/edit.html:14
 msgid "For another country, start with + and its code."
 msgstr ""
 
-#: book/templates/book/edit.html:13 book/templates/book/entry.html:27
-#: book/templates/book/sell.html:54
+#: book/templates/book/edit.html:16 book/templates/book/entry.html:34
+#: book/templates/book/sell.html:53
 msgid "Yes, save"
 msgstr ""
 
-#: book/templates/book/edit.html:14 book/templates/book/entry.html:28
+#: book/templates/book/edit.html:16 book/templates/book/entry.html:34
 msgid "Save"
 msgstr ""
 
-#: book/templates/book/entry.html:9
-#, python-format
-msgid "%(kind)s: %(name)s"
-msgstr ""
-
-#: book/templates/book/entry.html:15 book/templates/book/entry.html:16
+#: book/templates/book/entry.html:17 book/templates/book/entry.html:18
 msgid "Customer"
 msgstr ""
 
-#: book/templates/book/entry.html:17
+#: book/templates/book/entry.html:19
 msgid "Sum"
 msgstr ""
 
@@ -589,8 +589,8 @@ msgstr ""
 msgid "Paid now"
 msgstr ""
 
-#: book/templates/book/entry.html:23 book/templates/book/sell.html:32
-#: book/templates/book/sell.html:46
+#: book/templates/book/entry.html:31 book/templates/book/sell.html:32
+#: book/templates/book/sell.html:45
 msgid "Since"
 msgstr ""
 
@@ -598,16 +598,16 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: book/templates/book/entry.html:32
+#: book/templates/book/entry.html:38
 msgid "Undo the last correction"
 msgstr ""
 
-#: book/templates/book/entry.html:33
+#: book/templates/book/entry.html:39
 #, python-format
 msgid "Written by %(name)s"
 msgstr ""
 
-#: book/templates/book/goods.html:1
+#: book/templates/book/goods.html:4
 msgid "Model"
 msgstr ""
 
@@ -615,7 +615,7 @@ msgstr ""
 msgid "Packs"
 msgstr ""
 
-#: book/templates/book/goods.html:2
+#: book/templates/book/goods.html:5
 msgid "Price of a pack"
 msgstr ""
 
@@ -813,59 +813,59 @@ msgstr ""
 msgid "This name is in the list. Tap it, or write a longer name."
 msgstr ""
 
-#: book/templates/book/sell.html:39
+#: book/templates/book/goods.html:2
 msgid "Model and price of a pack"
 msgstr ""
 
-#: book/templates/book/sell.html:44
+#: book/templates/book/sell.html:43
 msgid "Still owed"
 msgstr ""
 
-#: book/templates/book/sell.html:44
+#: book/templates/book/sell.html:43
 msgid "Total"
 msgstr ""
 
-#: book/templates/book/sell.html:46
+#: book/templates/book/sell.html:45
 msgid "1 pack"
 msgstr ""
 
-#: book/templates/book/sell.html:46
+#: book/templates/book/sell.html:45
 #, python-format
 msgid "Since %(day)s"
 msgstr ""
 
-#: book/templates/book/sell.html:46
+#: book/templates/book/sell.html:45
 msgid "Packs, paid now, model"
 msgstr ""
 
-#: book/templates/book/sell.html:46
+#: book/templates/book/sell.html:45
 #, python-format
 msgid "%(number)s packs"
 msgstr ""
 
-#: book/templates/book/sell.html:46
+#: book/templates/book/sell.html:45
 #, python-format
 msgid "%(sum)s a pack"
 msgstr ""
 
-#: book/templates/book/sell.html:46
+#: book/templates/book/sell.html:45
 #, python-format
 msgid "%(sum)s paid now"
 msgstr ""
 
-#: book/templates/book/sell.html:54 book/templates/book/sell.html:59
+#: book/templates/book/sell.html:53 book/templates/book/sell.html:58
 msgid "Paid"
 msgstr ""
 
-#: book/templates/book/sell.html:54 book/templates/book/sell.html:58
+#: book/templates/book/sell.html:53 book/templates/book/sell.html:57
 msgid "On credit"
 msgstr ""
 
-#: book/templates/book/sell.html:56
+#: book/templates/book/sell.html:55
 msgid "Save old debt"
 msgstr ""
 
-#: book/templates/book/sell.html:40
+#: book/templates/book/goods.html:6
 msgid "No total? We count packs x price."
 msgstr ""
 
@@ -892,7 +892,7 @@ msgstr ""
 msgid "Forget the rest: %(sum)s (it will not be paid)"
 msgstr ""
 
-#: book/templates/book/sum.html:11
+#: book/templates/book/sum.html:9
 msgid "Currency"
 msgstr ""
 

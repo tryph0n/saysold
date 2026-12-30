@@ -1,2 +1,6 @@
-{% load i18n %}<label class="field"><span>{% translate "Model" %}</span><input id="model" name="model" value="{{ form.model.value|default_if_none:'' }}" maxlength="80" autocomplete="off"></label>
-<label class="field"><span>{% translate "Price of a pack" %}</span><input id="pack_price" name="pack_price" value="{{ form.pack_price.value|default_if_none:'' }}" inputmode="decimal" autocomplete="off"></label>
+{% load i18n %}{# Folded while it holds nothing. #}
+<details {% if form.model.value or form.pack_price.value %}open{% endif %}><summary>{% translate "Model and price of a pack" %}</summary>
+  <div class="fields">
+    <label class="field"><span>{% translate "Model" %}</span><input id="model" name="model" value="{{ form.model.value|default_if_none:'' }}" maxlength="80" autocomplete="off"></label>
+    <label class="field"><span>{% translate "Price of a pack" %}</span><input id="pack_price" name="pack_price" value="{{ form.pack_price.value|default_if_none:'' }}" inputmode="decimal" autocomplete="off"></label>
+    <p class="note">{% translate "No total? We count packs x price." %}</p></div></details>

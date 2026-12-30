@@ -165,13 +165,23 @@ What is used once a month is behind one pill, "Menu", at the top. It is a `<deta
 - At the bottom: "Payment" is the main button, and "New sale" has this customer chosen. What is rare is on the last card of the page.
 - "Forget the rest" and "Give the advance back" ask before they save, because it is money. The question names the action, the sum and the customer: "Forget the rest of $100 for Karim? It will not be paid." Before the script runs, or without it, a page comes instead whose title asks the same thing: "Forget the rest for Karim? It will not be paid." Nothing is written before its "Save". The title has no sum, because the sum can still be changed under it.
 
+## How the other forms are written
+
+A return, the correction of a line, the name and the number of a customer: each has a page of its own, with one thing to do.
+
+- The title says what the page is about: "Payment: Karim", or the name alone. Under it, one card (`class="card sheet"`) holds every field, and the page scrolls. There is no keypad: the phone opens its own keyboard.
+- The main button ends the card, right after the last field. At the bottom of the screen it would be far from a short form, and the keyboard would cover it.
+- What is refused is in red at the top of the card. A question comes right after its field. Both stay on the card, next to what they are about, and the page opens where the question is.
+- What undoes a line, "Cancel this payment" or "Undo the last correction", is apart, on a card of its own under the form. It looks like a thing to do, not like the second button of the form: nobody cancels a payment by looking for the way out. What failed there is said under it.
+- The last line, on the ground, says who wrote it.
+
 ## Buttons, fields and messages
 
-- One main button on a page, at the bottom, at the end side. In a payment it has the whole width. A second one stands beside it, at the start side. With large text, one is above the other.
+- One main button on a page, at the bottom, at the end side. A form with a page of its own has it at the end of its card. In a payment it has the whole width. A second one stands beside it, at the start side. With large text, one is above the other.
 - A button says what it does: "Save payment", never "OK".
 - What is touched is at least 44 px high. The place between two keys belongs to the nearest one.
 - An icon always has words, except the arrow of a row, and the erase key, which has a name for screen readers.
-- A question stands on the card of its field, in the usual colours and without a warning sign.
+- A question stands on the card of its field, in the usual colours and without a warning sign. Its words, and those of a refusal, may hold a sum, so the width of the screen limits them in large text.
 - Nothing moves under a finger. A line that comes by itself comes at the bottom, above the main button.
 - These lines take a third of the screen at most, then they scroll. The page gets longer by their height, so that its last row can still be read.
 - They come in this order: the network, what waits, what was just saved.

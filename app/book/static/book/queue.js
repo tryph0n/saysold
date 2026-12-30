@@ -232,14 +232,12 @@ async function askSignedIn(url, options) {
   throw new Error("signed out");
 }
 
-// Say at the bottom of a page that there is no network, or not any more, and say how old its sums are: there, and beside
-// the sum that somebody types. A page that comes back has its own line for the age: ".written".
+// Say at the bottom of a page that there is no network, or not any more, and how old its sums are.
 function sayOffline(offline = true, page = document) {
   const written = new Date(page.body.dataset.written), shown = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
-  for (const line of page.querySelectorAll("#offline, .age")) {
-    line.hidden = !offline;
-    $("time", line)?.replaceChildren(written.toLocaleString([], shown));
-  }
+  const line = $("#offline", page);
+  line.hidden = !offline;
+  $("time", line)?.replaceChildren(written.toLocaleString([], shown));
   sayTime(page);
 }
 
@@ -602,10 +600,10 @@ const header = new ResizeObserver(([{ target }]) => {
 // payment". After a tap, never before its end: the page would move under the finger.
 function showField() {
   const field = document.activeElement;
-  if (!field.matches(".payment input, .app .sell input:not([type=search])")) return;
+  if (!field.matches(".app :is(.payment, .sell, .sheet) :is(input:not([type=search]), select)")) return;
   const { form } = field, account = form.closest("[name=account]"), money = $(".money", form);
   if (account && $("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
-  for (const it of money.contains(field) ? [$(".main", form), money, field] : [field.closest(".field"), field]) it.scrollIntoView({ block: "nearest" });
+  for (const it of money?.contains(field) ? [$(".main", form), money, field] : [field.closest(".field"), field]) it.scrollIntoView({ block: "nearest" });
   sign();
 }
 addEventListener("click", showField);
@@ -619,12 +617,12 @@ function fitSum(field) {
 }
 // All the sums of the form: another currency makes the sign longer, and the field shorter.
 // Not at "change": it also comes when the customer closes, and a field that is not shown has no width to fit.
-addEventListener("input", ({ target }) => target.matches(".app :is(.payment, .sell) input:not([type=search])")
+addEventListener("input", ({ target }) => target.matches(".app :is(.payment, .sell, .sheet) input:not([type=search])")
   && (target.form.querySelectorAll("[inputmode]").forEach(fitSum), sign()));
 // Also when the form opens, when it comes back with what was typed, and when the phone is turned.
 const widths = new ResizeObserver((fields) => fields.forEach(({ target }) => fitSum(target)));
 function watchSums() {
-  document.querySelectorAll(".app :is(.payment, .sell) [inputmode]").forEach((field) => widths.observe(field));
+  document.querySelectorAll(".app :is(.payment, .sell, .sheet) [inputmode]").forEach((field) => widths.observe(field));
   document.querySelectorAll(".rest > *").forEach((part) => places.observe(part));
 }
 

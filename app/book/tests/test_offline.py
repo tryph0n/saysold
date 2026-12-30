@@ -173,6 +173,25 @@ class Phone(StaticLiveServerTestCase):
         """Give ".customers" after a tap on "New sale": the page before has a search too, and may still be there."""
         (on or self.page).locator("input[data-search]").fill(name)
 
+    def text_at(self, size):
+        self.page.evaluate(f"document.documentElement.style.fontSize = '{size}%'")
+
+    def out_of_reach(self, panel, pieces):
+        """Bring each piece into sight, as a person does, and give those that a finger cannot hit or that are cut."""
+        return panel.evaluate(
+            """(panel, pieces) => [...panel.querySelectorAll(pieces)].filter((it) => {
+            if (!it.getClientRects().length) return false;
+            it.scrollIntoView({ block: 'end' });
+            const range = document.createRange();
+            range.selectNodeContents(it);
+            const box = it.getBoundingClientRect(), words = it.matches('input, select') ? box : range.getBoundingClientRect();
+            const hit = document.elementFromPoint(words.left + words.width / 2, box.top + Math.min(box.height, 20) / 2);
+            return !it.contains(hit) && !hit?.contains(it) || words.left < 0 || words.right > innerWidth || it.scrollWidth > it.clientWidth + 1 && it.matches('[inputmode]')
+                || it.matches('.sum') && words.height > 1.9 * parseFloat(getComputedStyle(it).fontSize);
+        }).map((it) => it.outerHTML)""",
+            pieces,
+        )
+
     def pay(self, amount):
         form = self.page.locator("[name=account][open]")
         form.get_by_label("Payment").fill(amount)

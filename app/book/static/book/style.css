@@ -103,7 +103,7 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 /* The top of a page: the way back, then the title on the ground. */
 .app .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-block-size: 56px; padding: calc(var(--s1) + env(safe-area-inset-top)) var(--side) var(--s1); font-weight: 600; }
 .app .back { display: inline-flex; align-items: center; gap: var(--s2); min-block-size: var(--tap); margin-inline-start: -8px; padding-inline-end: var(--s3); text-decoration: none; }
-.app .heading { padding: var(--s2) var(--side) var(--s3); font-size: var(--size-title); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.app .heading { padding: var(--s2) var(--side) var(--s3); font-size: min(var(--size-title), max(var(--size-text), 9vw)); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 
 .app .card { margin: 0 var(--edge) var(--edge); padding: var(--s3); border-radius: var(--round-card); background: var(--card); }
 
@@ -129,7 +129,9 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 
 /* <section class="card links">: other things to do, one under the other. The menu of the first screen is one too. */
 .links :is(a, button) { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); inline-size: 100%; min-block-size: 56px; padding: 8px 0; border-block-start: 1.5px solid var(--line); font-weight: 500; text-align: start; text-decoration: none; }
-.links > h2 + a { border: 0; }
+.links > :is(h2 + a, button) { border: 0; }
+.app form.links { display: flow-root; padding-block: 0; }
+.app form.links .failed { margin-block-end: var(--s3); }
 
 /* Not sent yet: an icon and words. */
 .tag {
@@ -153,14 +155,28 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
    <span class="unseen">, then the input. */
 .app .field { display: block; padding: 9px var(--s3) 5px; border: 2px solid var(--soft); border-radius: var(--round-inset); background: var(--card); font-size: var(--size-small); color: var(--soft); }
 .app .field:focus-within { outline: 3px solid var(--ink); outline-offset: -3px; }
-.app .field :is(input, select) { display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 40px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: var(--size-text); font-weight: 500; }
+.app .field :is(input, select) { display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 40px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: min(var(--size-text), 9vw); font-weight: 500; }
+/* A browser adds 4px before the words of a list. */
+.app .field select { inline-size: calc(100% + 4px); margin-inline-start: -4px; }
+.app .field :is([inputmode], [type="date"]) { font-size: calc(var(--fit, 1) * min(var(--size-sum), 9vw)); font-weight: 600; }
 .app .find { display: flex; align-items: center; gap: var(--s2); padding-block: 0; }
 .app .find input { flex: 1; min-block-size: var(--tap); }
 
 /* Beside its field. A question is no mistake: no red, no warning sign. */
-.app .problem { padding: 10px var(--s3); border-radius: var(--round-inset); background: var(--card); color: var(--alert); font-weight: 600; }
+/* A sum in it is never on two lines: in large text, the width of the screen limits the words. What somebody typed may break. */
+.app .problem { padding: 10px var(--s3); border-radius: var(--round-inset); background: var(--card); color: var(--alert); font-size: min(var(--size-text), 8vw); font-weight: 600; overflow-wrap: break-word; }
 .app :is(.card, .money) .problem { background: var(--inset); }
 .app .question { color: var(--ink); }
+
+/* <form class="card sheet">: a page with one thing to do. Its parts are in one column, and the main button ends the card: what
+   is refused, asked or not saved then stands on the card, and the keyboard of the phone leaves the button in sight. */
+.sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.app .sheet .money { border-radius: var(--round-inset); }
+.sheet .field:has(#model) { flex-basis: 100%; } /* a sale that is corrected: its model can be read */
+.sheet .note { padding-inline: var(--s1); }
+.sheet summary { padding-block: var(--s1); }
+.sheet > .button { margin-block-start: var(--s2); }
+.author { padding: var(--s1) var(--side) var(--s4); overflow-wrap: anywhere; }
 
 /* The buttons of a page, at its bottom: the second one, then the main one. With large text, one above the other. */
 .dock { position: sticky; inset-block-end: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) var(--edge) max(var(--s3), env(safe-area-inset-bottom)); background: var(--ground); }
@@ -380,8 +396,6 @@ body:has(.sell[data-chosen]) > footer { display: none; }
 .fields .field > span:first-child { display: block; margin-inline-end: -10px; } /* "Paid now, in LBP" on one line at 320px */
 .fields > .field { flex: 1 1 8rem; } /* two side by side, one above the other in large text */
 .rest > .fields { padding: 0 var(--edge) var(--s2); }
-.app .fields input { font-size: calc(var(--fit, 1) * min(var(--size-sum), 9vw)); font-weight: 600; }
-.app .fields #model { font-size: min(var(--size-text), 9vw); font-weight: 500; }
 .fields summary { justify-content: space-between; padding-inline: 10px; }
 .app .fields summary::after { rotate: calc(var(--way, 1) * 135deg); }
 .app .fields [open] > summary::after { rotate: calc(var(--way, 1) * -45deg); }

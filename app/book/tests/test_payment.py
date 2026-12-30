@@ -13,9 +13,6 @@ class PaymentTest(Phone):
         self.opened = self.page.locator("[name=account][open]")
         self.sum = self.opened.get_by_label("Payment")
 
-    def text_at(self, size):
-        self.page.evaluate(f"document.documentElement.style.fontSize = '{size}%'")
-
     def test_the_first_tap_on_a_currency_chooses_it(self):
         """The finger leaves the sum: what is above must keep its height, or the currency slips away from under it."""
         for width, size in [(w, s) for w in (320, 390) for s in (100, 160, 200)]:
@@ -64,17 +61,11 @@ class PaymentTest(Phone):
             "(({ scrollWidth, clientWidth }) => scrollWidth <= clientWidth)(document.querySelector('.rows [name=amount]'))"
         )
         self.assertEqual(self.opened.locator(".owing .sum").count(), 2)
-        # Each piece is brought into sight as a person does. A finger can then hit its middle, and it is whole from side to side.
-        missed = self.opened.evaluate("""(panel) => [...panel.querySelectorAll('.back, .name bdi, .owing .sum, .owing .note, .written, .waits span, a, .share > summary, .unsure, .payment label, .payment input:not([type=hidden]), .payment button')].filter((it) => {
-            if (!it.getClientRects().length) return false;
-            it.scrollIntoView({ block: 'end' });
-            const range = document.createRange();
-            range.selectNodeContents(it);
-            const box = it.getBoundingClientRect(), words = it.matches('input') ? box : range.getBoundingClientRect();
-            const hit = document.elementFromPoint(words.left + words.width / 2, box.top + Math.min(box.height, 20) / 2);
-            return !it.contains(hit) && !hit?.contains(it) || words.left < 0 || words.right > innerWidth || it.scrollWidth > it.clientWidth + 1 && it.matches('input')
-                || it.matches('.sum') && words.height > 1.9 * parseFloat(getComputedStyle(it).fontSize);
-        }).map((it) => it.outerHTML)""")
+        missed = self.out_of_reach(
+            self.opened,
+            ".back, .name bdi, .owing .sum, .owing .note, .written, .waits span, a, .share > summary, .unsure, "
+            ".payment label, .payment input:not([type=hidden]), .payment button",
+        )
         self.assertEqual(missed, [])
 
     def test_the_keyboard_that_lies_over_the_page_hides_nothing_of_the_payment(self):
