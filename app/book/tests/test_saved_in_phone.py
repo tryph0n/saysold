@@ -277,6 +277,7 @@ class SavedInPhoneTest(Phone):
         self.expect_saved("Karim $30")
         self.expect_saved("Still owed $60")
         self.assertEqual(sent, ["10", "20", "30"])
+        expect(self.said).to_have_text("2 written")  # the third is the page
 
     def test_an_entry_that_another_tab_has_sent_never_leaves_an_empty_page(self):
         self.page.route("**/*", lambda route: route.abort())  # only for this tab
