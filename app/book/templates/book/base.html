@@ -40,7 +40,7 @@
     {% endblock %}
     <div id="said" role="status">{% for message in messages %}{% with undo=message.extra_tags.split.0 customers=message.extra_tags.split|slice:"1:" %}{# see views.buttons #}
       <div class="said {{ message.level_tag }}"><p>{{ message }}</p>
-        {% if undo %}{% include "book/undo.html" %}{% endif %}
+        {% if undo %}{% include "book/undo.html" with next=here %}{% endif %}{# here: only on saved.html, whose sums must come again #}
         {% for customer in customers %}{% send_box customer %}{% endfor %}
       </div>{% endwith %}{% endfor %}</div>
   </div>

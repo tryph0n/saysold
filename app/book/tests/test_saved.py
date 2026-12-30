@@ -11,7 +11,7 @@ from django.test import TestCase, override_settings
 
 from book.models import Customer, Entry
 
-from .test_offline import Phone
+from .test_offline import Phone, expect
 
 SEND = " عربي 3arabi English"
 
@@ -285,6 +285,20 @@ class SavedPageTest(TestCase):
 
 
 class SavedPageOnAPhoneTest(Phone):
+    def test_undo_at_the_bottom_of_the_page_brings_the_sums_of_that_moment(self):
+        day = {"customer": self.karim, "day": "2026-01-02"}
+        Entry.objects.create(**day, kind="sale", amount=100000)
+        payment = Entry.objects.create(**day, kind="payment", amount=5000)
+        self.page.goto(f"{self.live_server_url}/saved/{payment.id}/")
+        owed = self.page.locator("main .receipt")
+        expect(owed).to_contain_text("$950")
+        self.page.get_by_role("button", name="Undo").click()
+        expect(self.said).to_contain_text("Cancelled")
+        expect(owed).to_contain_text("$1,000")
+        self.said.get_by_role("button", name="Undo").click()
+        expect(self.said).to_contain_text("Written again")
+        expect(owed).to_contain_text("$950")
+
     def test_on_the_smallest_phone_in_large_text_everything_can_be_reached(self):
         customer = Customer.objects.create(
             name="Establishment Abdel Rahman Kheireddine and Sons", phone="96170123456"

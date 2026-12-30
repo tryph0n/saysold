@@ -45,11 +45,12 @@ def describe(entry, user):
         "cancelled": entry.kind == "cancel",
         # The title of a new sale that is all paid says it already.
         "paid_now": 0 if first and entry.paid == entry.amount else shown.paid,
+        # After any "Undo" on it, the page comes again with the sums of that moment.
+        "here": page_of(entry),
         "last": page_of(later[-1]) if later else "",
     }
     if not later:
         context |= {
-            "here": page_of(entry),
             "undo": reverse(
                 "restore" if entry.kind == "cancel" else "cancel", args=[entry.id]
             ),
