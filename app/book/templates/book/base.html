@@ -40,7 +40,7 @@
     {% endblock %}
     <div id="said" role="status">{% for message in messages %}{% with undo=message.extra_tags.split.0 customers=message.extra_tags.split|slice:"1:" %}{# see views.buttons #}
       <div class="said {{ message.level_tag }}"><p>{{ message }}</p>
-        {% if undo %}<form method="post" action="{{ undo }}" data-failed="{% if "/restore/" in undo %}{% translate "No network. Nothing was undone: it is still cancelled." %}{% else %}{% translate "No network. Nothing was undone: it is still in the book." %}{% endif %}">{% csrf_token %}<button>{% translate "Undo" %}</button></form>{% endif %}
+        {% if undo %}{% include "book/undo.html" %}{% endif %}
         {% for customer in customers %}{% send_box customer %}{% endfor %}
       </div>{% endwith %}{% endfor %}</div>
   </div>

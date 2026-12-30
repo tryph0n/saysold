@@ -1584,6 +1584,7 @@ class EntriesTest(TestCase):
             f"/line/{line}/",
             f"/line/{line}/cancel/",
             f"/line/{line}/restore/",
+            f"/saved/{line}/",
             "/export/",
         ]:
             for answer in (

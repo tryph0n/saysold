@@ -331,6 +331,21 @@ body:has([name="account"][open]) > main, body:has([name="account"][open]) > foot
 .person .share > summary::after { margin-inline: var(--s1) 0; }
 .person .send { padding-block: var(--s2) 0; }
 
+/* ---------- the page after saving (saved.html): the day and what was done on the ground, then a card for each customer. The
+   one sum of this page is the one that was written; what is owed now is the last line of the card, before the statement. */
+.app .saved { display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s4) + env(safe-area-inset-top)) var(--side) var(--s4); }
+.saved > div { flex: 1; min-inline-size: 0; }
+.app .saved h1 { font-size: min(var(--size-title), 9vw); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.saved .leaf { background: var(--card); }
+html:has(.receipt) { scroll-padding-block-end: 6rem; } /* what takes the focus comes above "Undo" and "Done" */
+.receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+.app .receipt h2 { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.app .receipt > .sum { justify-self: start; font-size: min(var(--size-hero), 12vw); letter-spacing: -.035em; line-height: 1.15; }
+.app .receipt > .long { font-size: min(.77 * var(--size-hero), 9.2vw); }
+.receipt > p { color: var(--soft); }
+.receipt > .steps, .receipt > .send { margin-block-start: var(--s2); }
+.left + .left { margin-block-start: var(--s2); }
+
 /* One debt, or the money that waits: its title, a line for each sum, and what is left. A line has the height of one line of
    words at least, and keeps the one it had while the page is open (--height). */
 .steps > * { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0 var(--s2); min-block-size: var(--height, 44px); font-size: calc(var(--fit, 1) * 1em); text-decoration: none; }
@@ -431,7 +446,8 @@ form:has([name="currency"][value="USD"]:checked) .key.lbp, form:has([name="curre
 /* ---------- the bottom of a page: what is said and what waits, a third of the screen at most, above its buttons. It lies
    over the page and queue.js makes the page longer by its height, and never shorter: a line that comes or goes
    moves nothing, also at the end of the list. */
-footer.app > :is(.button, [name="account"]) { flex: 1 1 40%; }
+footer.app > :is(.button, form, [name="account"]) { flex: 1 1 40%; }
+footer.app > form > .button { inline-size: 100%; }
 .app .news { flex-basis: 100%; max-block-size: 33vh; overflow: auto; overscroll-behavior: contain; }
 .script .app .news { position: absolute; inset-inline: 0; inset-block-end: 100%; padding-inline: var(--edge); background: var(--ground); }
 .app .notice { padding: var(--s2) 10px 0; font-size: var(--size-small); font-weight: 500; }

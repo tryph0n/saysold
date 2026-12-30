@@ -24,6 +24,7 @@ from .export import write_xlsx
 from .ledger import CURRENCIES, NO_LINE, live_lines
 from .models import Customer, Entry
 from .names import plain
+from .saved import describe
 from .sign_in import SignInForm
 from .statement import send_box, write_links
 from .store import customer_of, load_book, returns_of, usual_currency, written_until
@@ -141,6 +142,14 @@ def statement(request, pk):
     customers in it, the first screen would weigh megabytes, and its copy would send old sums.
     """
     return render(request, "book/send.html", send_box(pk))
+
+
+@login_required
+def saved(request, entry_id):
+    """The page after saving. Not found: the entry is not in the book, or not yet, because it is still in a phone."""
+    entry = Entry.objects.filter(id=entry_id).first()
+    page = describe(entry, request.user) if entry else {}
+    return render(request, "book/saved.html", page, status=200 if entry else 404)
 
 
 # Writing in the notebook

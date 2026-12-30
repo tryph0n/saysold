@@ -1,0 +1,25 @@
+{% extends "book/base.html" %}{% load i18n money %}{# What was written, and what is owed now: see saved.py. Without an entry: it was removed, or it is not in the book yet. #}
+{% block title %}{% firstof title _("This is not in the book yet.") %}{% endblock %}
+{% block copy %}class="app"{% endblock %}
+{% block look %}class="app dock"{% endblock %}
+{% block main %}
+{% if not entry %}<div class="card sheet"><h1>{% firstof title _("This is not in the book yet.") %}</h1></div>
+{% else %}
+<header class="saved">
+  <span class="leaf day" aria-hidden="true"><b>{{ entry.day|date:"j" }}</b><small>{{ entry.day|date:"M" }}</small></span>
+  {# The leaf has no year: then the words beside it are for everybody. The card of an old debt says them itself. #}
+  <div><h1>{{ title }}</h1>
+    <p class="{% if entry.day.year == today.year or entry.kind == "old" %}unseen{% else %}note{% endif %}">{{ entry.day|long_day }}</p></div>
+</header>
+{% if last %}<section class="card sheet"><p>{% translate "This was changed since." %}</p><a class="button second" href="{{ last }}">{% translate "See the last change" %}</a></section>{% endif %}
+{% for person in people %}<section class="card receipt">
+  {% if forloop.first and kind %}<p class="note">{{ kind }}</p>{% endif %}
+  <h2><bdi>{{ person.customer.name }}</bdi></h2>
+  {% if forloop.first %}{{ entry.amount|sum:entry.currency }}{% include "book/facts.html" %}{% endif %}
+  {% if person.account %}{% if forloop.first and advance_said %}{% include "book/still.html" with account=person.account said=True %}{% else %}{% include "book/still.html" with account=person.account %}{% endif %}{% endif %}
+  {% if person.links %}{% include "book/send.html" with customer=person.customer account=person.account links=person.links %}{% endif %}
+</section>
+{% endfor %}{% endif %}
+{% endblock %}
+{% block dock %}{% if undo %}{% include "book/undo.html" with next=here id=undo_id look="button second" %}{% endif %}
+<a class="main button" href="{% url 'owed' %}">{% translate "Done" %}</a>{% endblock %}

@@ -24,6 +24,38 @@ msgstr ""
 msgid "%(dollars)s and %(pounds)s"
 msgstr ""
 
+#: book/saved.py:85
+msgid "Cancelled"
+msgstr ""
+
+#: book/saved.py:90
+msgid "Corrected"
+msgstr ""
+
+#: book/saved.py:90
+msgid "Written again"
+msgstr ""
+
+#: book/saved.py:92
+msgid "Sale written, on credit"
+msgstr ""
+
+#: book/saved.py:94
+msgid "Sale written, paid"
+msgstr ""
+
+#: book/saved.py:96
+msgid "Sale written"
+msgstr ""
+
+#: book/saved.py:97
+msgid "Old debt written"
+msgstr ""
+
+#: book/saved.py:98
+msgid "Payment written"
+msgstr ""
+
 #: book/sign_in.py:111
 msgid "The name or the password is wrong."
 msgstr ""
@@ -347,7 +379,7 @@ msgctxt "statement"
 msgid "Thank you."
 msgstr "شكرًا"
 
-#: book/templates/book/customer.html:20
+#: book/templates/book/customer.html:20 book/templates/book/still.html:3
 msgid "Paid in advance"
 msgstr ""
 
@@ -370,6 +402,79 @@ msgstr ""
 msgid "%(kind)s: <bdi>%(name)s</bdi>"
 msgstr ""
 
+#: book/templates/book/facts.html:5
+#, python-format
+msgid "%(n)s pack, %(sum)s paid now"
+msgid_plural "%(n)s packs, %(sum)s paid now"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: book/templates/book/facts.html:9
+#, python-format
+msgid "For the old debt of %(day)s"
+msgstr ""
+
+#: book/templates/book/facts.html:10
+#, python-format
+msgid "For the money given back on %(day)s"
+msgstr ""
+
+#: book/templates/book/facts.html:11
+#, python-format
+msgid "For the pack of %(day)s"
+msgid_plural "For the %(n)s packs of %(day)s"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: book/templates/book/facts.html:12
+#, python-format
+msgid "For the sale of %(day)s"
+msgstr ""
+
+#: book/templates/book/facts.html:13
+#, python-format
+msgid "%(sum)s for the old debt of %(day)s"
+msgstr ""
+
+#: book/templates/book/facts.html:14
+#, python-format
+msgid "%(sum)s for the money given back on %(day)s"
+msgstr ""
+
+#: book/templates/book/facts.html:15
+#, python-format
+msgid "%(sum)s for the pack of %(day)s"
+msgid_plural "%(sum)s for the %(n)s packs of %(day)s"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: book/templates/book/facts.html:16
+#, python-format
+msgid "%(sum)s for the sale of %(day)s"
+msgstr ""
+
+#: book/templates/book/facts.html:17
+#, python-format
+msgid "%(sum)s in advance"
+msgstr ""
+
+#: book/templates/book/facts.html:18
+#, python-format
+msgid "Only the correction is cancelled. %(sum)s counts again."
+msgstr ""
+
 #: book/templates/book/owes.html:10
 msgid "All paid"
 msgstr ""
@@ -380,6 +485,22 @@ msgstr ""
 
 #: book/templates/book/owes.html:10
 msgid "Nothing paid yet"
+msgstr ""
+
+#: book/templates/book/saved.html:2 book/templates/book/saved.html:6
+msgid "This is not in the book yet."
+msgstr ""
+
+#: book/templates/book/saved.html:14
+msgid "This was changed since."
+msgstr ""
+
+#: book/templates/book/saved.html:14
+msgid "See the last change"
+msgstr ""
+
+#: book/templates/book/saved.html:25
+msgid "Done"
 msgstr ""
 
 #: book/templates/book/settle.html:2
@@ -436,6 +557,10 @@ msgstr ""
 msgid "Paid %(day)s, part of %(whole)s"
 msgstr ""
 
+#: book/templates/book/still.html:2
+msgid "Owes nothing now"
+msgstr ""
+
 #: book/templates/book/who.html:2
 #, python-format
 msgid "since %(day)s"
@@ -487,7 +612,8 @@ msgstr ""
 msgid "Not sent yet. It will try again."
 msgstr ""
 
-#: book/templates/book/base.html:35 book/templates/book/customer.html:30
+#: book/saved.py:37 book/templates/book/base.html:35
+#: book/templates/book/customer.html:30
 msgid "Removed"
 msgstr ""
 
@@ -504,15 +630,15 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: book/templates/book/base.html:43
+#: book/templates/book/undo.html:2
 msgid "No network. Nothing was undone: it is still cancelled."
 msgstr ""
 
-#: book/templates/book/base.html:43 book/templates/book/entry.html:37
+#: book/templates/book/entry.html:37 book/templates/book/undo.html:2
 msgid "No network. Nothing was undone: it is still in the book."
 msgstr ""
 
-#: book/templates/book/base.html:43
+#: book/templates/book/undo.html:2
 msgid "Undo"
 msgstr ""
 
@@ -545,7 +671,7 @@ msgstr ""
 msgid "Name and WhatsApp number"
 msgstr ""
 
-#: book/templates/book/owes.html:7
+#: book/templates/book/facts.html:6 book/templates/book/owes.html:7
 #, python-format
 msgid "%(n)s pack"
 msgid_plural "%(n)s packs"
@@ -822,7 +948,7 @@ msgstr ""
 msgid "Model and price of a pack"
 msgstr ""
 
-#: book/templates/book/sell.html:43
+#: book/templates/book/sell.html:43 book/templates/book/still.html:2
 msgid "Still owed"
 msgstr ""
 
@@ -834,7 +960,7 @@ msgstr ""
 msgid "1 pack"
 msgstr ""
 
-#: book/templates/book/sell.html:45
+#: book/templates/book/facts.html:3 book/templates/book/sell.html:45
 #, python-format
 msgid "Since %(day)s"
 msgstr ""
@@ -853,7 +979,7 @@ msgstr ""
 msgid "%(sum)s a pack"
 msgstr ""
 
-#: book/templates/book/sell.html:45
+#: book/templates/book/facts.html:7 book/templates/book/sell.html:45
 #, python-format
 msgid "%(sum)s paid now"
 msgstr ""
@@ -935,7 +1061,7 @@ msgstr ""
 msgid "Cancelled: %(what)s"
 msgstr ""
 
-#: book/views.py:220
+#: book/views.py:220 book/templates/book/facts.html:19
 #, python-format
 msgid "The return of %(amount)s no longer counts."
 msgstr ""

@@ -93,6 +93,15 @@ class Account:
             if not (line.is_debt or line.unused or line.root in used)
         )
 
+    def paid_with(self, root: UUID) -> list[tuple[Line, int]]:
+        """The debts that the money of one line lowered, each with its part, the oldest first."""
+        return [
+            (debt, share.amount)
+            for debt in reversed(self.lines)
+            for share in debt.paid_by
+            if share.source.root == root
+        ]
+
     @staticmethod
     def by_currency(shares: Iterable[Share]) -> dict[str, list[Share]]:
         """Only the currencies that have one."""

@@ -169,6 +169,18 @@ Signing in is such a form too. Over its card stand the large leaf of today, the 
 
 A page for no network is one card: its title says what is true, the line under it says what to do, and the main button leads back to the first screen. The phone keeps these pages before anybody signs in, and shows them days later. So they hold no name, no sum and no date.
 
+## How the page after saving is written
+
+One page says what was written and what is owed now. It is the answer to "is it in the book?", so it is read at one look.
+
+- On the ground: the day of the entry on a leaf, and what was done as the title: "Payment written". The day is also in words, for a screen reader, and for everybody when it is a day of another year.
+- One card: the name, the sum that was written, which is the largest thing of the page, and the other facts, one short sentence each. Then, on an inset, what is owed now. "Owes nothing now" is written in words, never as a zero.
+- The name comes before the sum, as in the sentence that people say: "Karim, $200".
+- An entry that moved to another customer has two cards: the customer it went to, then the one it came from.
+- After a payment, the statement is open, not folded: this is the moment when it is sent.
+- At the bottom: "Done" is the main button, and "Undo" the second one. "Undo" is there only while it undoes what the page says. After a later change, a card at the top says so and leads to the last one.
+- No tick and no green: a payment and a cancellation look alike, and the words say which one it is.
+
 ## Buttons, fields and messages
 
 - One main button on a page, at the bottom, at the end side. A form with a page of its own has it at the end of its card. In a payment it has the whole width. A second one stands beside it, at the start side. With large text, one is above the other.

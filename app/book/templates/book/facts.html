@@ -1,0 +1,20 @@
+{% load i18n money %}{# The other facts of the entry of saved.html, one sentence each. #}
+{% with currency=entry.currency paid=paid_now|within:entry.currency %}
+{% if entry.kind == "old" %}<p>{% blocktranslate with day=entry.day|long_day %}Since {{ day }}{% endblocktranslate %}</p>
+{% elif cancelled %}
+{% elif entry.packs and paid_now %}<p>{% blocktranslate count n=entry.packs with sum=paid %}{{ n }} pack, {{ sum }} paid now{% plural %}{{ n }} packs, {{ sum }} paid now{% endblocktranslate %}</p>
+{% elif entry.packs %}<p>{% blocktranslate count n=entry.packs %}{{ n }} pack{% plural %}{{ n }} packs{% endblocktranslate %}</p>
+{% elif paid_now %}<p>{% blocktranslate with sum=paid %}{{ sum }} paid now{% endblocktranslate %}</p>{% endif %}
+{% for debt, part in paid_with %}{% with record=debt.record sum=part|within:currency day=debt.record.day|long_day %}<p>{% if paid_with|length == 1 and not in_advance %}
+  {% if record.kind == "old" %}{% blocktranslate %}For the old debt of {{ day }}{% endblocktranslate %}
+  {% elif record.kind == "refund" %}{% blocktranslate %}For the money given back on {{ day }}{% endblocktranslate %}
+  {% elif record.packs %}{% blocktranslate count n=record.packs %}For the pack of {{ day }}{% plural %}For the {{ n }} packs of {{ day }}{% endblocktranslate %}
+  {% else %}{% blocktranslate %}For the sale of {{ day }}{% endblocktranslate %}{% endif %}
+  {% elif record.kind == "old" %}{% blocktranslate %}{{ sum }} for the old debt of {{ day }}{% endblocktranslate %}
+  {% elif record.kind == "refund" %}{% blocktranslate %}{{ sum }} for the money given back on {{ day }}{% endblocktranslate %}
+  {% elif record.packs %}{% blocktranslate count n=record.packs %}{{ sum }} for the pack of {{ day }}{% plural %}{{ sum }} for the {{ n }} packs of {{ day }}{% endblocktranslate %}
+  {% else %}{% blocktranslate %}{{ sum }} for the sale of {{ day }}{% endblocktranslate %}{% endif %}</p>{% endwith %}{% endfor %}
+{% if in_advance %}<p>{% blocktranslate with sum=in_advance|within:currency %}{{ sum }} in advance{% endblocktranslate %}</p>{% endif %}
+{% if counts_again %}<p>{% blocktranslate with sum=counts_again.amount|within:counts_again.currency %}Only the correction is cancelled. {{ sum }} counts again.{% endblocktranslate %}</p>{% endif %}
+{% for back in dropped %}<p>{% blocktranslate with amount=back.amount|within:back.currency %}The return of {{ amount }} no longer counts.{% endblocktranslate %}</p>{% endfor %}
+{% endwith %}
