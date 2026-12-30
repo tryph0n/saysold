@@ -294,10 +294,10 @@ class SavedPageOnAPhoneTest(Phone):
         owed = self.page.locator("main .receipt")
         expect(owed).to_contain_text("$950")
         self.page.get_by_role("button", name="Undo").click()
-        expect(self.said).to_contain_text("Cancelled")
+        expect(self.title).to_have_text("Cancelled")
         expect(owed).to_contain_text("$1,000")
-        self.said.get_by_role("button", name="Undo").click()
-        expect(self.said).to_contain_text("Written again")
+        self.page.get_by_role("button", name="Undo").press("Enter")
+        expect(self.title).to_have_text("Written again")
         expect(owed).to_contain_text("$950")
 
     def test_on_the_smallest_phone_in_large_text_everything_can_be_reached(self):

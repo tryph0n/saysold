@@ -486,14 +486,39 @@ class OfflineTest(Phone):
         self.assertEqual(self.owes(), 180000)
         self.bring_the_network_back()
         self.page.get_by_role("button", name="Undo").tap()
-        expect(self.said).to_contain_text("Cancelled: sale of $1,800")
-        expect(self.said).not_to_contain_text("No network")
+        expect(self.title).to_have_text("Cancelled")
         self.assertEqual(self.owes(), 0)
         self.cut_the_network()
-        self.said.get_by_role("button", name="Undo").tap()
-        expect(self.said).to_contain_text(
+        self.page.get_by_role("button", name="Undo").press("Enter")
+        expect(self.page.get_by_role("alert")).to_have_text(
             "No network. Nothing was undone: it is still cancelled."
         )
+        expect(self.title).to_have_text("Cancelled")
+
+    def test_undo_on_its_way_keeps_its_line_when_another_entry_is_written(self):
+        """Without this line, nobody would hear that its answer was lost."""
+        self.cut_the_network()
+        for amount in ("180", "20"):
+            self.sell(amount)
+            self.done()
+        expect(self.waiting).to_have_count(2)
+        self.bring_the_network_back()
+        undone, second = [], []
+
+        def hold_the_second(route):
+            if "nth=2" in route.request.post_data:
+                second.append(route)
+            else:
+                route.continue_()
+
+        self.page.route("**/sell/", hold_the_second)
+        self.page.route("**/cancel/", lambda route: undone.append(route))
+        self.said.get_by_role("button", name="Undo").tap()
+        self.wait_for(lambda: undone and second, "both are on their way")
+        second[0].continue_()
+        expect(self.said.last).to_contain_text("2 written")
+        undone[0].abort()
+        expect(self.said.first).to_contain_text("We do not know if this was done.")
 
     def test_undo_whose_answer_was_lost_says_that_nobody_knows_and_counts_once(self):
         self.from_the_list(lambda: self.sell("180"))
@@ -503,9 +528,7 @@ class OfflineTest(Phone):
         expect(self.said).to_contain_text("No answer. We do not know if this was done.")
         self.page.unroute("**/cancel/")
         self.page.get_by_role("button", name="Undo").tap()
-        expect(self.said).to_contain_text(
-            "Cancelled: sale of $180"
-        )  # and not "Somebody changed this before you"
+        expect(self.title).to_have_text("Cancelled")  # and not "Nothing was saved"
         self.assertEqual((self.owes(), Entry.objects.count()), (0, 2))
 
     def test_a_correction_without_network_stays_on_its_page_with_what_was_typed(self):
@@ -528,10 +551,8 @@ class OfflineTest(Phone):
         ).to_be_visible()
         self.bring_the_network_back()
         self.page.get_by_role("button", name="Save").tap()
-        expect(self.said).to_contain_text("Corrected: old debt of $170")
+        expect(self.title).to_have_text("Corrected")
         self.assertEqual(self.owes(), 17000)
-        # Without "?done": "Back" and a reload have the copy, and do not wait for a slow network.
-        self.assertEqual(self.page.url, f"{self.live_server_url}/")
 
     def test_what_failed_is_in_sight_under_a_long_form_too(self):
         sale = Entry.objects.create(
@@ -566,10 +587,12 @@ class OfflineTest(Phone):
         self.page.unroute("**/line/**")
         self.page.get_by_label("Sum").fill("160")
         self.page.get_by_role("button", name="Save").tap()
-        expect(self.said.last).to_contain_text(
-            "Nothing was saved. Look at it again."
-        )  # and not "Corrected", which would be about $170
-        expect(self.summary("Karim")).to_contain_text("$170")
+        # And not "Corrected", which would be about $170.
+        expect(self.title).to_have_text("Nothing was saved")
+        self.until("Boolean(timer) && !sending")  # nothing takes it away
+        expect(self.title).to_have_text("Nothing was saved")
+        self.page.get_by_role("link", name="See the last change").press("Enter")
+        self.expect_saved("Karim $170")
 
     def test_an_ended_session_leads_to_the_sign_in_page_and_back(self):
         sale = self.debt("Karim", 18000)
@@ -1485,7 +1508,6 @@ class OfflineTest(Phone):
         self.open_a_new_copy()
         self.open("Karim")
         self.from_the_list(lambda: self.pay("110"))
-        self.expect_statement("#said", "Total: $400")
         expect(self.summary("Karim")).to_contain_text("$400")
         self.open("Karim")
         self.expect_statement("[name=account][open]", "Total: $400")
@@ -1497,7 +1519,6 @@ class OfflineTest(Phone):
         expect(self.summary("Karim")).to_contain_text(
             "$510"
         )  # it was, and the sums say so by themselves
-        self.expect_statement("#said", "Total: $510")
         self.open("Karim")
         self.expect_statement("[name=account][open]", "Total: $510")
         self.assertEqual(self.could_be_sent(), ["$510 $510"])
@@ -1520,13 +1541,17 @@ class OfflineTest(Phone):
         with self.page.expect_response("**/statement/"):
             self.page.evaluate("dispatchEvent(new Event('online'))")
         self.page.wait_for_timeout(500)
-        self.expect_no_statement("#said")
         self.open("Karim")
         self.expect_no_statement("[name=account][open]")
+        self.page.locator("[name=account][open]").get_by_label("Payment").fill("20")
         held[0].continue_()
         self.expect_statement("[name=account][open]", "Total: $510")
+        # The page of the cancellation did not come over what was typed meanwhile: the bar says it.
+        expect(
+            self.page.locator("[name=account][open]").get_by_label("Payment")
+        ).to_have_value("20")
         self.close_customer()
-        self.expect_statement("#said", "Total: $510")
+        expect(self.said).to_contain_text("Cancelled: Karim")
         self.assertNotIn("$400 $400", self.could_be_sent())
 
     def test_a_statement_asked_before_undo_and_received_after_it_failed_is_too_old(
@@ -1564,7 +1589,6 @@ class OfflineTest(Phone):
         done.append(True)
         for route, answer in late:
             route.fulfill(response=answer)
-        self.expect_statement("#said", "Total: $510")
         self.open("Karim")
         self.expect_statement("[name=account][open]", "Total: $510")
         self.assertEqual(self.could_be_sent(), ["$510 $510"])
@@ -1766,37 +1790,6 @@ class OfflineTest(Phone):
             self.done()
         self.assertIn("لا يوجد أي مبلغ متبقٍ عليك.", said[0])
         self.assertIn("Ma be2e 3lek shi.", said[1])
-
-    def test_undo_and_a_correction_offer_the_statement_again(self):
-        self.debt("Karim", 51000)
-        self.open_a_new_copy()
-        self.open("Karim")
-        self.from_the_list(lambda: self.pay("110"))
-        self.expect_statement("#said", "Total: $400")
-        self.open("Karim")
-        self.expect_statement("[name=account][open]", "Total: $400")
-        self.close_customer()
-        self.page.get_by_role("button", name="Undo").tap()
-        expect(self.said).to_contain_text("Cancelled: payment of $110")
-        self.expect_statement("#said", "Total: $510")
-        self.open("Karim")
-        self.expect_statement("[name=account][open]", "Total: $510")
-        self.close_customer()
-        self.page.get_by_role("button", name="Undo").tap()
-        expect(self.said).to_contain_text("Written again")
-        self.expect_statement("#said", "Total: $400")
-        self.page.set_viewport_size({"width": 320, "height": 568})
-        self.page.add_init_script(
-            "addEventListener('DOMContentLoaded', () => document.documentElement.style.fontSize = '200%')"
-        )
-        self.page.goto(f"{self.live_server_url}/line/{Entry.objects.last().id}/")
-        self.page.get_by_label("Sum").fill("100")
-        self.page.get_by_role("button", name="Save").tap()
-        expect(self.said).to_contain_text("Corrected: payment of $100")
-        self.expect_statement("#said", "Received today: $100", "Total: $410")
-        expect(self.said.get_by_role("link", name="English")).to_be_in_viewport(
-            ratio=0.9
-        )  # little room, and in sight at once
 
     def test_a_customer_without_a_number_gets_one_and_the_statement_is_there(self):
         Customer.objects.update(phone="")
@@ -2617,4 +2610,4 @@ class OfflineTest(Phone):
         expect(self.page.get_by_role("alert")).to_contain_text("Was $180 really paid?")
         self.page.wait_for_timeout(500)  # the time for queue.js to renew what it renews
         self.page.get_by_role("button", name="Yes, save").tap()
-        expect(self.said).to_contain_text("Corrected")
+        expect(self.title).to_have_text("Corrected")

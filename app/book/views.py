@@ -337,10 +337,10 @@ def cancel(request, last):
         return redirect("correct", last)
     if not Entry.objects.filter(id=last).exists():
         # Removed in the phone before it came here. It may still be on its way: with its id taken, it will not count.
-        Entry.objects.create(
+        entry = Entry.objects.create(
             id=last, kind="cancel", day=timezone.localdate(), author=request.user
         )
-        return done(request) if by_script(request) else redirect("saved", last)
+        return done(request) if wants_words(request) else show_saved(request, entry)
     lines, entry = live_lines(history(last)), sent_before(request)
     if lines and (entry or not was_changed(last)):
         line = lines[0]
@@ -352,8 +352,8 @@ def cancel(request, last):
                 id=sent_id(request) or uuid4(),
             )
             entry.save()
-        if not by_script(request):
-            return redirect("saved", entry.id)
+        if not wants_words(request):
+            return show_saved(request, entry)
         messages.success(
             request,
             _("Cancelled: %(what)s") % {"what": named(line.record)},
@@ -404,7 +404,7 @@ def refuse(request, last, lines):
 
     `lines` is empty when nothing counted any more at `last`.
     """
-    if by_script(request) or request.method != "POST":
+    if wants_words(request) or request.method != "POST":
         if lines:
             messages.error(
                 request,
@@ -413,10 +413,13 @@ def refuse(request, last, lines):
                 ),
             )
         return done(request)
-    later = written_after(Entry.objects.get(id=last))
+    entry = Entry.objects.get(id=last)
+    later = written_after(entry)
     if not later:  # it is cancelled already, and its page says so
-        return redirect("saved", last)
+        return show_saved(request, entry)
     page = {"title": _("Nothing was saved"), "last": page_of(later[-1])}
+    # Nothing was written, so this page has no address. In the phone it takes the one of the last change: a reload shows it.
+    page |= as_answer(request, later[-1])
     return TemplateResponse(request, "book/saved.html", page, status=409)
 
 
@@ -429,25 +432,45 @@ class LatePage(TemplateResponse):
 
 def by_script(request):
     """Does queue.js send this form? It proves what it does with "data-done". Without it, an address answers."""
-    return request.POST.get("answer") in ("message", "done", "page")
+    return wants_words(request) or wants_page(request)
+
+
+def wants_words(request):
+    """The answer is a message for the bar at the bottom, also for a script from before a correction had its page."""
+    return request.POST.get("answer") in ("message", "done")
+
+
+def wants_page(request):
+    """The answer is the page of the entry itself: a second request for it could fail after the book has changed."""
+    return request.POST.get("answer") == "page"
+
+
+def show_saved(request, entry):
+    """Go to the page of the entry. To queue.js, give it at once."""
+    if not wants_page(request):
+        return redirect("saved", entry.id)
+    return LatePage(
+        request,
+        "book/saved.html",
+        lambda: describe(entry, request.user) | as_answer(request, entry),
+    )
+
+
+def as_answer(request, entry):
+    """What puts a page in the place of the form that queue.js has sent: the id of the form, and the address of the page."""
+    if not wants_page(request):
+        return {}
+    return {"done": sent_id(request), "address": page_of(entry)}
 
 
 def say(request, entry, sentence=""):
     """Go to the page of the entry. To queue.js, say what was understood, with "Undo" beside it.
 
-    When the page of the entry is open in the phone, the answer is this page itself: a second request for it could fail
-    after the entry has left the phone. Old debts are copied in a series: a new one leads to the next empty form, which
-    says it.
+    Old debts are copied in a series: a new one leads to the next empty form, which says it.
     """
-    if request.POST.get("answer") == "page":
-        return LatePage(
-            request,
-            "book/saved.html",
-            lambda: describe(entry, request.user) | {"done": sent_id(request)},
-        )
     in_series = entry.kind == "old" and not sentence
-    if not in_series and not by_script(request):
-        return redirect("saved", entry.id)
+    if wants_page(request) or not (in_series or wants_words(request)):
+        return show_saved(request, entry)
     nth = request.POST.get(
         "nth", ""
     )  # several entries leave a phone together, and only the last message stays in sight
@@ -489,7 +512,7 @@ def done(request, url="/"):
     calculate and the other phones would wait.
     """
     answer = request.POST.get("answer")  # sent by queue.js only
-    if answer in ("message", "page"):  # it stays on its page, and shows this
+    if answer == "message":  # it stays on its page, and shows this
         return TemplateResponse(request, "book/base.html", {"done": sent_id(request)})
     if answer == "done":  # it goes to another page, which will show what we say
         return TemplateResponse(

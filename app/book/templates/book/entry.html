@@ -9,8 +9,8 @@
 <h1 class="heading">{% if asks == "discount" %}{% blocktranslate with name=customer.name %}Forget the rest for <bdi>{{ name }}</bdi>? It will not be paid.{% endblocktranslate %}
   {% elif asks == "refund" %}{% blocktranslate with name=customer.name %}Give an advance back to <bdi>{{ name }}</bdi>?{% endblocktranslate %}
   {% else %}{% blocktranslate with name=customer.name %}{{ kind }}: <bdi>{{ name }}</bdi>{% endblocktranslate %}{% endif %}</h1>
-<form method="post" action="{{ request.path }}" class="card sheet" data-typed="{{ customer.name }}" {% if not line %}data-queue="{% url 'owed' %}"{% endif %}
-  data-next="{% url 'owed' %}" {% if form.name %}data-owes="{{ account.owes_only }}"{% endif %}>
+<form method="post" action="{{ request.path }}" class="card sheet" data-typed="{{ customer.name }}" {% if line %}data-page{% else %}data-queue="{% url 'owed' %}"{% endif %}
+  {% if form.name %}data-owes="{{ account.owes_only }}"{% endif %}>
   {% csrf_token %}{% if line %}{% once %}{% endif %}
   {% include "book/problems.html" %}
   {% if form.name and form.customer.value and not form.errors.customer %}<input type="hidden" name="customer" value="{{ form.customer.value }}">
@@ -34,7 +34,7 @@
   <button class="main button" data-typed="{{ kind }}">{% if form.questions %}{% translate "Yes, save" %}{% else %}{% translate "Save" %}{% endif %}</button>
 </form>
 {% if line %}
-<form method="post" action="{% url 'cancel' line.last %}" class="card links" data-next="{% url 'owed' %}" data-failed="{% translate "No network. Nothing was undone: it is still in the book." %}">{% csrf_token %}{% once %}
+<form method="post" action="{% url 'cancel' line.last %}" class="card links" data-page data-failed="{% translate "No network. Nothing was undone: it is still in the book." %}">{% csrf_token %}{% once %}
   <button>{% if line.corrected %}{% translate "Undo the last correction" %}{% else %}{{ cancel }}{% endif %}</button></form>
 {% if line.record.author %}<p class="note author">{% blocktranslate with name=line.record.author %}Written by {{ name }}{% endblocktranslate %}</p>{% endif %}
 {% endif %}

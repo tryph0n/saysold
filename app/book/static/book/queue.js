@@ -96,7 +96,9 @@ addEventListener("submit", async (event) => {
   });
 });
 
-const hasPage = (form) => form.dataset.queue === "/"; // not an old debt: they are copied in a series, and the next form comes
+// Does the page of the entry come after this form? Not after an old debt: they are copied in a series, and the next form comes.
+// Nor after an "Undo" in the bar over a form: what is typed there would be lost, so the bar says it.
+const hasPage = (form) => form.dataset.queue === "/" || ("page" in form.dataset && (isStart() || !form.closest(".said")));
 
 function read(form, button) {
   const data = new FormData(form);
@@ -136,35 +138,51 @@ async function leave(form, button) {
 }
 
 // What cannot wait: a correction, "Undo", a name, signing out. The page stays until the answer comes, and when none
-// comes, it says what is true. The same thing tapped again has the same id: it counts once.
+// comes, it says what is true. The same thing tapped again has the same id: it counts once. When it changes the book, the
+// answer is the next page itself: a second request for it could fail.
 async function sendNow(form, button, data = read(form, button)) {
-  const next = form.dataset.queue ?? form.dataset.next, content = String(new URLSearchParams(data));
+  const asPage = hasPage(form), next = form.dataset.queue ?? form.dataset.next, content = String(new URLSearchParams(data));
   if (form.dataset.content !== content) Object.assign(form.dataset, { content, id: crypto.randomUUID() });
   data.set("id", form.dataset.id);
-  data.set("answer", hasPage(form) ? "page" : next ? "done" : "message");
-  const offline = !navigator.onLine; // before sending: after, nobody knows if it had left
+  data.set("answer", asPage ? "page" : next ? "done" : "message");
+  const offline = !navigator.onLine && !("sent" in form.dataset); // before sending: after, nobody knows if it had left
   saving = button.disabled = true;
   tell(form, "");
   doubt(); // from now on, and until the server has said what it holds
+  tellTabs(); // now too: this page may be left before the answer
   const { response, page, signedOut, sure } = await ask(form.action, { method: "POST", body: new URLSearchParams(data) }).catch(() => ({}));
   if (signedOut) return goTo(response.url); // with the page to come back to
   if (page?.body.dataset.done === form.dataset.id) {
     tellTabs();
-    if (hasPage(form)) return savedPage.arrive(form.dataset.id, page);
-    if (next) return goTo(next + "?done"); // an address without a copy: the new page, with its message
+    const elsewhere = form.closest(".said") && opened(); // a customer was opened meanwhile, with what is typed there
+    if (asPage && !elsewhere) return savedPage.arrive(page, sure, response.status === 409);
+    if (next) return goTo(next + "?done"); // an address without a copy: the new page
     saving = false; // it has come back: its statement counts it
-    say(page, sure());
+    if (asPage) sayDone(form, page);
+    else {
+      say(page, sure());
+      keepTap(); // another "Undo" is under the finger
+      takeTap();
+    }
   } else if (response?.status === 422) {
     show($("main", page)); // the same form, with what is wrong or a question
   } else {
     const footer = $("footer").dataset;
     tell(form, offline ? form.dataset.failed ?? footer.failed : footer.unsure);
+    if (!offline) form.dataset.sent = ""; // it may be done: no later try can say that it is not, and saved.js keeps the page
     toggled = null; // nothing came under the finger, and the same button is to be tapped again
     doubt(); // a statement asked before this moment may be older than what the server has just done
     tellTabs();
   }
   saving = button.disabled = false;
   exchange();
+}
+
+// "Cancelled: Karim", in the place of what was said of this entry: the title of its page, which does not come now.
+function sayDone(form, page) {
+  const name = $("h2 bdi", page);
+  $("p", form.closest(".said")).replaceChildren($("h1", page).textContent, ...(name ? [": ", name] : []));
+  form.remove();
 }
 
 // Say it beside the button that was tapped. For "Undo", in the yellow line, which stays.
@@ -227,7 +245,8 @@ async function exchange() {
     for (const box of document.querySelectorAll("[data-customer]:not(.receipt *)")) await askStatement(box); // savedPage has its own
     for (const url of [also, blank]) if (url) await renew(url);
     sayOffline(false); // for a page that has no copy, and so no sums to renew
-    timer = setTimeout(exchange, $("[data-customer][data-old]") ? SOON : 60000); // even when all is sure: another phone may write
+    const unsure = $("[data-customer][data-old]") && !savedPage.isHeld(); // a statement that the next exchange can bring back
+    timer = setTimeout(exchange, unsure ? SOON : 60000); // even when all is sure: another phone may write
   } catch {
     if (gone) await note(gone, { noAnswer: true });
     doubt();
@@ -289,7 +308,8 @@ function say(page, sure) {
   const news = page.querySelectorAll("#said > *");
   if (!news.length) return false;
   doubt(); // something was written: only the statement that comes with this answer is sure
-  $("#said").replaceChildren(...news);
+  if (saving) $("#said").append(...news); // an "Undo" may be on its way from there: its line stays, for its answer
+  else $("#said").replaceChildren(...news);
   offer(document.querySelectorAll("#said .send"), sure);
   mark();
   showLast();
@@ -429,9 +449,9 @@ function offer(boxes, sure) {
   }
 }
 
-// An entry was written, or has left the queue, or the server has done what sendNow() sent, or may have done it when no answer
-// came: the other tabs hear it, and one that is being loaded reads when: see start(). The fraction is there because the same
-// value, written twice in one millisecond, is not heard.
+// An entry was written, or has left the queue, or sendNow() sends a change, and again when it is done or when no answer came:
+// the other tabs hear it, and one that is being loaded reads when: see start(). The fraction is there because the same value,
+// written twice in one millisecond, is not heard.
 const tellTabs = () => (localStorage.left = Date.now() + Math.random());
 addEventListener("storage", ({ key }) => {
   if (key !== "left") return;
@@ -722,13 +742,15 @@ function replace(next) {
   if (typeof next === "function") next();
   else location.replace(next);
 }
-// The page of a new entry. "Back" shows the first screen or the page of the customer again, so it comes over them, in the
-// place of the entry of an open customer. Every other page was only a form: it comes in its place, and "Back" never shows it.
+// The page of an entry. "Back" shows the first screen or the page of the customer again, so it comes over them, in the place
+// of the entry of an open customer. Every other page was only a form, or the entry before it was undone: it comes in its
+// place, and "Back" never shows it.
 // `next` puts the page in the place of the last entry of the history. The entry is added here and not by location.assign(),
 // which adds none while this page is still loading: "Done" would then leave the app.
+const isStart = () => location.pathname === "/" || /^\/customer\/[^/]+\/$/.test(location.pathname);
 function goOn(next) {
   if (going !== null) return void (going = () => goOn(next)); // he is being closed
-  const list = location.pathname === "/", over = !entry() && (list || /^\/customer\/[^/]+\/$/.test(location.pathname));
+  const list = location.pathname === "/", over = !entry() && isStart();
   if (entry() && keyboard) sessionStorage.row = history.state.open;
   delete sessionStorage.first;
   if (list || history.state?.first) sessionStorage.first = ""; // for "Done": see saved.js

@@ -159,6 +159,31 @@ class EntriesTest(TestCase):
         self.assertEqual(page.status_code, 422)
         self.assertNotContains(page, "data-done", status_code=422)
 
+    def test_the_answer_to_a_change_is_its_page_too_with_the_address_of_it(self):
+        self.sell("180")
+        for name, more, title in [
+            ("correct", {"amount": "170"}, "Corrected"),
+            ("cancel", {}, "Cancelled"),
+            ("restore", {}, "Written again"),
+        ]:
+            with self.subTest(name):
+                url, count = (
+                    reverse(name, args=[Entry.objects.last().id]),
+                    Entry.objects.count(),
+                )
+                fields = (
+                    PageForm(self.client.get(url)).fields if name == "correct" else {}
+                )
+                same = uuid4()
+                for _ in range(2):  # the first answer was lost
+                    page = self.client.post(
+                        url, fields | more | {"id": same, "answer": "page"}
+                    )
+                    self.assertContains(page, f'data-done="{same}"')
+                    self.assertContains(page, f'data-address="/saved/{same}/"')
+                    self.assertContains(page, f"<h1>{title}</h1>")
+                self.assertEqual(Entry.objects.count(), count + 1)
+
     def test_a_sale_whose_answer_was_lost_is_announced_once(self):
         """Two lines, each with its "Undo", would look like two sales."""
         same = uuid4()
@@ -1484,6 +1509,8 @@ class EntriesTest(TestCase):
             page = self.client.post(url, late | {"amount": "160"})
             self.assertContains(page, "Nothing was saved", status_code=409)
             self.assertContains(page, f'href="/saved/{last}/"', status_code=409)
+            page = self.client.post(url, late | {"answer": "page"})
+            self.assertContains(page, f'data-address="/saved/{last}/"', status_code=409)
             page = self.client.post(url, late | {"answer": "message"})
             self.assertContains(page, "Somebody changed this before you", count=1)
         self.assertEqual(self.account().owes["USD"], 17000)

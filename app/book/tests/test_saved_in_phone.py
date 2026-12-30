@@ -353,8 +353,15 @@ class SavedInPhoneTest(Phone):
                     Entry.objects.filter(kind="payment").count(), payments + 1
                 )
                 self.assertFalse(Entry.objects.filter(kind="cancel").exists())
-        box = self.page.get_by_role("link", name="Done").bounding_box()
+        box = self.page.get_by_role("button", name="Undo").bounding_box()
         self.page.wait_for_timeout(600)  # this one counts: it is not the second of two
+        x, y = box["x"] + box["width"] / 2, box["y"] + 20
+        self.tap_until(x, y, "h1:text-is('Cancelled')")
+        expect(self.title).to_have_text("Cancelled")
+        self.assertEqual(Entry.objects.filter(kind="cancel").count(), 1)
+        self.assertEqual(Entry.objects.filter(kind="payment").count(), payments + 1)
+        box = self.page.get_by_role("link", name="Done").bounding_box()
+        self.page.wait_for_timeout(600)
         self.tap_until(box["x"] + box["width"] / 2, box["y"] + 20, ".rows")
         self.assertEqual(self.page.url, f"{self.live_server_url}/")
 
@@ -548,14 +555,22 @@ class SavedInPhoneTest(Phone):
 
         def undo():
             self.expect_saved("Owes nothing now")
+            held = []
+            second.route("**/cancel/", lambda route: held.append(route))
             second.get_by_role("button", name="Undo").tap()
-            expect(second.locator("#said")).to_contain_text("Cancelled")
+            expect(links).to_have_count(
+                0, timeout=5000
+            )  # before the answer: "Done" may leave it
+            self.wait_for(lambda: held, "it has left")
+            held[0].continue_()
+            expect(second.locator("main h1")).to_have_text("Cancelled")
 
         def undo_again_and_lose_the_answer():
             self.lose_the_answers("**/restore/")
-            said = second.locator("#said")
-            said.get_by_role("button", name="Undo").tap()
-            expect(said).to_contain_text("We do not know if this was done.")
+            second.get_by_role("button", name="Undo").press("Enter")
+            expect(second.get_by_role("alert")).to_contain_text(
+                "We do not know if this was done."
+            )
 
         for what, change, words in [
             ("written, and waiting", write, "Nothing left to pay."),
@@ -864,6 +879,251 @@ class SavedInPhoneTest(Phone):
                 save()
                 self.expect_saved("Karim")
                 self.expect_back_and_forward(start)
+
+    def ways_to_change(self):
+        """The page where it starts, what a person does there, and the title of the page that comes."""
+        payment = Entry.objects.get(kind="payment")
+
+        def correct():
+            self.page.locator(f'[href="/line/{payment.id}/"]').tap()
+            self.page.get_by_label("Sum").fill("30")
+            self.page.get_by_role("button", name="Save").tap()
+
+        def cancel():
+            self.page.locator(f'[href="/line/{payment.id}/"]').tap()
+            self.page.get_by_role("button", name="Cancel this payment").tap()
+
+        def undo():
+            self.page.get_by_role("button", name="Undo").tap()
+
+        his, page = self.karim.get_absolute_url(), f"/saved/{payment.id}/"
+        return [
+            (his, correct, "Corrected"),
+            (his, cancel, "Cancelled"),
+            (page, undo, "Cancelled"),
+        ]
+
+    def test_back_and_a_reload_after_a_change_show_no_form_and_save_nothing(self):
+        debt = self.debt("Karim", 51000)
+        pay = {"kind": "payment", "customer": debt.customer, "day": debt.day}
+        Entry.objects.create(**pay, amount=11000)
+        self.open_a_new_copy()
+        for start, change, title in self.ways_to_change():
+            with self.subTest(start, change=change.__name__):
+                self.page.goto("about:blank")
+                self.page.goto(self.live_server_url + start)
+                change()
+                expect(self.title).to_have_text(title)
+                address = self.page.url.removeprefix(self.live_server_url)
+                last = Entry.objects.last()
+                self.assertEqual(address, f"/saved/{last.id}/")
+                self.page.reload()
+                self.expect_no_form(address)
+                expect(self.title).to_have_text(title)
+                if start.startswith("/saved/"):  # it came in the place of this one
+                    self.page.go_back()
+                    self.assertEqual(self.page.url, "about:blank")
+                else:
+                    self.expect_back_and_forward(start)
+                self.assertEqual(Entry.objects.last(), last)
+                last.delete()
+
+    def test_back_after_undo_in_the_bar_shows_the_first_screen(self):
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.open("Karim")
+        self.from_the_list(lambda: self.pay("110"))
+        self.said.get_by_role("button", name="Undo").tap()
+        expect(self.title).to_have_text("Cancelled")
+        self.page.go_back()
+        self.expect_no_form("/")
+        expect(self.summary("Karim")).to_contain_text("$510")
+
+    def hold_what_is_asked(self):
+        """From now on, the server answers a form and nothing else."""
+        self.page.route(
+            "**/*",
+            lambda route: (
+                route.fallback()
+                if route.request.method == "POST"
+                or route.request.is_navigation_request()
+                else None
+            ),
+        )
+
+    def test_a_change_ends_on_its_page_with_one_request_and_no_older_sum(self):
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.open("Karim")
+        self.pay("110")
+        self.expect_saved("Still owed $400")
+        self.page.goto(f"{self.live_server_url}/line/{Entry.objects.last().id}/")
+        for change, title, owed in [
+            ("Cancel this payment", "Cancelled", "$510"),
+            ("Undo", "Written again", "$400"),
+            ("Save", "Corrected", "$410"),
+            ("Undo", "Cancelled", "$400"),
+        ]:
+            with self.subTest(change, title=title, owed=owed):
+                if change == "Save":
+                    self.page.unroute("**/*")
+                    last = Entry.objects.last().id
+                    self.page.goto(f"{self.live_server_url}/line/{last}/")
+                    self.page.get_by_label("Sum").fill("100")
+                self.until("Boolean(timer) || sending")
+                self.hold_what_is_asked()
+                self.page.evaluate(OFFERED)
+                # After the one of queue.js, which has just taken away what was there.
+                self.page.evaluate("addEventListener('submit', () => offered.clear())")
+                self.page.get_by_role("button", name=change).press("Enter")
+                self.expect_saved(f"Still owed {owed}")
+                expect(self.title).to_have_text(title)
+                expect(self.page.locator("main .send a:visible")).to_have_count(3)
+                self.assertIn(f"Total: {owed}", self.statement())
+                for text in self.statements():
+                    self.assertIn(f"Total: {owed}", text)
+
+    def test_back_after_a_change_offers_no_statement_before_the_new_sums(self):
+        """The page of the customer comes from its copy, which is older than the change."""
+        debt = self.debt("Karim", 51000)
+        pay = {"kind": "payment", "customer": debt.customer, "day": debt.day}
+        payment = Entry.objects.create(**pay, amount=11000)
+        self.open_a_new_copy()
+        his = self.karim.get_absolute_url()
+        self.page.goto(self.live_server_url + his)
+        self.expect_statement(".person", "Total: $400")
+        self.until("Boolean(timer) && !sending")
+        self.page.locator(f'[href="/line/{payment.id}/"]').tap()
+        self.page.get_by_role("button", name="Cancel this payment").tap()
+        self.expect_saved("Still owed $510")
+        asked = []
+        self.page.route(
+            f"**{his}",
+            lambda route: (
+                route.fallback()
+                if route.request.is_navigation_request()
+                else asked.append(route)
+            ),
+        )
+        self.page.add_init_script(f"({OFFERED})()")
+        self.page.go_back()
+        self.page.wait_for_url(f"**{his}")
+        self.unfold(".person")
+        self.wait_for(lambda: asked, "the sums are asked again")
+        for route in asked:
+            route.continue_()
+        self.page.unroute(f"**{his}")
+        self.expect_statement(".person", "Total: $510")
+        for text in self.statements():
+            self.assertIn("Total: $510", text)
+
+    def test_undo_that_is_answered_after_ten_seconds_counts_once(self):
+        """Nothing is said that is not true, no statement is offered, and the button does nothing more."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.open("Karim")
+        self.pay("110")
+        self.expect_saved("Still owed $400")
+        links, held = self.page.locator("main .send a:visible"), []
+        expect(links).to_have_count(3)
+        self.until("Boolean(timer) && !sending")
+        self.page.clock.install()
+        self.page.route("**/cancel/", lambda route: held.append(route))
+        undo = self.page.get_by_role("button", name="Undo")
+        undo.press("Enter")
+        self.wait_for(lambda: held, "it has left")
+        self.page.clock.fast_forward(10_000)
+        expect(undo).to_be_disabled()
+        undo.tap(force=True)
+        expect(self.title).to_have_text("Payment written")
+        self.assertEqual(self.page.get_by_role("alert").count(), 0)
+        self.assertEqual(links.count(), 0)
+        for route in held:
+            route.continue_()
+        expect(self.title).to_have_text("Cancelled")
+        self.expect_saved("Still owed $510")
+        self.assertEqual(Entry.objects.filter(kind="cancel").count(), 1)
+
+    def test_undo_whose_answer_was_lost_keeps_the_page_until_the_second_tap(self):
+        """The server has done it. "This was changed since." would be about the change that this person has just made."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.open("Karim")
+        self.pay("110")
+        self.expect_saved("Still owed $400")
+        self.lose_the_answers("**/cancel/")
+        undo, unsure = (
+            self.page.get_by_role("button", name="Undo"),
+            "No answer. We do not know if this was done.",
+        )
+        undo.press("Enter")
+        expect(self.page.get_by_role("alert")).to_contain_text(unsure)
+        self.until("Boolean(timer) && !sending")  # the other pages are renewed
+        self.assertEqual(Entry.objects.filter(kind="cancel").count(), 1)
+        self.cut_the_network()
+        undo.press("Enter")
+        self.until("Boolean(timer) && !sending")
+        # Without network now, but it may be done since the first tap: not "Nothing was undone".
+        expect(self.page.get_by_role("alert")).to_contain_text(unsure)
+        expect(self.title).to_have_text("Payment written")
+        expect(self.page.locator("main")).not_to_contain_text("changed since")
+        expect(self.page.locator("main .send a:visible")).to_have_count(0)
+        self.bring_the_network_back()
+        self.page.unroute("**/cancel/")
+        undo.press("Enter")
+        expect(self.title).to_have_text("Cancelled")
+        self.expect_saved("Still owed $510")
+        self.assertEqual(Entry.objects.filter(kind="cancel").count(), 1)
+
+    def test_an_older_answer_does_not_bring_back_the_page_before_undo(self):
+        """The sums of the payment were asked for, and their answer comes after the page of its cancellation."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.open("Karim")
+        self.pay("110")
+        self.expect_saved("Still owed $400")
+        self.until("Boolean(timer) && !sending")
+        late, after = [], []
+        self.page.route(
+            f"**/saved/{Entry.objects.last().id}/",
+            lambda route: late.append((route, route.fetch())),
+        )
+        self.look_again()
+        self.wait_for(lambda: late, "the answer is there, and held")
+        self.page.get_by_role("button", name="Undo").press("Enter")
+        self.expect_saved("Still owed $510")
+        # Nothing else answers: a page that came back would stay.
+        self.page.route(f"{self.live_server_url}/", lambda route: after.append(route))
+        [(route, answer)] = late
+        route.fulfill(response=answer)
+        self.wait_for(lambda: after, "the phone goes on after this answer")
+        expect(self.title).to_have_text("Cancelled")
+        self.expect_saved("Still owed $510")
+
+    def test_undo_in_the_bar_without_an_answer_does_not_hold_the_page_of_another_entry(
+        self,
+    ):
+        """A payment that is in the book, and still "Not sent yet" here, would be written again."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        self.cut_the_network()
+        self.sell("180")
+        self.done()
+        self.open("Karim")
+        self.pay("110")
+        self.expect_waiting("Payment kept in this phone")
+        held = []
+        self.bring_the_network_back()
+        self.page.route("**/pay/", lambda route: held.append(route))
+        self.lose_the_answers("**/cancel/")
+        undo = self.said.get_by_role("button", name="Undo")
+        undo.press("Enter")
+        expect(self.said).to_contain_text("We do not know if this was done.")
+        self.wait_for(lambda: held, "the payment has left")
+        for route in held:
+            route.continue_()
+        self.expect_saved("Still owed $400")
+        expect(self.title).to_have_text("Payment written")
 
     def test_done_stays_in_the_app_when_the_first_screen_was_still_loading(self):
         """Until a page has loaded, a browser puts the next one in its place, unless a tap has just asked for it."""

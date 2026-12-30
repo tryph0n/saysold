@@ -194,6 +194,12 @@ Until the server has answered, the same page says what the phone knows, and noth
 - "Back" of the phone shows the page that was there before the form, the first screen or the page of the customer, and never a form that was filled. "Forward" shows the page of the entry again.
 - An entry that was refused, or that has a question, needs a person: "This is not in the book yet." The reason stands in the card, under what was typed. The words of a refusal are red, those of a question are not. "Correct it" is the main button there, and "Remove" the second one, at the places of "Done" and "Undo". The first screen shows the entry too, with the same two buttons.
 
+A correction, "Undo" and a cancellation wait for the answer on their own page, because only the server has the line that they change.
+
+- The answer is the page itself, with its sums and its statement. Nothing more is asked, so nothing can fail after the book has changed.
+- Without an answer, what is true stands beside the button that was tapped: "No network. This was not saved: the book has not changed." or "No answer. We do not know if this was done." The page then stays as it is, and only its statement goes away: the same button is tapped again, and counts once.
+- "Undo" in the bar at the bottom leads to this page from the first screen and from the page of a customer. Over a form it stays, and the bar says what was done: what is half typed would be lost.
+
 ## Buttons, fields and messages
 
 - One main button on a page, at the bottom, at the end side. A form with a page of its own has it at the end of its card. In a payment it has the whole width. A second one stands beside it, at the start side. With large text, one is above the other.
