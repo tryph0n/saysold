@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: saysold public page 1\n"
 "Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
-"POT-Creation-Date: 2026-12-29 22:52+0100\n"
+"POT-Creation-Date: 2026-12-30 22:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Machine translation, no fluent reader yet\n"
 "Language-Team: none\n"
@@ -13,334 +13,334 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 #. browser tab and link preview, a few words.
-#: page.html:31
+#: page.html:35
 msgid "SaySold: a sales notebook for clothing wholesalers"
 msgstr ""
 
-#: page.html:32
+#: page.html:36
 msgid "For clothing wholesalers: sales, payments and debts, on your phone, also without network."
 msgstr ""
 
 #. what the share image shows, for somebody who does not see it. The image itself is in English.
-#: page.html:44
+#: page.html:48
 msgid "SaySold on a phone: the customers who owe you, how much, and since which month."
 msgstr ""
 
-#: page.html:66
+#: page.html:70
 msgid "Skip to the page"
 msgstr ""
 
 #. a button with a sun or a moon. A screen reader says if it is on or off.
-#: page.html:71
+#: page.html:75
 msgid "Dark mode"
 msgstr ""
 
-#: page.html:72
+#: page.html:76
 msgid "Language of the page"
 msgstr ""
 
-#: page.html:79
+#: page.html:83
 msgid "Work in progress. Nobody has proofread this translation."
 msgstr ""
 
-#: page.html:79
+#: page.html:83
 msgid "The screens are in English."
 msgstr ""
 
-#: page.html:84
+#: page.html:88
 msgid "Sell, get paid, and know who owes you."
 msgstr ""
 
-#: page.html:85
+#: page.html:89
 msgid ""
 "A notebook for clothing wholesalers, on iPhone and Android. It takes the place of the paper "
 "notebook."
 msgstr ""
 
-#: page.html:87
+#: page.html:91
 msgid "What it does"
 msgstr ""
 
-#: page.html:90 page.html:109
+#: page.html:94 page.html:113
 msgid "Write a sale"
 msgstr ""
 
-#: page.html:90
+#: page.html:94
 msgid "Paid or on credit. Old debts too"
 msgstr ""
 
-#: page.html:91
+#: page.html:95
 msgid "Take a payment"
 msgstr ""
 
-#: page.html:91
+#: page.html:95
 msgid "In dollars or in Lebanese pounds"
 msgstr ""
 
-#: page.html:92 page.html:137
+#: page.html:96 page.html:141
 msgid "See who owes you"
 msgstr ""
 
-#: page.html:92
+#: page.html:96
 msgid "The oldest debt first"
 msgstr ""
 
-#: page.html:93
+#: page.html:97
 msgid "Send the account on WhatsApp"
 msgstr ""
 
-#: page.html:93
+#: page.html:97
 msgid "Arabic, 3arabi or English"
 msgstr ""
 
-#: page.html:94
+#: page.html:98
 msgid "Take goods back"
 msgstr ""
 
-#: page.html:94
+#: page.html:98
 msgid "It comes off the debt"
 msgstr ""
 
-#: page.html:95
+#: page.html:99
 msgid "Undo a mistake"
 msgstr ""
 
-#: page.html:95
+#: page.html:99
 msgid "History is kept"
 msgstr ""
 
-#: page.html:96
+#: page.html:100
 msgid "Write without network"
 msgstr ""
 
-#: page.html:96
+#: page.html:100
 msgid "Sent as soon as the app is open with a network"
 msgstr ""
 
-#: page.html:97
+#: page.html:101
 msgid "Download everything"
 msgstr ""
 
-#: page.html:97
+#: page.html:101
 msgid "One Excel file"
 msgstr ""
 
-#: page.html:105
+#: page.html:109
 msgid "Names and sums on the screens are invented."
 msgstr ""
 
-#: page.html:111
+#: page.html:115
 msgid "Pick a name, or add one."
 msgstr ""
 
-#: page.html:111
+#: page.html:115
 msgid "Phone: who is buying"
 msgstr ""
 
-#: page.html:112
+#: page.html:116
 msgid "Type the total, the packs and what is paid now."
 msgstr ""
 
-#: page.html:112
+#: page.html:116
 msgid "Phone: a new sale"
 msgstr ""
 
-#: page.html:113
+#: page.html:117
 msgid "It asks when a sum looks wrong."
 msgstr ""
 
-#: page.html:113
+#: page.html:117
 msgid "Phone: dollars or Lebanese pounds"
 msgstr ""
 
-#: page.html:114
-msgid "Written. Send the account, or undo."
+#: page.html:118
+msgid "Written. A mistake? Undo it."
 msgstr ""
 
-#: page.html:114
+#: page.html:118
 msgid "Phone: sale written"
 msgstr ""
 
 #. title of the screens where a payment is taken.
-#: page.html:120
+#: page.html:124
 msgid "Get paid"
 msgstr ""
 
-#: page.html:122
+#: page.html:126
 msgid "Type what you receive."
 msgstr ""
 
-#: page.html:122
+#: page.html:126
 msgid "Phone: a payment"
 msgstr ""
 
-#: page.html:123
+#: page.html:127
 msgid "The debt goes down."
 msgstr ""
 
-#: page.html:123
+#: page.html:127
 msgid "Phone: payment written"
 msgstr ""
 
-#: page.html:125
+#: page.html:129
 msgid "What your customer receives. You send it yourself."
 msgstr ""
 
-#: page.html:139
+#: page.html:143
 msgid "By month, the oldest first."
 msgstr ""
 
-#: page.html:139
+#: page.html:143
 msgid "Phone: who owes you"
 msgstr ""
 
-#: page.html:140
+#: page.html:144
 msgid "Each sale, each payment, what is left."
 msgstr ""
 
-#: page.html:140
+#: page.html:144
 msgid "Phone: one customer"
 msgstr ""
 
-#: page.html:145
+#: page.html:149
 msgid "No network"
 msgstr ""
 
-#: page.html:147
+#: page.html:151
 msgid ""
 "No network? This message shows. Keep writing: it is sent as soon as the app is open with a "
 "network."
 msgstr ""
 
-#: page.html:147
+#: page.html:151
 msgid "Phone: no network"
 msgstr ""
 
-#: page.html:152
+#: page.html:156
 msgid "Your old notebook"
 msgstr ""
 
-#: page.html:154
+#: page.html:158
 msgid "Copy old debts, then write the first sale."
 msgstr ""
 
-#: page.html:154
+#: page.html:158
 msgid "Phone: the first day"
 msgstr ""
 
-#: page.html:160
+#: page.html:164
 msgid "Good to know"
 msgstr ""
 
-#: page.html:163
+#: page.html:167
 msgid "What does it cost?"
 msgstr ""
 
-#: page.html:164
+#: page.html:168
 msgid ""
 "The price is not decided. The person who installs it pays for a small server: about 7 euros a "
 "month, at prices of 25 December 2026."
 msgstr ""
 
-#: page.html:167
+#: page.html:171
 msgid "Who sees your figures?"
 msgstr ""
 
-#: page.html:168
+#: page.html:172
 msgid ""
 "No other business: each one has its own notebook. The person who installs SaySold for you looks "
 "after the server and has access to it."
 msgstr ""
 
-#: page.html:171
+#: page.html:175
 msgid "No network? Keep writing."
 msgstr ""
 
-#: page.html:172
+#: page.html:176
 msgid ""
 "Sales, payments and new customers still work, and you can read your lists. Everything is sent as "
 "soon as the app is open with a network."
 msgstr ""
 
-#: page.html:175
+#: page.html:179
 msgid "Can you leave?"
 msgstr ""
 
-#: page.html:176
+#: page.html:180
 msgid "Yes. One button gives you everything in one Excel file."
 msgstr ""
 
 #. the word on a calendar leaf, over the list of planned features. One short word.
-#: page.html:184
+#: page.html:188
 msgid "Later"
 msgstr ""
 
-#: page.html:185
+#: page.html:189
 msgid "Features to come"
 msgstr ""
 
-#: page.html:188
+#: page.html:192
 msgid "Buy better"
 msgstr ""
 
-#: page.html:188
+#: page.html:192
 msgid "The last price you paid, what sells, and about how much is left."
 msgstr ""
 
-#: page.html:189
+#: page.html:193
 msgid "Goods waiting at the port"
 msgstr ""
 
-#: page.html:189
+#: page.html:193
 msgid "One line for each shipment, with the date the free days end."
 msgstr ""
 
-#: page.html:190
+#: page.html:194
 msgid "Models that do not sell"
 msgstr ""
 
-#: page.html:190
+#: page.html:194
 msgid "Which ones do not move, and who to offer them to."
 msgstr ""
 
 #. title of a planned feature: share photos from the phone.
-#: page.html:192
+#: page.html:196
 msgid "Photos"
 msgstr ""
 
-#: page.html:192
+#: page.html:196
 msgid "Photo and text ready. You choose where to post them."
 msgstr ""
 
-#: page.html:198
+#: page.html:202
 msgid "For you if"
 msgstr ""
 
-#: page.html:200
+#: page.html:204
 msgid "You sell clothes by the pack"
 msgstr ""
 
-#: page.html:201
+#: page.html:205
 msgid "Some customers pay you later"
 msgstr ""
 
-#: page.html:202
+#: page.html:206
 msgid "Your notebook is on paper or in WhatsApp"
 msgstr ""
 
-#: page.html:208
+#: page.html:212
 msgid "Code on GitHub"
 msgstr ""
 
-#: page.html:209
+#: page.html:213
 msgid "Published by"
 msgstr ""
 
-#: page.html:209
+#: page.html:213
 msgid "Hosted by"
 msgstr ""
 
-#: page.html:210
+#: page.html:214
 msgid ""
 "This page has no cookie and no visitor count. GitHub, which hosts it, logs visitors' internet "
 "addresses."

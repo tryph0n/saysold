@@ -60,7 +60,7 @@ uv run python -m http.server 8000 -d docs
 
 The build lists every text without a translation: it then shows in English. English is the source, Arabic is online as a draft. To add a language, add one line to `PAGES` in `site/build.py` with `"draft": True`, run the build, translate the `page.po` it writes, run the build again.
 
-The app screens on the page are files in `site/static/`, drawn by hand from the new design of the app; the build copies them to `docs/`. Their names and sums are invented.
+The app screens on the page are pages of the app: the build runs its views on a notebook with invented names and sums (`site/screens.py`). After a change of a template, a view or the style of the app, run the build and commit `docs/` too: the CI fails when they differ. The scripts of the app do not run in the build: after a change of what `queue.js` or `sale.js` draws, check the `fill_...` functions of `site/screens.py`.
 
 The share image, `site/preview.png`, is drawn from `site/preview.html` by `uv run python site/preview.py`; the build copies it to `docs/`. Other sites show its address, so it keeps its name.
 

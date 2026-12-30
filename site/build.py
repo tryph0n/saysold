@@ -7,7 +7,8 @@
 2. Brings the locale/<language>/LC_MESSAGES/page.po of each page up to date with it.
 3. Lists every string that is missing, marked fuzzy, or has lost a placeholder: it shows in English.
 4. Writes docs/index.html (English, the source) and docs/ar/index.html (Arabic, a draft).
-5. Copies static/ (the screens, their font, the icon) and the share image, preview.png, that preview.py draws.
+5. Writes docs/screens/, the screens of the app on the page: see screens.py.
+6. Copies static/ (the icon) and the share image, preview.png, that preview.py draws.
 
 A string to fix ends the script with an error code, except for a language marked as a draft.
 """
@@ -18,6 +19,7 @@ import sys
 from io import BytesIO
 from pathlib import Path
 
+import screens
 from babel.messages.catalog import Catalog
 from babel.messages.extract import extract_from_file
 from babel.messages.pofile import read_po, write_po
@@ -163,8 +165,7 @@ def main():
                 print(f"{language}  {kind}: {message.id}")
             if not page["draft"]:
                 to_fix += len(problems)
-    # Emptied first: a screen removed from static/ must not stay online.
-    shutil.rmtree(DOCS / "screens", ignore_errors=True)
+    screens.write(DOCS / "screens")
     shutil.copytree(SRC / "static", DOCS, dirs_exist_ok=True)
     shutil.copyfile(SRC / "preview.png", DOCS / "preview.png")
     return 1 if to_fix else 0

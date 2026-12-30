@@ -1,41 +1,103 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr" class="script">
 <head>
-<meta charset="utf-8">
-<meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>First day</title>
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="screens.css">
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nour Textiles</title>
+<meta name="robots" content="noindex"><link rel="stylesheet" href="style.css"><script type="module" src="keypad.js"></script></head>
 <body>
-<div class="clock" aria-hidden="true"><span>9:41</span><span class="status"><svg class="signal" viewBox="0 0 18 13" fill="currentColor"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5" y="6.5" width="3" height="6.5" rx="1"/><rect x="10" y="3.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/></svg><svg viewBox="0 0 26 13"><rect x=".75" y=".75" width="21.5" height="11.5" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="15" height="7" rx="1.6" fill="currentColor"/><rect x="23.4" y="4" width="2.2" height="5" rx="1.1" fill="currentColor"/></svg></span></div>
-<svg width="0" height="0" style="position: absolute" aria-hidden="true">
-  <symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></symbol>
-  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-  <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
-  <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
-  <symbol id="cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></symbol>
-  <symbol id="pack" viewBox="0 0 24 24"><path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8 12 12.5 20.5 8M12 12.5V21"/></symbol>
-  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/></symbol>
-  <symbol id="erase" viewBox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM11 9.5l5 5M16 9.5l-5 5"/></symbol>
+<svg class="unseen" aria-hidden="true">
+<symbol id="find" viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4.5 4.5"></path></symbol>
+<symbol id="plus" viewbox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></symbol>
+<symbol id="send" viewbox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"></path></symbol>
+<symbol id="clock" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5.5l3.5 2"></path></symbol>
+<symbol id="erase" viewbox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM11 9.5l5 5M16 9.5l-5 5"></path></symbol>
 </svg>
-<div class="app" lang="en" dir="ltr">
 <main>
-  <div class="bar"><span>Nour Textiles</span><a class="pill">Menu</a></div>
-  <header class="start">
-    <span class="leaf large" aria-hidden="true"><b>3</b><small>Dec</small></span>
-    <h1>Your notebook starts today</h1>
-    <p>Write the first sale. What is owed then shows here.</p>
-  </header>
-  <ul class="card list menu">
-    <li><a>Copy an old debt from the paper notebook<svg class="icon turns" aria-hidden="true"><use href="#go"/></svg></a></li>
-  </ul>
-</main>
-<footer class="dock"><a class="button"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Write the first sale</a></footer>
+<header>
+<div class="bar"><span class="business">Nour Textiles</span>
+<details class="menu"><summary class="pill">Menu</summary>
+<div class="card links">
+<p class="note"><bdi>nour</bdi></p>
+<a>Copy an old debt from the notebook</a>
+<a>Download everything (Excel)</a>
+<form><button>Sign out</button>
+<p class="problem" hidden="">Some sales are not sent yet. Wait for the network or correct them, then sign out.</p></form>
+</div></details></div>
+<div class="owed"><h1>Owed to you</h1>
+<p class="note written">at 9:41</p>
+<p class="totals" data-key="totals"><bdi class="sum" dir="ltr">$0</bdi><bdi class="sum" dir="ltr"><small>LBP </small>0</bdi></p></div>
+<form><label class="field find"><svg class="icon" aria-hidden="true"><use href="#find"></use></svg><span class="unseen">Find a customer</span>
+<input type="search" name="q" value="" data-search="" placeholder="Find a customer" autocomplete="off"></label></form>
+</header>
+<div class="rows">
+<div class="empty first" data-key="empty">
+<span class="leaf day large" aria-hidden="true"><b>3</b><small>Dec</small></span>
+<h2>Your notebook starts today</h2><p>Write the first sale. What is owed then shows here.</p>
+<a class="card row"><span class="name">Copy an old debt from the notebook</span></a></div>
+<section class="card last">
+<p class="nobody">Nobody with this name</p>
+<details class="new" name="account" hidden="">
+<summary class="row"><span class="back">Back</span><span class="name who">Payment from a new customer: <bdi></bdi></span></summary></details></section>
 </div>
+<div hidden="">
+<div class="debt"><p class="owing"></p>
+<p class="note written">Sums from <time>9:41</time></p>
+<p class="waits" hidden=""><svg class="icon" aria-hidden="true"><use href="#clock"></use></svg><span></span></p>
+</div>
+<details class="share"><summary><svg class="icon" aria-hidden="true"><use href="#send"></use></svg>Send on WhatsApp</summary>
+<div class="send" data-old="">
+<span class="to">WhatsApp to <bdi></bdi>:</span>
+<span class="unsure">The sums are not sure yet.</span>
+</div>
+</details>
+<form data-owes="" class="payment">
+<div class="money">
+<div class="sum">
+<label id="amount-label" for="amount">Payment</label>
+<label class="figure" for="amount" dir="ltr">
+<span class="unit" id="amount-unit"><span class="usd">$</span><span class="lbp">LBP</span></span>
+<input id="amount" aria-labelledby="amount-label amount-unit" name="amount" value="" inputmode="decimal" autocomplete="off" placeholder="0">
+</label>
+<fieldset><legend class="unseen">Currency</legend>
+<label><input type="radio" name="currency" value="USD" checked=""><span>$</span></label>
+<label><input type="radio" name="currency" value="LBP"><span>LBP</span></label>
+</fieldset>
+</div>
+<p class="note other-notes">Paid with other notes? Write the sum that it pays, in the currency of the debt.</p>
+</div>
+<div class="keypad" dir="ltr" hidden="">
+<button type="button" class="key" tabindex="-1" value="1">1</button>
+<button type="button" class="key" tabindex="-1" value="2">2</button>
+<button type="button" class="key" tabindex="-1" value="3">3</button>
+<button type="button" class="key" tabindex="-1" value="4">4</button>
+<button type="button" class="key" tabindex="-1" value="5">5</button>
+<button type="button" class="key" tabindex="-1" value="6">6</button>
+<button type="button" class="key" tabindex="-1" value="7">7</button>
+<button type="button" class="key" tabindex="-1" value="8">8</button>
+<button type="button" class="key" tabindex="-1" value="9">9</button>
+<button type="button" class="key usd" tabindex="-1" value="." aria-label="Decimal point">.</button>
+<button type="button" class="key lbp" tabindex="-1" value="000">000</button>
+<button type="button" class="key" tabindex="-1" value="0">0</button>
+<button type="button" class="key" tabindex="-1" aria-label="Erase"><svg class="icon" aria-hidden="true"><use href="#erase"></use></svg></button>
+<p class="unseen" role="status"></p>
+<span class="told" aria-hidden="true" hidden="">Cents have two digits.</span>
+</div>
+<button class="main button">Save payment</button>
+</form>
+</div>
+</main>
+<footer class="dock" data-unsent="Not sent yet: {entry}">
+<div class="news">
+<p id="offline" class="notice" hidden="">
+No network. <span class="kept">What you write is kept here.</span><time hidden=""></time>
+</p>
+<section id="waiting" hidden="">
+<ul></ul>
+<details><summary><svg class="icon" aria-hidden="true"><use href="#clock"></use></svg><span>Not sent yet: <b></b></span><span class="last"></span></summary><ul></ul></details>
+</section>
+<div id="said" role="status"></div>
+</div>
+<a class="main button"><svg class="icon" aria-hidden="true"><use href="#plus"></use></svg>New sale</a>
+</footer>
 </body>
 </html>

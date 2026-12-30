@@ -1,5 +1,5 @@
 /* SaySold, public page.
-   Part 1 and 2 are the app's design "Since", same names, same values (static/screens/app.css), without what the page does not use.
+   Part 1 and 2 are the app's design "Since", same names, same values (app/book/static/book/style.css), without what the page does not use.
    Part 3 is what a page needs and a screen lacks. Each addition is marked "ADD".
    Only logical properties (inline-start, inline-end): the same sheet serves Arabic.
 */
@@ -108,9 +108,14 @@ figcaption { flex: 1; padding-block-end: var(--s3); font-weight: 500; line-heigh
 .message figcaption { flex: none; }
 /* ADD: the phone around a screen. The edge is part of the width. */
 .phone { position: relative; flex: none; width: calc(390px * var(--k) + 2 * var(--frame-width)); height: calc(844px * var(--k) + 2 * var(--frame-width)); border: var(--frame-width) solid var(--frame); border-radius: var(--round-phone); overflow: hidden; background: var(--ground); direction: ltr; }
-.phone iframe { position: absolute; inset: 0 auto auto 0; width: 390px; height: 844px; border: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+.screen { position: absolute; inset: 0 auto auto 0; width: 390px; transform: scale(var(--k)); transform-origin: 0 0; }
+.screen iframe { display: block; width: 390px; height: 800px; border: 0; clip-path: inset(0 0 2px); } /* scaled, the last line of pixels shows what is under the bar of the app */
+.clock { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 8px 28px 0 32px; font-size: 15px; font-weight: 600; line-height: 1; }
+.status { display: flex; align-items: center; gap: 7px; }
+.status svg { height: 13px; }
 /* ADD: the message the customer receives: a card with one tight corner, no look of another product */
 .bubble { align-self: stretch; max-width: 27rem; padding: var(--s4); border-radius: var(--round-card); border-end-start-radius: var(--s2); background: var(--card); font-size: var(--size-text); line-height: 1.45; }
+.bubble p { white-space: pre-line; }
 .bubble p + p { margin-block-start: var(--s3); }
 
 .part { padding-block-start: var(--section); }

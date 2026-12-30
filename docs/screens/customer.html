@@ -1,67 +1,122 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr" class="script">
 <head>
-<meta charset="utf-8">
-<meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>A customer</title>
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="screens.css">
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nadine Saida</title>
+<meta name="robots" content="noindex"><link rel="stylesheet" href="style.css"><script type="module" src="keypad.js"></script></head>
 <body>
-<div class="clock" aria-hidden="true"><span>9:41</span><span class="status"><svg class="signal" viewBox="0 0 18 13" fill="currentColor"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5" y="6.5" width="3" height="6.5" rx="1"/><rect x="10" y="3.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/></svg><svg viewBox="0 0 26 13"><rect x=".75" y=".75" width="21.5" height="11.5" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="15" height="7" rx="1.6" fill="currentColor"/><rect x="23.4" y="4" width="2.2" height="5" rx="1.1" fill="currentColor"/></svg></span></div>
-<svg width="0" height="0" style="position: absolute" aria-hidden="true">
-  <symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></symbol>
-  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-  <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
-  <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
-  <symbol id="cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></symbol>
-  <symbol id="pack" viewBox="0 0 24 24"><path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8 12 12.5 20.5 8M12 12.5V21"/></symbol>
-  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/></symbol>
-  <symbol id="erase" viewBox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM11 9.5l5 5M16 9.5l-5 5"/></symbol>
+<svg class="unseen" aria-hidden="true">
+<symbol id="send" viewbox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"></path></symbol>
+<symbol id="clock" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5.5l3.5 2"></path></symbol>
+<symbol id="erase" viewbox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM11 9.5l5 5M16 9.5l-5 5"></path></symbol>
 </svg>
-<div class="app" lang="en" dir="ltr">
-<main>
-  <div class="bar"><a class="back"><svg class="icon turns" aria-hidden="true"><use href="#back"/></svg>Back</a></div>
-  <header class="person">
-    <h1><bdi>Nadine Saida</bdi></h1>
-    <p>Owes you since 2 October</p>
-    <bdi class="sum" dir="ltr">$1,340</bdi>
-    <details class="send">
-      <summary><svg class="icon turns" aria-hidden="true"><use href="#send"/></svg>Send on WhatsApp</summary>
-      <div><a lang="ar">عربي</a><a>3arabi</a><a>English</a></div>
-    </details>
-  </header>
-
-  <section class="card sale">
-    <div class="top">
-      <span class="leaf day" aria-hidden="true"><b>2</b><small>Oct</small></span>
-      <div><h2><span class="unseen">2 October, </span>14 packs</h2><bdi class="sum" dir="ltr">$900</bdi></div>
-    </div>
-    <a class="step"><span>Paid 20 Oct</span><bdi class="sum" dir="ltr">−$300</bdi></a>
-    <a class="step"><span>1 pack back 22 Nov</span><bdi class="sum" dir="ltr">−$60</bdi></a>
-    <a class="step"><span>Paid 1 Dec</span><bdi class="sum" dir="ltr">−$60</bdi></a>
-    <p class="left">Left to pay <bdi class="sum" dir="ltr">$480</bdi></p>
-  </section>
-
-  <section class="card sale">
-    <div class="top">
-      <span class="leaf day" aria-hidden="true"><b>14</b><small>Nov</small></span>
-      <div><h2><span class="unseen">14 November, </span>8 packs</h2><bdi class="sum" dir="ltr">$860</bdi></div>
-    </div>
-    <p class="step">Nothing paid yet</p>
-    <p class="left">Left to pay <bdi class="sum" dir="ltr">$860</bdi></p>
-  </section>
-
-  <ul class="card list menu">
-    <li><a>Goods brought back<svg class="icon turns" aria-hidden="true"><use href="#go"/></svg></a></li>
-    <li><a>Name and WhatsApp number<svg class="icon turns" aria-hidden="true"><use href="#go"/></svg></a></li>
-  </ul>
-</main>
-<footer class="dock"><a class="button second">New sale</a><a class="button">Payment</a></footer>
+<main data-key="fe9f0c3f-8667-56aa-905a-5557f292ffa8" data-name="Nadine Saida">
+<div class="bar"><a class="back">Back</a></div>
+<header class="person">
+<div data-key="head"><h1><bdi>Nadine Saida</bdi></h1>
+<p>Owes you since 2 October</p>
+<p class="totals"><bdi class="sum" dir="ltr">$1,340</bdi></p>
 </div>
+<p class="note written">Sums from <time>9:41</time></p>
+<p class="waits" hidden=""><svg class="icon" aria-hidden="true"><use href="#clock"></use></svg><span></span></p>
+<details class="share"><summary><svg class="icon" aria-hidden="true"><use href="#send"></use></svg>Send on WhatsApp</summary>
+<div class="send">
+<span class="to">WhatsApp to <bdi>Nadine Saida</bdi>:</span>
+<a class="other button second" lang="ar">عربي</a><a class="other button second" lang="ar-latn">3arabi</a><a class="other button second" lang="en">English</a>
+<span class="unsure">The sums are not sure yet.</span>
+</div>
+</details>
+</header>
+<div class="rows">
+<section class="card steps">
+<a class="top" data-key="38446f7a-b895-50e3-8d97-eb4bebdf2856">
+<span class="leaf day" aria-hidden="true"><b>2</b><small>Oct</small></span>
+<div><h2><span class="unseen">2 October</span>
+<span>14 packs</span></h2>
+<bdi class="sum" dir="ltr">$900</bdi></div></a>
+<a class="step" data-key="38446f7a-b895-50e3-8d97-eb4bebdf2856/0292596b-9923-50cc-9efb-b646eacdfa11"><span>
+Paid 20 Oct</span>
+<bdi class="sum" dir="ltr">−$300</bdi></a>
+<a class="step" data-key="38446f7a-b895-50e3-8d97-eb4bebdf2856/601dd58c-1192-5397-813c-657e6c38b0cd"><span>
+Goods brought back 22 Nov
+</span>
+<bdi class="sum" dir="ltr">−$60</bdi></a>
+<a class="step" data-key="38446f7a-b895-50e3-8d97-eb4bebdf2856/ebaa1ffa-fee9-549f-a146-b221be331a9b"><span>
+Paid 1 Dec</span>
+<bdi class="sum" dir="ltr">−$60</bdi></a>
+<p class="left" data-key="left/38446f7a-b895-50e3-8d97-eb4bebdf2856"><span>Left to pay</span> <bdi class="sum" dir="ltr">$480</bdi></p>
+</section>
+<section class="card steps">
+<a class="top" data-key="26e7c32f-bef2-5553-ac98-bd2da6e796ab">
+<span class="leaf day" aria-hidden="true"><b>14</b><small>Nov</small></span>
+<div><h2><span class="unseen">14 November</span>
+<span>8 packs</span></h2>
+<bdi class="sum" dir="ltr">$860</bdi></div></a>
+<p class="left" data-key="left/26e7c32f-bef2-5553-ac98-bd2da6e796ab"><span>Nothing paid yet</span> <bdi class="sum" dir="ltr">$860</bdi></p>
+</section>
+</div>
+<section class="card links" data-key="more"><h2 class="unseen">More</h2>
+<a>Goods brought back</a>
+<form>
+<button><span>Forget the rest: <bdi class="within" dir="ltr">$1,340</bdi> (it will not be paid)</span></button></form>
+<a>Name and WhatsApp number</a>
+</section>
+</main>
+<footer class="dock" data-unsent="Not sent yet: {entry}">
+<div class="news">
+<p id="offline" class="notice" hidden="">
+No network. <span class="kept">What you write is kept here.</span><time hidden=""></time>
+</p>
+<section id="waiting" hidden="">
+<ul></ul>
+<details><summary><svg class="icon" aria-hidden="true"><use href="#clock"></use></svg><span>Not sent yet: <b></b></span><span class="last"></span></summary><ul></ul></details>
+</section>
+<div id="said" role="status"></div>
+</div>
+<a class="button second">New sale</a>
+<details name="account" data-key="fe9f0c3f-8667-56aa-905a-5557f292ffa8" data-name="Nadine Saida" data-owes="USD">
+<summary><span class="main button">Payment</span><span class="back">Back</span>
+<span class="name who"><bdi>Nadine Saida</bdi><small class="note">since 2 Oct</small></span>
+<span class="sums owes"><bdi class="sum" dir="ltr">$1,340</bdi></span></summary>
+<div class="debt"><p class="owing"></p>
+<p class="note written">Sums from <time>9:41</time></p>
+<p class="waits" hidden=""><svg class="icon" aria-hidden="true"><use href="#clock"></use></svg><span></span></p>
+</div>
+<form data-owes="USD" class="payment">
+<div class="money">
+<div class="sum">
+<label id="amount-label" for="amount">Payment</label>
+<label class="figure" for="amount" dir="ltr">
+<span class="unit" id="amount-unit"><span class="usd">$</span><span class="lbp">LBP</span></span>
+<input id="amount" aria-labelledby="amount-label amount-unit" name="amount" value="" inputmode="decimal" autocomplete="off" placeholder="0">
+</label>
+<fieldset><legend class="unseen">Currency</legend>
+<label><input type="radio" name="currency" value="USD" checked=""><span>$</span></label>
+<label><input type="radio" name="currency" value="LBP"><span>LBP</span></label>
+</fieldset>
+</div>
+<p class="note other-notes">Paid with other notes? Write the sum that it pays, in the currency of the debt.</p>
+</div>
+<div class="keypad" dir="ltr" hidden="">
+<button type="button" class="key" tabindex="-1" value="1">1</button>
+<button type="button" class="key" tabindex="-1" value="2">2</button>
+<button type="button" class="key" tabindex="-1" value="3">3</button>
+<button type="button" class="key" tabindex="-1" value="4">4</button>
+<button type="button" class="key" tabindex="-1" value="5">5</button>
+<button type="button" class="key" tabindex="-1" value="6">6</button>
+<button type="button" class="key" tabindex="-1" value="7">7</button>
+<button type="button" class="key" tabindex="-1" value="8">8</button>
+<button type="button" class="key" tabindex="-1" value="9">9</button>
+<button type="button" class="key usd" tabindex="-1" value="." aria-label="Decimal point">.</button>
+<button type="button" class="key lbp" tabindex="-1" value="000">000</button>
+<button type="button" class="key" tabindex="-1" value="0">0</button>
+<button type="button" class="key" tabindex="-1" aria-label="Erase"><svg class="icon" aria-hidden="true"><use href="#erase"></use></svg></button>
+<p class="unseen" role="status"></p>
+<span class="told" aria-hidden="true" hidden="">Cents have two digits.</span>
+</div>
+<button class="main button">Save payment</button>
+</form>
+</details>
+</footer>
 </body>
 </html>
