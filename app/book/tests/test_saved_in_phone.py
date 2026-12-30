@@ -441,53 +441,23 @@ class SavedInPhoneTest(Phone):
         self.page.unroute("**/*")
         self.expect_saved("Karim $180")
 
-    def test_the_bar_offers_no_statement_without_the_payment_of_the_page(self):
-        """Its text asks for money. By name too: another phone wrote Nadia, and this one has no row for her yet."""
-        self.debt("Karim", 51000)
-        self.open_a_new_copy()
-        offered = self.said.locator("a:visible")
-        for name, choose, meanwhile in [
-            ("Karim", self.open, lambda: None),
-            ("Nadia", self.new_customer, lambda: self.debt("Nadia", 51000)),
-        ]:
-            with self.subTest(name):
-                self.page.goto(self.live_server_url)
-                self.until("Boolean(timer)")
-                self.cut_the_network()
-                meanwhile()
-                choose(name)
-                self.pay("110")
-                self.done()
-                choose(name)
-                self.pay("400")
-                expect(self.receipt).to_contain_text("$400")
-                payment, statement = [], []
-                self.page.route(
-                    "**/pay/",
-                    lambda route: (
-                        payment.append(route)  # noqa: B023 - runs inside this turn
-                        if route.request.post_data_json["amount"] == "400"
-                        else route.fallback()
-                    ),
-                )
-                self.page.route("**/statement/", lambda route: statement.append(route))  # noqa: B023
-                self.bring_the_network_back()
-                expect(self.said).to_contain_text("$110")
-                self.wait_for(lambda: payment, "the second payment has left")  # noqa: B023
-                self.assertEqual(offered.count(), 0)
-                payment[0].continue_()
-                self.expect_saved("Owes nothing now")
-                self.wait_for(lambda: statement, "the statement is asked again")  # noqa: B023
-                self.assertEqual(offered.count(), 0)
-                statement[0].continue_()
-                expect(offered).to_have_count(3)
-                self.assertIn("Nothing left to pay.", self.statement("#said"))
-                self.page.unroute("**/pay/")
-                self.page.unroute("**/statement/")
-
     def statements(self):
         """What OFFERED has seen on this page."""
         return [without_marks(text) for text in self.page.evaluate("[...offered]")]
+
+    def test_a_page_offers_no_statement_while_a_payment_waits_for_this_name(self):
+        """She was new in this phone, so what waits has her name only."""
+        self.cut_the_network()
+        self.debt("Nadia", 51000)  # by another phone, meanwhile
+        for amount in ("1.5000", "110"):  # the first one will be refused
+            self.new_customer("Nadia")
+            self.pay(amount)
+            expect(self.receipt).to_contain_text(f"${amount}")
+            if amount == "1.5000":
+                self.done()
+        self.bring_the_network_back()
+        self.expect_saved("Still owed $400")
+        self.expect_no_statement(".receipt")
 
     def test_two_tabs_that_send_the_same_entries_offer_no_statement_without_one(self):
         self.debt("Karim", 51000)
@@ -674,7 +644,9 @@ class SavedInPhoneTest(Phone):
         tries[1].continue_()
         expect(self.said).to_contain_text("$110")
         self.wait_for(lambda: removal, "the removal has left")
-        self.assertEqual(self.said.locator("a:visible").count(), 0)
+        self.open("Karim")
+        self.expect_no_statement("[name=account][open]")
+        self.close_customer()
         removal[0].continue_()
         expect(self.said).to_contain_text("Cancelled")
         self.until("Boolean(timer) && !sending")

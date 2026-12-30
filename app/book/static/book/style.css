@@ -474,7 +474,6 @@ footer.app > form > .button { inline-size: 100%; }
 .app .said p { flex: 1 1 min-content; min-inline-size: 0; padding-block: 6px; overflow-wrap: break-word; font-weight: 500; }
 .app .said form { align-self: end; margin-inline-start: auto; } /* beside the last line, which stays in sight when there is little room */
 .app .said button { min-block-size: 44px; padding: 4px var(--s3); border-radius: var(--round-inset); background: var(--inset); font-weight: 600; }
-.app .said .send { flex-basis: 100%; padding-block-end: var(--s2); }
 
 /* ---------- when something shows, and not how it looks */
 .gone { visibility: hidden; } /* cancelled meanwhile: its place stays until the next opening */

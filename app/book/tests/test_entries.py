@@ -1540,7 +1540,7 @@ class EntriesTest(TestCase):
         )
         self.assertIn("In your favour: LBP\u00a0895,000", self.reminder())
 
-    # The statement, offered in the line at the bottom or on the page of the entry. Its text is in test_statement.py.
+    # The statement, offered on the page of a payment. Its text is in test_statement.py.
 
     def offered(self, page):
         """Who gets a statement, and what the English one says."""
@@ -1555,24 +1555,20 @@ class EntriesTest(TestCase):
     def test_a_payment_offers_the_statement_with_the_sums_after_it(self):
         self.sell("510")
         for amount, left in [("110", "Still to pay:"), ("400", "Nothing left to pay.")]:
-            for answer in ("message", ""):  # to queue.js, and without JavaScript
-                page = self.pay(amount=amount, answer=answer)
-                names, [text] = self.offered(
-                    page if answer else self.client.get(page.url)
-                )
-                self.assertEqual(names, ["Karim"])
-                self.assertIn(f"Received today: ${amount}\n", text)
-                self.assertIn(left, text)
-                Entry.objects.last().delete()
-            self.pay(amount=amount)
-            self.client.get("/")
-        self.assertContains(
-            self.client.get("/"), "wa.me", count=0
-        )  # said once, and no link in the list itself
+            page = self.client.get(self.pay(amount=amount).url)
+            names, [text] = self.offered(page)
+            self.assertEqual(names, ["Karim"])
+            self.assertIn(f"Received today: ${amount}\n", text)
+            self.assertIn(left, text)
+        # Nor in the bar, which has the sentence and "Undo", nor in the list.
+        page = self.pay(amount="5", answer="message")
+        self.assertContains(page, "Payment written")
+        self.assertNotContains(page, "wa.me")
+        self.assertNotContains(self.client.get("/"), "wa.me")
 
-    def test_undoing_correcting_or_moving_a_payment_offers_the_statement_again(self):
+    def test_undoing_or_correcting_a_payment_offers_the_statement_again(self):
         self.sell("510")
-        page = self.pay(amount="110", answer="message")
+        self.pay(amount="110")
         for name, more, said in [
             ("cancel", {}, "6/1: $510\n"),
             ("restore", {}, "6/1: $400 (of $510)\n"),
@@ -1581,53 +1577,15 @@ class EntriesTest(TestCase):
             Entry.objects.filter(kind="sale").update(day="2026-01-06")
             url = reverse(name, args=[Entry.objects.last().id])
             fields = PageForm(self.client.get(url)).fields if name == "correct" else {}
-            page = self.client.post(url, fields | more | {"answer": "message"})
+            page = self.client.post(url, fields | more | {"answer": "page"})
             names, [text] = self.offered(page)
             self.assertEqual(names, ["Karim"], name)
             self.assertIn(said, text.replace("/2026", ""))
-        other = Customer.objects.create(name="Karim Haddad")
-        url = reverse("correct", args=[Entry.objects.last().id])
-        page = self.client.post(
-            url,
-            PageForm(self.client.get(url)).fields
-            | {"customer": other.pk, "answer": "message"},
-        )
-        names, [text] = self.offered(
-            page
-        )  # the first one has a wrong statement, and the other one has no number
-        self.assertEqual(names, ["Karim Haddad", "Karim"])
-        self.assertNotIn("Received", text)
-        self.assertContains(page, f'href="/customer/{other.pk}/edit/"')
-
-    def test_nothing_but_a_payment_offers_a_statement(self):
-        """A sale does not: nobody asked for it, and the row of the customer gives it in two taps."""
-        self.assertEqual(self.offered(self.sell("510", answer="message"))[0], [])
-        self.assertEqual(
-            self.offered(self.sell("510", paid="110", answer="message"))[0], []
-        )
-        self.assertEqual(
-            self.offered(
-                self.client.post(
-                    reverse("cancel", args=[Entry.objects.last().id]),
-                    {"answer": "message"},
-                )
-            )[0],
-            [],
-        )
-        page = self.client.post(
-            reverse("write", args=[self.karim.pk, "discount"]),
-            {"amount": "510", "currency": "USD", "answer": "message"},
-        )
-        self.assertEqual(self.offered(page)[0], [])
-        page = self.pay(
-            amount="10", answer="message", nth=2
-        )  # several customers at once: "2 written"
-        self.assertEqual(self.offered(page)[0], [])
 
     def test_a_customer_without_a_number_leads_to_the_place_to_type_it_and_back(self):
         Customer.objects.update(phone="")
         self.sell("510")
-        page = self.pay(amount="110", answer="message")
+        page = self.client.get(self.pay(amount="110").url)
         self.assertEqual(self.offered(page), (["Karim"], []))
         edit = reverse("edit", args=[self.karim.pk])
         self.assertRegex(

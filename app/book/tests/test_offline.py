@@ -247,7 +247,7 @@ class Phone(StaticLiveServerTestCase):
 
     def expect_statement(self, inside, *sentences):
         """The three buttons are there, and their text says this. A finger can hit each of them."""
-        if inside not in ("#said", ".receipt"):
+        if inside != ".receipt":
             self.unfold(inside)
         for button in ["عربي", "3arabi", "English"]:
             expect(
@@ -263,7 +263,7 @@ class Phone(StaticLiveServerTestCase):
             self.assertIn(sentence, self.statement(inside))
 
     def expect_no_statement(self, inside):
-        if inside not in ("#said", ".receipt"):
+        if inside != ".receipt":
             self.unfold(inside)
         expect(
             self.page.locator(inside).get_by_text("The sums are not sure yet.")
@@ -1551,7 +1551,7 @@ class OfflineTest(Phone):
             self.page.locator("[name=account][open]").get_by_label("Payment")
         ).to_have_value("20")
         self.close_customer()
-        expect(self.said).to_contain_text("Cancelled: Karim")
+        expect(self.said).to_have_text("Cancelled: Karim")
         self.assertNotIn("$400 $400", self.could_be_sent())
 
     def test_a_statement_asked_before_undo_and_received_after_it_failed_is_too_old(
@@ -1734,8 +1734,7 @@ class OfflineTest(Phone):
         self.expect_no_statement("[name=account][open]")
         self.page.unroute("**/cancel/")
         self.expect_statement("[name=account][open]", "Total: $510")
-        # The answer to the removal brings the new statement, one answer before the sums. The page says from when they are.
-        self.assertEqual(self.could_be_sent(), ["$510 $400", "$510 $510"])
+        self.assertEqual(self.could_be_sent(), ["$510 $510"])
 
     def test_the_first_tap_on_save_payment_counts_in_large_text_too(self):
         """Leaving the field must not push the button away from under the finger."""
@@ -1835,8 +1834,6 @@ class OfflineTest(Phone):
         self.expect_no_statement("[name=account][open]")
         self.bring_the_network_back()
         self.expect_statement("[name=account][open]", "Nothing left to pay.")
-        self.close_customer()
-        self.expect_statement("#said", "Received today: $400", "Nothing left to pay.")
 
     def test_nothing_leaves_while_an_entry_of_this_customer_waits(self):
         """With a network too: the server has refused this payment, and does not count it."""
@@ -1865,19 +1862,9 @@ class OfflineTest(Phone):
         self.expect_no_statement(".receipt")
         expect(self.page.locator(".receipt .waits")).to_have_text(waits)
         self.done()
-        self.open("Karim")
-        self.page.route(
-            self.live_server_url + "/",
-            lambda route: (
-                route.fallback() if route.request.is_navigation_request() else None
-            ),
-        )  # the new sums are slow
-        self.from_the_list(lambda: self.pay("20"))
-        expect(self.said).to_contain_text("Karim")
-        self.expect_no_statement("#said")  # the other payment is not in it
-        self.page.unroute(self.live_server_url + "/")
         self.page.get_by_role("button", name="Remove").tap()
-        self.expect_statement("#said", "Total: $460")
+        self.open("Karim")
+        self.expect_statement("[name=account][open]", "Total: $480")
 
     def test_the_page_of_a_customer_sends_nothing_when_it_is_only_a_copy(self):
         self.debt("Karim", 51000)
@@ -1902,7 +1889,7 @@ class OfflineTest(Phone):
         self.open_a_new_copy()
         self.open("Karim")
         self.from_the_list(lambda: self.pay("110"))
-        self.expect_statement("#said", "Total: $400")
+        expect(self.summary("Karim")).to_contain_text("$400")
         self.until("Boolean(timer)")
         late, released = [], []
 
@@ -1917,7 +1904,6 @@ class OfflineTest(Phone):
         )  # another phone
         self.look_again()
         self.close_customer()
-        self.expect_no_statement("#said")
         self.open("Karim")
         [(route, answer)] = late[:1]
         self.assertIn(quote("$400"), answer.text())
@@ -1930,8 +1916,6 @@ class OfflineTest(Phone):
         for route, answer in late[1:]:
             route.fulfill(response=answer)
         self.expect_statement("[name=account][open]", "Nothing left to pay.")
-        self.close_customer()
-        self.expect_statement("#said", "Nothing left to pay.")
 
     def test_a_statement_that_comes_late_is_for_the_customer_who_is_open(self):
         for name, amount in [("Karim", 51000), ("Samir", 7000)]:
@@ -1985,78 +1969,6 @@ class OfflineTest(Phone):
                     )
                     self.open("Karim")
             self.page.unroute("**/statement/")
-
-    def test_the_yellow_line_with_the_statement_leaves_room_and_moves_nothing(self):
-        """With a refused entry above it, on the smallest phone, in large text too."""
-        self.debt("Karim", 51000)
-        self.debt("Samir", 700000)
-        self.open_a_new_copy()
-        self.open("Karim")
-        self.from_the_list(lambda: self.pay("1.5000"))
-        expect(self.waiting).to_contain_text("is not clear")
-        new_sale = self.page.get_by_role("link", name="New sale")
-        self.page.set_viewport_size({"width": 320, "height": 568})
-        for size in ["100%", "200%"]:
-            with self.subTest(size):
-                self.page.add_init_script(
-                    f"addEventListener('DOMContentLoaded', () => document.documentElement.style.fontSize = '{size}')"
-                )
-                self.page.reload()
-                self.page.evaluate("document.querySelector('#said').replaceChildren()")
-                self.until("Boolean(timer)")
-                before, place = self.places(), new_sale.bounding_box()
-                samir = Customer.objects.get(name="Samir")
-                entry = Entry.objects.create(
-                    kind="payment",
-                    customer=samir,
-                    amount=8950000,
-                    currency="LBP",
-                    day=timezone.localdate(),
-                )
-                self.page.evaluate(
-                    """async (id) => {
-                    const body = new URLSearchParams({ csrfmiddlewaretoken: token(), id, answer: "message" });
-                    say(parse(await (await fetch("/pay/", { method: "POST", body })).text()), true);
-                }""",
-                    str(entry.id),
-                )  # the answer to this payment, as exchange() gets it
-                self.expect_statement("#said", "Hello Samir,")
-                self.assertEqual(
-                    (self.places(), new_sale.bounding_box()), (before, place)
-                )
-                expect(new_sale).to_be_in_viewport(ratio=1)
-                for button in [
-                    self.said.get_by_role("link", name="English"),
-                    self.said.get_by_role("button", name="Undo"),
-                ]:
-                    self.assertTrue(
-                        button.evaluate("""(one) => {
-                        const { x, y, width, height } = one.getBoundingClientRect();
-                        return one.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-                    }"""),
-                        "in sight at once, without scrolling",
-                    )
-                self.assertEqual(
-                    self.page.evaluate("""() => {
-                    const text = document.querySelector('.said p').firstChild, range = document.createRange(), start = text.data.indexOf('LBP');
-                    range.setStart(text, start);
-                    range.setEnd(text, start + 'LBP 8,950,000'.length);
-                    return new Set([...range.getClientRects()].map((part) => Math.round(part.top))).size;
-                }"""),
-                    1,
-                    "half a sum on a line of its own is a false sum",
-                )
-                self.assertGreater(
-                    self.page.evaluate(
-                        "document.querySelector('footer').getBoundingClientRect().top"
-                    ),
-                    568 / 2 - 30,
-                )
-                self.assertTrue(
-                    self.page.evaluate(
-                        "document.documentElement.scrollWidth <= innerWidth"
-                    )
-                )
 
     def test_when_nothing_was_said_the_bottom_bar_starts_with_the_network(self):
         """Scrolled to its end, it would hide that the sums are old, and whose entry waits."""
@@ -2505,7 +2417,7 @@ class OfflineTest(Phone):
             self.done()
         expect(self.waiting).to_have_count(3)
         self.page.evaluate(
-            "document.querySelector('#said').innerHTML = '<div class=said><p>Sale written: Karim, $1,500, on credit</p><form><button>Undo</button></form></div>'"
+            "document.querySelector('#said').innerHTML = '<div class=said><p>Payment written: Karim, LBP&nbsp;8,950,000</p><form><button>Undo</button></form></div>'"
         )
         self.page.set_viewport_size({"width": 320, "height": 568})
         for size in ["100%", "200%"]:
@@ -2520,6 +2432,16 @@ class OfflineTest(Phone):
             self.page.get_by_role("button", name="Undo").scroll_into_view_if_needed()
             expect(self.page.get_by_role("button", name="Undo")).to_be_in_viewport(
                 ratio=0.9
+            )
+            self.assertEqual(
+                self.page.evaluate("""() => {
+                    const text = document.querySelector('.said p').firstChild, range = document.createRange();
+                    range.setStart(text, text.data.indexOf('LBP'));
+                    range.setEnd(text, text.data.length);
+                    return new Set([...range.getClientRects()].map((part) => Math.round(part.top))).size;
+                }"""),
+                1,
+                "half a sum on a line of its own is a false sum",
             )
             self.summary("Karim").tap()  # a customer can still be opened
             expect(self.summary("Karim")).to_be_in_viewport()

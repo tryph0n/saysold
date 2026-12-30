@@ -357,7 +357,7 @@ def cancel(request, last):
         messages.success(
             request,
             _("Cancelled: %(what)s") % {"what": named(line.record)},
-            extra_tags=buttons(reverse("restore", args=[entry.id]), entry),
+            extra_tags=reverse("restore", args=[entry.id]),  # for "Undo", in base.html
         )
         if not line.corrected:  # the sale itself goes away, and its returns with it: see ledger.follow_sales
             for back in returns_of(line.root):
@@ -424,7 +424,10 @@ def refuse(request, last, lines):
 
 
 class LatePage(TemplateResponse):
-    """A page whose context is a function, called after the view and so after its transaction: see done()."""
+    """A page whose context is a function, called after the view and so after its transaction.
+
+    The statement in it is long to calculate, and the other phones would wait.
+    """
 
     def resolve_context(self, context):
         return context()
@@ -484,38 +487,17 @@ def say(request, entry, sentence=""):
         )
     else:
         text = sentence % {"what": named(entry)} if sentence else written(entry)
-        messages.success(
-            request, text, extra_tags=buttons(reverse("cancel", args=[entry.id]), entry)
-        )
+        messages.success(request, text, extra_tags=reverse("cancel", args=[entry.id]))
     return done(request, reverse("old" if in_series else "owed"))
 
 
-def buttons(undo, entry):
-    """What the yellow line offers, for base.html: the address of "Undo", then the customers who get a new statement.
-
-    Only for a payment: written, corrected or undone, it makes the statement in the phone of the customer wrong.
-    When it has moved from one customer to another, both get one: everybody it was ever written for.
-    """
-    versions = written_until(entry)
-    customers = [
-        str(version.customer_id)
-        for version in reversed(versions)
-        if versions[0].kind == "payment"
-    ]
-    return " ".join([undo, *dict.fromkeys(customers)])
-
-
 def done(request, url="/"):
-    """To queue.js, an empty page that names the id it has sent: an entry leaves the phone on that proof only.
-
-    TemplateResponse and not render(): the page is made after the transaction, because the statement in it is long to
-    calculate and the other phones would wait.
-    """
+    """To queue.js, an empty page that names the id it has sent: an entry leaves the phone on that proof only."""
     answer = request.POST.get("answer")  # sent by queue.js only
     if answer == "message":  # it stays on its page, and shows this
-        return TemplateResponse(request, "book/base.html", {"done": sent_id(request)})
+        return render(request, "book/base.html", {"done": sent_id(request)})
     if answer == "done":  # it goes to another page, which will show what we say
-        return TemplateResponse(
+        return render(
             request, "book/base.html", {"done": sent_id(request), "messages": []}
         )
     return redirect(

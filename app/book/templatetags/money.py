@@ -14,7 +14,6 @@ register.filter("plain", amounts.plain_amount)
 register.filter("amount", amounts.show_amount)
 register.filter("apart", statement.apart)
 register.filter("refusals", forms.refusals)
-register.inclusion_tag("book/send.html")(statement.send_box)
 
 
 @register.simple_tag(name="once")

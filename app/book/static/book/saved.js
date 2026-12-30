@@ -124,7 +124,7 @@ const savedPage = (() => {
   // The page of the server, in the place of what is there. "Done" is the same button: a finger may be on its way.
   function show(page, sure) {
     if (saving || isHeld()) return; // "Undo" is on its way, and this answer may be older
-    say(page, sure);
+    say(page);
     dropTokens(page);
     const main = $("main", page), html = main.outerHTML;
     document.body.dataset.written = page.body.dataset.written;

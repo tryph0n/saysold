@@ -160,7 +160,7 @@ async function sendNow(form, button, data = read(form, button)) {
     saving = false; // it has come back: its statement counts it
     if (asPage) sayDone(form, page);
     else {
-      say(page, sure());
+      say(page);
       keepTap(); // another "Undo" is under the finger
       takeTap();
     }
@@ -185,7 +185,7 @@ function sayDone(form, page) {
   form.remove();
 }
 
-// Say it beside the button that was tapped. For "Undo", in the yellow line, which stays.
+// Say it beside the button that was tapped. For "Undo", in the bar at the bottom, which stays.
 function tell(form, text) {
   const line = form.closest(".said"), place = line ? $("p", line) : form;
   $(".failed", place)?.remove();
@@ -237,7 +237,7 @@ async function exchange() {
         savedPage.show(page, current);
         if (current) counted = doubts;
       }
-      if (say(page, current) && !item.removed) written += 1;
+      if (say(page) && !item.removed) written += 1;
     }
     const { copy, also, entry: blank } = $("main").dataset; // a page without data-copy may hold a question: leave it alone
     if (copy === "") await renew(location.pathname);
@@ -304,13 +304,12 @@ function sayTime(page = document) {
 }
 
 // Show what the server has to say, and take it out of the page: it is said once.
-function say(page, sure) {
+function say(page) {
   const news = page.querySelectorAll("#said > *");
   if (!news.length) return false;
-  doubt(); // something was written: only the statement that comes with this answer is sure
+  doubt(); // something was written: a statement that was asked for before it may not count it
   if (saving) $("#said").append(...news); // an "Undo" may be on its way from there: its line stays, for its answer
   else $("#said").replaceChildren(...news);
-  offer(document.querySelectorAll("#said .send"), sure);
   mark();
   showLast();
   return true;
@@ -323,10 +322,10 @@ function showLast() {
 
 // Ask for a page again, keep a copy of it, and correct the sums on the screen if it is the page we are on.
 async function renew(url) {
-  const { response, page, sure } = await askSignedIn(url);
+  const { response, page } = await askSignedIn(url);
   if (!response.ok || !page.body.dataset.written) throw new Error("not one of our pages");
   dropTokens(page);
-  say(page, sure());
+  say(page);
   // Its style and its script first: without them, a copy is of no use. Only when they are missing, because
   // Safari breaks a file that is written again while it is read. sw.js writes them as they come, once it is at work.
   for (const { href, src } of page.querySelectorAll("[rel=stylesheet], script")) await keepFile(href ?? src);
@@ -532,7 +531,7 @@ let unsentWords = new Map(); // by row: what an open customer says about what wa
 // The sums of a customer do not count what waits: say it beside them, and the statement cannot leave before (style.css).
 // No calculation.
 function mark() {
-  for (const spot of document.querySelectorAll("main [data-unsent], .said [data-unsent]")) delete spot.dataset.unsent;
+  for (const spot of document.querySelectorAll("main [data-unsent]")) delete spot.dataset.unsent;
   document.querySelectorAll("main .tag").forEach((tag) => tag.remove());
   const words = new Map();
   for (const item of unsent) {
