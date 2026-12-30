@@ -278,6 +278,24 @@ class SavedInPhoneTest(Phone):
         self.expect_saved("Still owed $60")
         self.assertEqual(sent, ["10", "20", "30"])
 
+    def test_an_entry_that_another_tab_has_sent_never_leaves_an_empty_page(self):
+        self.page.route("**/*", lambda route: route.abort())  # only for this tab
+        self.sell("180")
+        # The browser believes that it has network: the first try has failed when the words change.
+        expect(self.receipt).to_contain_text("No answer yet")
+        self.page.evaluate("""() => {
+            window.empty = false;
+            new MutationObserver(() => { empty ||= !document.querySelector("main h1"); })
+                .observe(document.body, { childList: true, subtree: true });
+        }""")
+        other = self.phone.new_page()
+        other.goto(self.live_server_url)
+        expect(other.locator("#said")).to_contain_text("$180")
+        expect(self.title).to_have_text("No network. This page cannot be shown now.")
+        self.assertFalse(self.page.evaluate("empty"))
+        self.page.unroute("**/*")
+        self.expect_saved("Karim $180")
+
     def test_the_bar_offers_no_statement_without_the_payment_of_the_page(self):
         """Its text asks for money. By name too: another phone wrote Nadia, and this one has no row for her yet."""
         self.debt("Karim", 51000)

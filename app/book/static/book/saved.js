@@ -7,7 +7,7 @@ const savedPage = (() => {
   const addressOf = (id) => `${COMMON}${id}/`;
   const id = () => (location.pathname.startsWith(COMMON) ? location.pathname.slice(COMMON.length, -1) : "");
   const states = Object.fromEntries([...document.querySelectorAll("template[data-state]")].map(({ dataset, content }) => [dataset.state, content]));
-  let state = document.querySelector("main .receipt[data-name]") ? "written" : ""; // or one of the templates
+  let state = document.querySelector("main .receipt[data-name]") ? "written" : ""; // or one of the templates, or "left"
   let last = document.querySelector("main")?.outerHTML; // what the server wrote in <main>, or "" when the phone wrote there
 
   // The way to the page of a new entry. Its copy is written at its own address too: a sw.js of an earlier version knows
@@ -81,10 +81,7 @@ const savedPage = (() => {
     if (item?.html) return goTo("/"); // refused, or a question: its row is there
     const now = item ? "waiting" : items.some((one) => isRemoval(one, id())) ? "removed" : "";
     if (now && now !== state) put(now, item);
-    else if (!now && state === "waiting") { // it has left from another page
-      $("main").replaceChildren();
-      state = last = "";
-    }
+    else if (!now && state === "waiting") state = "left"; // from another tab. What is there stays until renew() or noNetwork()
     if (state === "waiting") $("main .waits span").textContent = item.noAnswer ? $("main .receipt").dataset.noAnswer : $(".waits span", states.waiting).textContent;
   }
   const isRemoval = ({ url }, id) => url.endsWith(`/line/${id}/cancel/`);
@@ -157,6 +154,6 @@ const savedPage = (() => {
     goTo("/");
   });
 
-  const noNetwork = () => id() && !$("main h1") && put("missing");
+  const noNetwork = () => id() && (state === "left" || !$("main h1")) && put("missing");
   return { isOf: (item) => item.id === id(), pathTo, follow, show, renew, arrive, noNetwork };
 })();
