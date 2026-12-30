@@ -1,8 +1,8 @@
-# saysold
+# SaySold
 
 A notebook on the phone for clothing wholesalers: who owes you, since when, and what you sold.
 
-**First version: debts and sales, in English. Not used in a real business yet.** What it should become is on the public page, https://tryph0n.github.io/saysold/, with the plan.
+**First version: debts and sales, in English. Not used in a real business yet.** The public page, https://tryph0n.github.io/saysold/, shows what it does and what is planned.
 
 ```
 app/      the tool, in Django: sales, payments, who owes what, and a statement for the customer, in Arabic
@@ -11,7 +11,8 @@ app/      the tool, in Django: sales, payments, who owes what, and a statement f
 design/   the look of the app: its colours, its sizes, how a sum is written, and why
 deploy/   the server: one install script, one "saysold" command in Python, systemd units, Caddyfile
 docs/     the public page (GitHub Pages serves this folder). Written by the build: never edit it
-site/     the source of the public page, and what is left to do in Arabic (TODO-arabic.md)
+site/     the source of the public page, its design rules (DESIGN.md), and what is left to do in
+          Arabic (TODO-arabic.md)
 ```
 
 Each business has its own address, its own SQLite file and its own Linux user on the server. Nothing links them.
@@ -58,6 +59,8 @@ uv run python -m http.server 8000 -d docs
 ```
 
 The build lists every text without a translation: it then shows in English. English is the source, Arabic is online as a draft. To add a language, add one line to `PAGES` in `site/build.py` with `"draft": True`, run the build, translate the `page.po` it writes, run the build again.
+
+The app screens on the page are files in `site/static/`, drawn by hand from the new design of the app; the build copies them to `docs/`. Their names and sums are invented.
 
 The share image, `site/preview.png`, is drawn from `site/preview.html` by `uv run python site/preview.py`; the build copies it to `docs/`. Other sites show its address, so it keeps its name.
 

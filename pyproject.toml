@@ -15,7 +15,7 @@ dependencies = [
 
 [dependency-groups]
 browser = ["playwright==1.63.0"]
-site = ["Babel==2.18.0", "Jinja2==3.1.6", "MarkupSafe==3.0.3", "polib==1.2.0"]
+site = ["Babel==2.18.0", "Jinja2==3.1.6", "polib==1.2.0"]
 dev = [
     "ruff",
     { include-group = "browser" },
