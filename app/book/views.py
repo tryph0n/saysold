@@ -159,6 +159,12 @@ def saved(request, entry_id):
     return render(request, "book/saved.html", page, status=200 if entry else 404)
 
 
+@login_required
+def in_phone(request):
+    """The same page for what is still in a phone, with no entry in it: the phone keeps one copy, and fills it itself."""
+    return render(request, "book/in_phone.html")
+
+
 # Writing in the notebook
 
 
@@ -414,16 +420,31 @@ def refuse(request, last, lines):
     return TemplateResponse(request, "book/saved.html", page, status=409)
 
 
+class LatePage(TemplateResponse):
+    """A page whose context is a function, called after the view and so after its transaction: see done()."""
+
+    def resolve_context(self, context):
+        return context()
+
+
 def by_script(request):
-    """Does queue.js send this form? It keeps its page and shows a sentence. Without it, a page answers."""
-    return request.POST.get("answer") in ("message", "done")
+    """Does queue.js send this form? It proves what it does with "data-done". Without it, an address answers."""
+    return request.POST.get("answer") in ("message", "done", "page")
 
 
 def say(request, entry, sentence=""):
     """Go to the page of the entry. To queue.js, say what was understood, with "Undo" beside it.
 
-    Old debts are copied in a series: a new one leads to the next empty form, which says it.
+    When the page of the entry is open in the phone, the answer is this page itself: a second request for it could fail
+    after the entry has left the phone. Old debts are copied in a series: a new one leads to the next empty form, which
+    says it.
     """
+    if request.POST.get("answer") == "page":
+        return LatePage(
+            request,
+            "book/saved.html",
+            lambda: describe(entry, request.user) | {"done": sent_id(request)},
+        )
     in_series = entry.kind == "old" and not sentence
     if not in_series and not by_script(request):
         return redirect("saved", entry.id)
@@ -468,7 +489,7 @@ def done(request, url="/"):
     calculate and the other phones would wait.
     """
     answer = request.POST.get("answer")  # sent by queue.js only
-    if answer == "message":  # it stays on its page, and shows what we say here
+    if answer in ("message", "page"):  # it stays on its page, and shows this
         return TemplateResponse(request, "book/base.html", {"done": sent_id(request)})
     if answer == "done":  # it goes to another page, which will show what we say
         return TemplateResponse(

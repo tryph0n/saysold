@@ -146,6 +146,19 @@ class EntriesTest(TestCase):
             )
         self.assertEqual(Entry.objects.count(), 1)
 
+    def test_the_answer_to_an_entry_whose_page_is_open_is_this_page(self):
+        """A second request for it could fail after the entry has left the phone."""
+        same = uuid4()
+        for _ in range(2):
+            page = self.sell(id=same, answer="page")
+            self.assertContains(page, f'data-done="{same}"')
+            self.assertContains(page, "<h1>Sale written, on credit</h1>")
+            self.assertContains(page, f'action="/line/{same}/cancel/"')
+        self.assertEqual(Entry.objects.count(), 1)
+        page = self.pay(id=uuid4(), amount="1.5000", answer="page")
+        self.assertEqual(page.status_code, 422)
+        self.assertNotContains(page, "data-done", status_code=422)
+
     def test_a_sale_whose_answer_was_lost_is_announced_once(self):
         """Two lines, each with its "Undo", would look like two sales."""
         same = uuid4()
@@ -476,7 +489,7 @@ class EntriesTest(TestCase):
         ):
             self.sell("180", paid="50")
             self.sell("180", paid="500,000")  # refused, with a question
-            for answer in [{"answer": "message"}, {}]:  # to queue.js, and without it
+            for answer in [{"answer": "message"}, {"answer": "page"}, {}]:
                 self.pay(amount="10", **answer)
                 for name in ["cancel", "restore", "correct"]:
                     url = reverse(name, args=[Entry.objects.last().id])
@@ -1675,6 +1688,7 @@ class EntriesTest(TestCase):
             f"/line/{line}/cancel/",
             f"/line/{line}/restore/",
             f"/saved/{line}/",
+            "/saved/",
             "/export/",
         ]:
             for answer in (

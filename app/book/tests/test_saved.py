@@ -270,7 +270,8 @@ class SavedPageTest(TestCase):
             self.assertEqual(page.status_code, status)
             self.assertEqual(self.read(page), [words])
             self.assertRegex(page.content.decode(), r'href="/\?done">Done</a>')
-            self.assertNotContains(page, "Undo", status_code=status)
+            for undo in ("/cancel/", "/restore/"):
+                self.assertNotContains(page, undo, status_code=status)
 
     def test_without_what_is_owed_the_page_has_no_sum_but_the_one_that_was_written(
         self,

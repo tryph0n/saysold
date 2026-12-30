@@ -22,6 +22,8 @@
 </section>
 {% endfor %}{% endif %}
 {% endblock %}
-{% block dock %}{% if undo %}{% include "book/undo.html" with next=here look="button second" %}{% endif %}
+{% block dock %}{% if not entry %}{% include "book/phone_states.html" %}{% endif %}
+{% if undo %}{% include "book/undo.html" with next=here look="button second" %}
+{% elif not entry and not title %}<button type="button" class="button second gone">{% translate "Undo" %}</button>{# it holds the place: "Done" must not move when the entry comes #}{% endif %}
 {# With "?done", the phone has no copy of this address: the first screen comes with the sums after the entry. #}
 <a class="main button" href="{% url 'owed' %}?done">{% translate "Done" %}</a>{% endblock %}
