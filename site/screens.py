@@ -21,6 +21,7 @@ from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
 
@@ -277,7 +278,7 @@ def write_story():
 
 
 def draw():
-    """Every screen as a tree, by the name of its file."""
+    """Every screen as a tree, by the name of its file, and the message that Nadine receives after her payment."""
     from django.contrib.auth import get_user_model
     from django.test import Client
 
@@ -324,18 +325,24 @@ def draw():
     fill_sale(screens["question"])
     screens["saved-sale"] = write("sale", "/sell/", customer=hadi, pay="credit", **sale)
     screens["saved"] = write("payment", "/pay/", customer=nadine, amount="340")
-    return screens
+    send = one(screens["saved"], class_="send")
+    english = next(link for link in send.iter("a") if link.get("lang") == "en")
+    message = parse_qs(urlsplit(english.get("href")).query)["text"][0]
+    return screens, message
 
 
 def write(folder):
-    """Write every screen with its style, its font and its keypad in this folder, which is emptied first."""
+    """Write every screen with its style, its font and its keypad in this folder, which is emptied first.
+
+    Returns the message of the statement, for the page.
+    """
     with (
         tempfile.TemporaryDirectory() as data,
         patch.dict(os.environ),
     ):
         start_app(data)
         with patch("django.utils.timezone.now", return_value=NOW):
-            screens = draw()
+            screens, message = draw()
 
         from django.db import connection
 
@@ -348,3 +355,4 @@ def write(folder):
     (folder / "style.css").write_text(style, encoding="utf-8")
     for name, page in screens.items():
         (folder / f"{name}.html").write_text(clean(page, style), encoding="utf-8")
+    return message

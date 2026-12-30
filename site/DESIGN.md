@@ -2,7 +2,7 @@
 
 The page looks like the new design of the app. When in doubt, open `app/book/static/book/style.css` and do what it does.
 
-The screens are pages of the app itself. `screens.py` runs its views on an invented notebook, at a fixed moment, and writes what they answer. So a change of a template, a view or the style of the app changes the screens: run the build, look at them, commit `docs/` with the change. The CI fails until then.
+The screens are pages of the app itself. `screens.py` runs its views on an invented notebook, at a fixed moment, and writes what they answer. So a change of a template, a view or the style of the app changes the screens: run the build, look at them, commit `docs/` with the change. The CI fails until then. The message to the customer on the page is the one that the app writes for the same payment.
 
 What the scripts of the app write in the phone (a sum typed, no network, an entry that waits) is done again in the `fill_...` functions of `screens.py`, with the pieces of the page of the app. A change of `queue.js` or `sale.js` may need the same change there. Only `keypad.js` runs in a screen: without scripts, the sale and the payment show no keypad.
 

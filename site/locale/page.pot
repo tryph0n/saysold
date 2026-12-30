@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: saysold public page 1\n"
 "Report-Msgid-Bugs-To: https://github.com/tryph0n/saysold/issues\n"
-"POT-Creation-Date: 2026-12-30 22:38+0100\n"
+"POT-Creation-Date: 2026-12-30 22:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Machine translation, no fluent reader yet\n"
 "Language-Team: none\n"
@@ -77,7 +77,7 @@ msgstr ""
 msgid "In dollars or in Lebanese pounds"
 msgstr ""
 
-#: page.html:96 page.html:141
+#: page.html:96 page.html:140
 msgid "See who owes you"
 msgstr ""
 
@@ -186,161 +186,161 @@ msgstr ""
 msgid "What your customer receives. You send it yourself."
 msgstr ""
 
-#: page.html:143
+#: page.html:142
 msgid "By month, the oldest first."
 msgstr ""
 
-#: page.html:143
+#: page.html:142
 msgid "Phone: who owes you"
 msgstr ""
 
-#: page.html:144
+#: page.html:143
 msgid "Each sale, each payment, what is left."
 msgstr ""
 
-#: page.html:144
+#: page.html:143
 msgid "Phone: one customer"
 msgstr ""
 
-#: page.html:149
+#: page.html:148
 msgid "No network"
 msgstr ""
 
-#: page.html:151
+#: page.html:150
 msgid ""
 "No network? This message shows. Keep writing: it is sent as soon as the app is open with a "
 "network."
 msgstr ""
 
-#: page.html:151
+#: page.html:150
 msgid "Phone: no network"
 msgstr ""
 
-#: page.html:156
+#: page.html:155
 msgid "Your old notebook"
 msgstr ""
 
-#: page.html:158
+#: page.html:157
 msgid "Copy old debts, then write the first sale."
 msgstr ""
 
-#: page.html:158
+#: page.html:157
 msgid "Phone: the first day"
 msgstr ""
 
-#: page.html:164
+#: page.html:163
 msgid "Good to know"
 msgstr ""
 
-#: page.html:167
+#: page.html:166
 msgid "What does it cost?"
 msgstr ""
 
-#: page.html:168
+#: page.html:167
 msgid ""
 "The price is not decided. The person who installs it pays for a small server: about 7 euros a "
 "month, at prices of 25 December 2026."
 msgstr ""
 
-#: page.html:171
+#: page.html:170
 msgid "Who sees your figures?"
 msgstr ""
 
-#: page.html:172
+#: page.html:171
 msgid ""
 "No other business: each one has its own notebook. The person who installs SaySold for you looks "
 "after the server and has access to it."
 msgstr ""
 
-#: page.html:175
+#: page.html:174
 msgid "No network? Keep writing."
 msgstr ""
 
-#: page.html:176
+#: page.html:175
 msgid ""
 "Sales, payments and new customers still work, and you can read your lists. Everything is sent as "
 "soon as the app is open with a network."
 msgstr ""
 
-#: page.html:179
+#: page.html:178
 msgid "Can you leave?"
 msgstr ""
 
-#: page.html:180
+#: page.html:179
 msgid "Yes. One button gives you everything in one Excel file."
 msgstr ""
 
 #. the word on a calendar leaf, over the list of planned features. One short word.
-#: page.html:188
+#: page.html:187
 msgid "Later"
 msgstr ""
 
-#: page.html:189
+#: page.html:188
 msgid "Features to come"
 msgstr ""
 
-#: page.html:192
+#: page.html:191
 msgid "Buy better"
 msgstr ""
 
-#: page.html:192
+#: page.html:191
 msgid "The last price you paid, what sells, and about how much is left."
 msgstr ""
 
-#: page.html:193
+#: page.html:192
 msgid "Goods waiting at the port"
 msgstr ""
 
-#: page.html:193
+#: page.html:192
 msgid "One line for each shipment, with the date the free days end."
 msgstr ""
 
-#: page.html:194
+#: page.html:193
 msgid "Models that do not sell"
 msgstr ""
 
-#: page.html:194
+#: page.html:193
 msgid "Which ones do not move, and who to offer them to."
 msgstr ""
 
 #. title of a planned feature: share photos from the phone.
-#: page.html:196
+#: page.html:195
 msgid "Photos"
 msgstr ""
 
-#: page.html:196
+#: page.html:195
 msgid "Photo and text ready. You choose where to post them."
 msgstr ""
 
-#: page.html:202
+#: page.html:201
 msgid "For you if"
 msgstr ""
 
-#: page.html:204
+#: page.html:203
 msgid "You sell clothes by the pack"
 msgstr ""
 
-#: page.html:205
+#: page.html:204
 msgid "Some customers pay you later"
 msgstr ""
 
-#: page.html:206
+#: page.html:205
 msgid "Your notebook is on paper or in WhatsApp"
 msgstr ""
 
-#: page.html:212
+#: page.html:211
 msgid "Code on GitHub"
 msgstr ""
 
-#: page.html:213
+#: page.html:212
 msgid "Published by"
 msgstr ""
 
-#: page.html:213
+#: page.html:212
 msgid "Hosted by"
 msgstr ""
 
-#: page.html:214
+#: page.html:213
 msgid ""
 "This page has no cookie and no visitor count. GitHub, which hosts it, logs visitors' internet "
 "addresses."

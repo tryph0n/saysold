@@ -128,10 +128,9 @@
       <figure class="message" id="message">
         <figcaption>{{ _("What your customer receives. You send it yourself.") }}</figcaption>
         <div class="bubble" lang="en" dir="ltr">
-          <p>Hello <bdi>Nadine Saida</bdi>,<br>Your account with Nour Textiles, 3/12</p>
-          <p>Received today: $340</p>
-          <p>Still to pay:<br>2/10: $140 (of $900)<br>14/11: $860<br>Total: $1,000</p>
-          <p>Thank you.</p>
+          {% for part in message.split("\n\n") %}
+          <p>{{ part }}</p>
+          {% endfor %}
         </div>
       </figure>
     </div>

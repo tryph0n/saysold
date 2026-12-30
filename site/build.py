@@ -122,6 +122,7 @@ def reader(catalog):
 
 
 def main():
+    message = screens.write(DOCS / "screens")
     pot = collect()
     to_fix = 0
     for language, page in PAGES.items():
@@ -149,6 +150,7 @@ def main():
             pages=PAGES,
             up="../" * page["file"].count("/"),
             site_url=SITE_URL,
+            message=message,
         )
         target = DOCS / page["file"]
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -165,7 +167,6 @@ def main():
                 print(f"{language}  {kind}: {message.id}")
             if not page["draft"]:
                 to_fix += len(problems)
-    screens.write(DOCS / "screens")
     shutil.copytree(SRC / "static", DOCS, dirs_exist_ok=True)
     shutil.copyfile(SRC / "preview.png", DOCS / "preview.png")
     return 1 if to_fix else 0
