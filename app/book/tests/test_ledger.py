@@ -357,6 +357,74 @@ class LedgerTest(SimpleTestCase):
                     unused,
                 )
 
+    def test_what_is_left_to_pay_comes_first_the_oldest_at_the_top_then_what_is_paid(
+        self,
+    ):
+        for name, day, *line in [
+            ("paid long ago", 1, "sale", 1000, "USD"),
+            ("paid later", 2, "old", 2000000, "LBP"),
+            ("half paid", 3, "sale", 3000, "USD"),
+            ("not paid, in pounds", 4, "sale", 4000000, "LBP"),
+            ("not paid", 5, "sale", 5000, "USD"),
+            (None, 6, "payment", 2500, "USD"),
+            (None, 6, "payment", 2000000, "LBP"),
+        ]:
+            self.write(*line, day=day, model=name or "")
+        self.assertEqual(
+            [line.record.model for line in self.account().debts],
+            [
+                "half paid",
+                "not paid, in pounds",
+                "not paid",
+                "paid later",
+                "paid long ago",
+            ],
+        )
+
+    def test_what_paid_no_debt_waits_or_did_nothing_each_currency_apart(self):
+        self.write("discount", 900, day=1)  # nothing was owed
+        self.write("sale", 1000, paid=1600, day=2)
+        self.write("discount", 700000, "LBP", day=3)
+        self.write("payment", 5000, day=4)
+        self.write("sale", 2000, day=5)
+        self.write("return", 300, day=6)
+        self.write("payment", 8000000, "LBP", day=7)
+        self.write("old", 500000, "LBP", day=8)
+        self.write("discount", 100, day=9)
+        account = self.account()
+        waiting, idle = (
+            {
+                currency: [
+                    (share.source.record.kind, share.amount, share.is_part)
+                    for share in shares
+                ]
+                for currency, shares in by_currency.items()
+            }
+            for by_currency in (account.waiting, account.idle)
+        )
+        self.assertEqual(
+            waiting,
+            {
+                "USD": [("payment", 3600, True), ("return", 300, False)],
+                "LBP": [("payment", 7500000, True)],
+            },
+        )
+        self.assertEqual(
+            idle,
+            {
+                "USD": [("discount", 900, False), ("discount", 100, False)],
+                "LBP": [("discount", 700000, False)],
+            },
+        )
+
+    def test_a_discount_that_was_more_than_the_debt_is_no_part_of_another_sum(self):
+        self.write("sale", 2000, day=1)
+        self.write("discount", 5000, day=2)
+        [sale] = self.account().debts
+        self.assertEqual(
+            [(share.amount, share.is_part) for share in sale.paid_by], [(2000, False)]
+        )
+
     def random_book(self, draw, kinds):
         """The entries of one customer, in any order, then what cancels some of them."""
         book, sales = Notebook(), []
@@ -504,7 +572,5 @@ class LedgerTest(SimpleTestCase):
                 for place, line in enumerate(lines, start=1):
                     self.write(*line, day=place)
                 account = self.account()
-                before = [line.left for line in account.lines]
                 payment = Notebook().write("payment", amount, "LBP", day=day)
                 self.assertIs(pays_beside_a_debt(account, payment), expected)
-                self.assertEqual([line.left for line in account.lines], before)

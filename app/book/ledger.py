@@ -47,10 +47,15 @@ class Line:
 
 
 class Share(NamedTuple):
-    """The part of the money of one line that paid one debt."""
+    """The part of the money of one line that went to one place: a debt, the advance, or nothing."""
 
     source: Line  # the debt itself, for what was paid at once
     amount: int
+
+    @property
+    def is_part(self) -> bool:
+        """Did the rest of this money go elsewhere? The rest of a discount goes nowhere: it is dropped."""
+        return self.source.record.kind != "discount" and self.amount < self.source.money
 
 
 @dataclass
@@ -64,6 +69,37 @@ class Account:
     def unpaid(self) -> list[Line]:
         """The oldest first."""
         return [line for line in reversed(self.lines) if line.left]
+
+    @property
+    def debts(self) -> list[Line]:
+        """What the customer still has to pay, the oldest first, then what is paid, the newest first."""
+        paid = [line for line in self.lines if line.is_debt and not line.left]
+        return self.unpaid + paid
+
+    @property
+    def waiting(self) -> dict[str, list[Share]]:
+        """Where the advance comes from, the oldest first."""
+        return self.by_currency(
+            Share(line, line.unused) for line in reversed(self.lines) if line.unused
+        )
+
+    @property
+    def idle(self) -> dict[str, list[Share]]:
+        """What lowers no debt and does not wait: a discount written when nothing was owed. The oldest first."""
+        used = {share.source.root for line in self.lines for share in line.paid_by}
+        return self.by_currency(
+            Share(line, line.money)
+            for line in reversed(self.lines)
+            if not (line.is_debt or line.unused or line.root in used)
+        )
+
+    @staticmethod
+    def by_currency(shares: Iterable[Share]) -> dict[str, list[Share]]:
+        """Only the currencies that have one."""
+        sorted_out = {}
+        for share in shares:
+            sorted_out.setdefault(share.source.record.currency, []).append(share)
+        return {c: sorted_out[c] for c in CURRENCIES if c in sorted_out}
 
     @cached_property
     def owes(self) -> dict[str, int]:
