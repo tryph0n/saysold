@@ -1,6 +1,7 @@
 """The page of an entry from the tap on "Save" until the server has answered, and after a reload."""
 
 import re
+from contextlib import suppress
 from threading import Event
 from unittest import mock
 from uuid import uuid4
@@ -11,7 +12,7 @@ from django.utils import timezone
 from book.models import Entry
 from book.statement import write_links
 
-from .test_offline import Phone, expect, without_marks
+from .test_offline import Phone, PlaywrightError, expect, without_marks
 
 WAITS = "Not sent yet. It leaves by itself, and then counts in the sums."
 KEEP = """(item) => new Promise((kept) => {
@@ -247,12 +248,20 @@ class SavedInPhoneTest(Phone):
 
     def tap_until(self, x, y, sight):
         """Tap at one place without a pause, until this page has come and a little longer."""
+
+        def tap(limit):
+            # Not touchscreen.tap, which has no time limit: a tap on a page that is just being replaced may never return.
+            self.page.locator("html").tap(
+                position={"x": x, "y": y}, force=True, no_wait_after=True, timeout=limit
+            )
+
         for _ in range(200):
-            self.page.touchscreen.tap(x, y)
+            with suppress(PlaywrightError):  # it went away with its page
+                tap(1_000)
             if self.page.locator(sight).count():
                 break
         for _ in range(3):
-            self.page.touchscreen.tap(x, y)
+            tap(10_000)
         self.page.wait_for_timeout(200)  # a link would open now
 
     def test_done_shows_the_sums_after_the_entry_or_how_old_they_are(self):
