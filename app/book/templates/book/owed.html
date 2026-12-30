@@ -22,7 +22,7 @@
 <div class="rows">
   {% if not months and not wanted %}<div class="empty{% if not others %} first{% endif %}" data-key="empty" data-live>
     {% if others %}<h2>{% translate "Nobody owes you anything" %}</h2>
-    {% else %}<span class="leaf day large" aria-hidden="true"><b>{{ today|date:"j" }}</b><small>{{ today|date:"M" }}</small></span>
+    {% else %}{% include "book/today.html" %}
     <h2>{% translate "Your notebook starts today" %}</h2><p>{% translate "Write the first sale. What is owed then shows here." %}</p>{% endif %}
     <a class="card row" href="{% url 'old' %}"><span class="name">{% translate "Copy an old debt from the notebook" %}</span></a></div>{% endif %}
   {% for month in months %}

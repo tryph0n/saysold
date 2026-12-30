@@ -88,7 +88,7 @@ Seven sizes:
 
 Two pieces have sizes of their own, and nothing else has:
 
-- The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month, 14 px for a month in two words. The large leaf of the first day has 56 px and 24 px. They do not grow with the text, because the leaf does not.
+- The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month, 14 px for a month in two words. The large leaf, on the first day and on the sign-in page, has 56 px and 24 px. They do not grow with the text, because the leaf does not.
 - The parts of a sum follow the size of the sum: "LBP" is smaller than its figures, but never under 15 px, and a sum from a billion is a little smaller than the others.
 
 - No text is smaller than 15 px, except on the calendar leaf, which goes down to 14 px. The leaf is hidden from screen readers, and the same date is always in words beside it.
@@ -174,6 +174,10 @@ A return, the correction of a line, the name and the number of a customer: each 
 - What is refused is in red at the top of the card. A question comes right after its field. Both stay on the card, next to what they are about, and the page opens where the question is.
 - What undoes a line, "Cancel this payment" or "Undo the last correction", is apart, on a card of its own under the form. It looks like a thing to do, not like the second button of the form: nobody cancels a payment by looking for the way out. What failed there is said under it.
 - The last line, on the ground, says who wrote it.
+
+Signing in is such a form too. Over its card stand the large leaf of today, the name of the business and the date in words. A wrong password is said at the top of the card, and the name stays typed.
+
+A page for no network is one card: its title says what is true, the line under it says what to do, and the main button leads back to the first screen. The phone keeps these pages before anybody signs in, and shows them days later. So they hold no name, no sum and no date.
 
 ## Buttons, fields and messages
 

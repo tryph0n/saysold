@@ -1,7 +1,8 @@
-"""The forms with a page of their own: a return, the correction of a line, a name and its number."""
+"""The forms with a page of their own, sign-in too, and the pages for no network."""
 
 from datetime import date
 
+from django.test import override_settings
 from django.urls import reverse
 
 from book.models import Customer, Entry
@@ -56,6 +57,24 @@ class FormsTest(Phone):
                 self.assertEqual(
                     self.out_of_reach(self.page.locator("main"), PIECES), []
                 )
+
+    @override_settings(SAYSOLD_NAME="Establishment Kheireddine and Sons")
+    def test_a_wrong_password_and_a_lost_network_are_read_in_large_text(self):
+        """On the smallest phone, with the button that comes after the words."""
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        self.phone.clear_cookies()
+        self.page.goto(self.live_server_url + reverse("login"))
+        self.page.get_by_label("Your name").fill("Rana")
+        self.page.get_by_label("Password").fill("cotton")
+        self.page.get_by_role("button", name="Sign in").tap()
+        expect(self.page.locator("form .problem")).to_contain_text("is wrong")
+        self.text_at(200)
+        self.assertEqual(self.out_of_reach(self.page.locator("main"), PIECES), [])
+        self.page.goto(self.live_server_url + reverse("offline") + "?sent")
+        self.text_at(200)
+        self.assertEqual(
+            self.out_of_reach(self.page.locator("main"), PIECES + ", p"), []
+        )
 
     def test_the_field_in_use_stays_in_sight_when_the_keyboard_opens(self):
         """On the longest form, on the smallest phone."""

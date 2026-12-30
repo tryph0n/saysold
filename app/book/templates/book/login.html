@@ -1,11 +1,14 @@
-{% extends "book/base.html" %}{% load i18n %}
+{% extends "book/base.html" %}{% load i18n money %}
+{% block copy %}class="app"{% endblock %}
+{% block look %}class="app"{% endblock %}
 {% block main %}
-<header class="cloth"><h1>{{ business }}</h1></header>
-<form method="post" action="{% url 'login' %}">{% csrf_token %}
+<header class="empty first">{% include "book/today.html" %}
+  <h1>{{ business }}</h1><p class="note">{{ today|long_day }}</p></header>
+<form method="post" action="{% url 'login' %}" class="card sheet">{% csrf_token %}
   {% include "book/problems.html" %}
   <input type="hidden" name="next" value="{{ next }}">
-  <p class="field tall"><label for="id_username">{% translate "Your name" %}</label><input id="id_username" name="username" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" autocapitalize="none" required></p>
-  <p class="field tall"><label for="id_password">{% translate "Password" %}</label><input id="id_password" type="password" name="password" autocomplete="current-password" required></p>
-  <button class="main">{% translate "Sign in" %}</button>
+  <label class="field"><span>{% translate "Your name" %}</span><input id="id_username" name="username" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" autocapitalize="none" required></label>
+  <label class="field"><span>{% translate "Password" %}</span><input id="id_password" type="password" name="password" autocomplete="current-password" required></label>
+  <button class="main button">{% translate "Sign in" %}</button>
 </form>
 {% endblock %}

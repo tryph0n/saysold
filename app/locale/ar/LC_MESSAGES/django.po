@@ -632,61 +632,61 @@ msgstr ""
 msgid "Cents have two digits."
 msgstr ""
 
-#: book/templates/book/login.html:7
+#: book/templates/book/login.html:10
 msgid "Your name"
 msgstr ""
 
-#: book/templates/book/login.html:8
+#: book/templates/book/login.html:11
 msgid "Password"
 msgstr ""
 
-#: book/templates/book/login.html:9
+#: book/templates/book/login.html:12
 msgid "Sign in"
 msgstr ""
 
-#: book/templates/book/offline.html:4
+#: book/templates/book/offline.html:6
 msgid "No network. This is probably not saved."
 msgstr ""
 
-#: book/templates/book/offline.html:5
+#: book/templates/book/offline.html:7
 msgid ""
 "When the network is back, look for it first. Write it again only if it is "
 "not there."
 msgstr ""
 
-#: book/templates/book/offline.html:6
+#: book/templates/book/offline.html:8
 msgid "No network. This is probably still in the book."
 msgstr ""
 
-#: book/templates/book/offline.html:7
+#: book/templates/book/offline.html:9
 msgid "When the network is back, look at it before you write anything else."
 msgstr ""
 
-#: book/templates/book/offline.html:8 book/templates/book/owed.html:12
+#: book/templates/book/offline.html:10 book/templates/book/owed.html:12
 msgid "No network. You are still signed in, and what waits is still here."
 msgstr ""
 
-#: book/templates/book/offline.html:9
+#: book/templates/book/offline.html:11
 msgid "No network. Try again when it is back."
 msgstr ""
 
-#: book/templates/book/offline.html:10
+#: book/templates/book/offline.html:12
 msgid "Another Excel file is being written"
 msgstr ""
 
-#: book/templates/book/offline.html:11
+#: book/templates/book/offline.html:13
 msgid "Try again in a minute."
 msgstr ""
 
-#: book/templates/book/offline.html:12
+#: book/templates/book/offline.html:14
 msgid "No network"
 msgstr ""
 
-#: book/templates/book/offline.html:13
+#: book/templates/book/offline.html:15
 msgid "This page cannot be shown now. Try again when the network is back."
 msgstr ""
 
-#: book/templates/book/offline.html:14
+#: book/templates/book/offline.html:16
 msgid "Back to the first screen"
 msgstr ""
 

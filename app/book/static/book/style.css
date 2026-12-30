@@ -176,6 +176,7 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 .sheet .note { padding-inline: var(--s1); }
 .sheet summary { padding-block: var(--s1); }
 .sheet > .button { margin-block-start: var(--s2); }
+main > .sheet:first-child { margin-block-start: calc(var(--edge) + env(safe-area-inset-top)); } /* no network: the card is the whole page */
 .author { padding: var(--s1) var(--side) var(--s4); overflow-wrap: anywhere; }
 
 /* The buttons of a page, at its bottom: the second one, then the main one. With large text, one above the other. */
@@ -235,10 +236,11 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 /* Nobody owes anything, or nothing is written yet. */
 .app .empty { padding-block-start: var(--s2); }
 .app .empty > :not(.card) { margin-inline: var(--side); }
-.app .empty h2 { font-size: var(--size-title); font-weight: 600; line-height: 1.15; }
+.app .empty :is(h1, h2), .sheet h1 { font-size: var(--size-title); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .app .empty .card { inline-size: auto; margin-block-start: var(--s4); padding-block: 5px; }
-.app .first h2 { font-size: min(var(--size-total), 11vw); letter-spacing: -.02em; }
+.app .first :is(h1, h2) { font-size: min(var(--size-total), 11vw); letter-spacing: -.02em; }
 .first p { margin-block-start: var(--s2); }
+.first + .sheet { margin-block-start: var(--s4); }
 .leaf.large { inline-size: 132px; margin-block: var(--s4) var(--s5); border-radius: 28px; background: var(--card); }
 .leaf.large::before { block-size: 34px; background: radial-gradient(circle at 30% 50%, #fff 6px, transparent 6.6px), radial-gradient(circle at 70% 50%, #fff 6px, transparent 6.6px), var(--mark); }
 .leaf.large b { padding-block: 18px 14px; font-size: 56px; letter-spacing: -.03em; }
