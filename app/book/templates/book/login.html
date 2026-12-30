@@ -1,6 +1,4 @@
 {% extends "book/base.html" %}{% load i18n money %}
-{% block copy %}class="app"{% endblock %}
-{% block look %}class="app"{% endblock %}
 {% block main %}
 <header class="empty first">{% include "book/today.html" %}
   <h1>{{ business }}</h1><p class="note">{{ today|long_day }}</p></header>

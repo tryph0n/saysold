@@ -1,7 +1,5 @@
 {% extends "book/base.html" %}{% load i18n money %}{# One line: a new payment or return, the correction of any line, or a question before a debt is forgotten or an advance goes back. #}
 {% block title %}{% if asks %}{{ customer.name }}{% else %}{{ kind }}{% endif %}{% endblock %}
-{% block copy %}class="app"{% endblock %}
-{% block look %}class="app"{% endblock %}
 {% block waiting %}{% endblock %}
 {% block main %}
 <div class="bar"><a class="back" href="{% if form.name %}{% url 'owed' %}{% else %}{% url 'customer' customer.pk %}{% endif %}">{% translate "Back" %}</a></div>

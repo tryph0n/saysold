@@ -569,9 +569,7 @@ addEventListener("change", ({ target }) => {
 
 // Django refused a form by sending it back with the reason and what was typed: show exactly that page.
 function reopen(item) {
-  const main = $("main", parse(item.html));
-  main.classList.add("app"); // a page that an earlier version kept has no class, and would have no style
-  show(main);
+  show($("main", parse(item.html)));
   $("footer").hidden = true;
   reopened = item;
 }
@@ -687,7 +685,7 @@ const header = new ResizeObserver(([{ target }]) => {
 // payment". After a tap, never before its end: the page would move under the finger. sale.js uses it too.
 function showField() {
   const field = document.activeElement;
-  if (!field.matches(".app :is(.payment, .sell, .sheet) :is(input:not([type=search]), select)")) return;
+  if (!field.matches(":is(.payment, .sell, .sheet) :is(input:not([type=search]), select)")) return;
   const { form } = field, account = form.closest("[name=account]"), money = $(".money", form);
   if (account && $("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
   for (const it of money?.contains(field) ? [$(".main", form), money, field] : [field.closest(".field"), field]) it.scrollIntoView({ block: "nearest" });
@@ -703,12 +701,12 @@ function fitSum(field) {
 }
 // All the sums of the form: another currency makes the sign longer, and the field shorter.
 // Not at "change": it also comes when the customer closes, and a field that is not shown has no width to fit.
-addEventListener("input", ({ target }) => target.matches(".app :is(.payment, .sell, .sheet) input:not([type=search])")
+addEventListener("input", ({ target }) => target.matches(":is(.payment, .sell, .sheet) input:not([type=search])")
   && target.form.querySelectorAll("[inputmode]").forEach(fitSum));
 // Also when the form opens, when it comes back with what was typed, and when the phone is turned.
 const widths = new ResizeObserver((fields) => fields.forEach(({ target }) => fitSum(target)));
 function watchSums() {
-  document.querySelectorAll(".app :is(.payment, .sell, .sheet) [inputmode]").forEach((field) => widths.observe(field));
+  document.querySelectorAll(":is(.payment, .sell, .sheet) [inputmode]").forEach((field) => widths.observe(field));
 }
 
 watchSums();
@@ -924,7 +922,7 @@ function watchNews() {
     $("footer").style.marginBlockStart = `${room}px`; // no variable on a parent of the list: each row would be styled again
   }).observe($(".news"));
 }
-if ($("main.app")) watchNews();
+watchNews();
 
 function start() {
   saving = false;

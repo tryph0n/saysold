@@ -1,6 +1,4 @@
 {% extends "book/base.html" %}{% load i18n %}{# When no answer comes. sw.js keeps one page for each case, and chooses by the address: each says only what is true. #}
-{% block copy %}class="app"{% endblock %}
-{% block look %}class="app"{% endblock %}
 {% block main %}
 <div class="card sheet">
   {% if case == "sent" %}<h1>{% translate "No network. This is probably not saved." %}</h1>

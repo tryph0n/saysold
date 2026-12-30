@@ -1,7 +1,7 @@
 {% extends "book/base.html" %}{% load i18n money %}
 {% block title %}{{ customer.name }}{% endblock %}
-{% block copy %}class="app" data-copy data-key="{{ customer.pk }}" data-name="{{ customer.name }}" data-sums="{{ account.stamp }}"{% endblock %}
-{% block look %}class="app dock"{% endblock %}
+{% block copy %}data-copy data-key="{{ customer.pk }}" data-name="{{ customer.name }}" data-sums="{{ account.stamp }}"{% endblock %}
+{% block look %}class="dock"{% endblock %}
 {% block offline %}{% include "book/kept.html" %}{% endblock %}
 {% block main %}
 <div class="bar"><a class="back" href="{% url 'owed' %}">{% translate "Back" %}</a></div>

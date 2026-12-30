@@ -78,7 +78,7 @@ Seven sizes:
 
 Two pieces have sizes of their own, and nothing else has:
 
-- The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month, 14 px for a month in two words. The large leaf, on the first day and on the sign-in page, has 56 px and 24 px. They do not grow with the text, because the leaf does not.
+- The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month. The large leaf, on the first day and on the sign-in page, has 56 px and 24 px. They do not grow with the text, because the leaf does not.
 - The parts of a sum follow the size of the sum: "LBP" is smaller than its figures, but never under 15 px, and a sum from a billion is a little smaller than the others.
 
 - No text is smaller than 15 px, except on the calendar leaf, which goes down to 14 px. The leaf is hidden from screen readers, and the same date is always in words beside it.

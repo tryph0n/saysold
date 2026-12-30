@@ -2,7 +2,7 @@
 // comes from a keyboard, a paste or the menu of the phone stays as it came, and Django alone says which sums it accepts.
 // It needs nothing from queue.js but `withCommas`, and tells it nothing but the "input" event of the field.
 
-const keypad = document.querySelector(".app .keypad");
+const keypad = document.querySelector(".keypad");
 const form = keypad?.closest("form");
 const status = keypad?.querySelector("[role=status]");
 const told = keypad?.querySelector(".told"); // why a key typed nothing, in the place of the label until the next key

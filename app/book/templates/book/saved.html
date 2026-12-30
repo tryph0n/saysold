@@ -1,8 +1,8 @@
 {% extends "book/base.html" %}{% load i18n money %}{# What was written, and what is owed now: see saved.py. Without an entry: it was removed, it is not in the book yet, or a form was not saved (views.refuse). #}
 {% block title %}{% firstof title _("This is not in the book yet.") %}{% endblock %}
 {# data-also: the copy of the first screen is renewed from here, so that "Done" shows the sums after the entry. #}
-{% block copy %}class="app" data-also="{% url 'owed' %}"{% endblock %}
-{% block look %}class="app dock"{% endblock %}
+{% block copy %}data-also="{% url 'owed' %}"{% endblock %}
+{% block look %}class="dock"{% endblock %}
 {% block main %}
 {% if not entry %}<div class="card sheet"><h1>{% firstof title _("This is not in the book yet.") %}</h1>
   {% if last %}<p>{% translate "Somebody changed this before you. Look at it again." %}</p><a class="button second" href="{{ last }}">{% translate "See the last change" %}</a>{% endif %}</div>

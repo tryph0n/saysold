@@ -315,6 +315,6 @@ class SavedPageOnAPhoneTest(Phone):
         self.text_at(200)
         for part, pieces in [
             ("main", "h1, h2, p:not(.unseen), .sum, .within, a"),
-            ("footer.app", "a, button"),
+            ("footer", "a, button"),
         ]:
             self.assertEqual(self.out_of_reach(self.page.locator(part), pieces), [])

@@ -1,7 +1,5 @@
 {% extends "book/base.html" %}{% load i18n %}
 {% block title %}{{ customer.name }}{% endblock %}
-{% block copy %}class="app"{% endblock %}
-{% block look %}class="app"{% endblock %}
 {% block waiting %}{% endblock %}
 {% block main %}
 <div class="bar"><a class="back" href="{% url 'customer' customer.pk %}">{% translate "Back" %}</a></div>
