@@ -86,6 +86,32 @@ class PlainNamesTest(PhoneWithFiles):
         self.expect_style("dotted")
         self.assertFalse(self.in_the_phone(static(STYLE), ""))
 
+    def test_a_page_of_a_later_version_is_kept_when_this_script_does_not_know_it(self):
+        address = self.karim.get_absolute_url()
+
+        def answer_with_another_page(route):
+            page = route.fetch()
+            route.fulfill(
+                response=page,
+                body=page.text().replace('id="offline"', 'id="of-a-later-version"'),
+            )
+
+        self.page.route(
+            f"**{address}",
+            lambda route: (
+                route.fallback()
+                if route.request.is_navigation_request()
+                else answer_with_another_page(route)
+            ),
+        )
+        self.page.goto(self.live_server_url + address)
+        self.wait_for(
+            lambda: self.in_the_phone(address, "of-a-later-version"),
+            "the phone keeps the page of the later version",
+        )
+        self.until("Boolean(timer)")  # its sums are corrected
+        expect(self.page.locator("#offline")).to_be_hidden()
+
 
 @tag("browser")
 @override_settings(

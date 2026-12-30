@@ -1362,6 +1362,18 @@ class EntriesTest(TestCase):
         self.assertNotContains(kept, "$180")
         self.assertContains(self.client.get("/"), "Sale written", count=1)
 
+    def test_the_script_of_an_earlier_version_finds_its_places_in_each_page_it_keeps(
+        self,
+    ):
+        """It stops when one is missing, and the phone stays for ever on the version before."""
+        for address in ["/", "/sell/", "/old/", self.karim.get_absolute_url()]:
+            with self.subTest(address):
+                page = self.client.get(address).content.decode()
+                line = page.split('id="offline"')[1].split("</p>")[0]
+                self.assertIn("<time", line)
+        row = self.client.get("/sell/").content.decode().split("data-name=")[1]
+        self.assertGreaterEqual(row.split("</a>")[0].count("data-live"), 2)
+
     def test_several_entries_sent_together_are_counted_in_one_sentence(self):
         for nth in range(1, 4):
             page = self.sell(id=uuid4(), answer="message", nth=nth)

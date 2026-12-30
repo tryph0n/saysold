@@ -17,8 +17,8 @@
       <input type="search" name="name" value="{{ form.name.value|default_if_none:'' }}" maxlength="80" data-search data-typed placeholder="{% translate 'Find or add a name' %}" autocomplete="off" {% if not customers %}autofocus{% endif %}></label>
     <div class="card rows">
       {% for customer, account in customers %}
-      {# A link, so that the choice works without the script too (write_first reads ?customer=); queue.js keeps the page. #}
-      <a class="row" role="button" href="?customer={{ customer.pk }}" data-key="{{ customer.pk }}" data-name="{{ customer.name }}"{% if customer == chosen %} aria-current="true"{% endif %}><span class="name" data-live><bdi>{{ customer.name }}</bdi></span></a>
+      {# A link, so that the choice works without the script too (write_first reads ?customer=); queue.js keeps the page. The script of an earlier version looks for a second piece, what the customer owes: without it, that script says "No network". #}
+      <a class="row" role="button" href="?customer={{ customer.pk }}" data-key="{{ customer.pk }}" data-name="{{ customer.name }}"{% if customer == chosen %} aria-current="true"{% endif %}><span class="name" data-live><bdi>{{ customer.name }}</bdi></span><span data-live hidden></span></a>
       {% endfor %}
       <button type="button" class="row new"{% if form.name.value and not form.customer.value %} aria-current="true"{% endif %}><span class="name">{% blocktranslate with name=form.name.value|default_if_none:"" %}New customer: <bdi>{{ name }}</bdi>{% endblocktranslate %}</span></button>
       <p class="known">{% translate "This name is in the list. Tap it, or write a longer name." %}</p>

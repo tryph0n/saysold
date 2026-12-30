@@ -279,10 +279,12 @@ async function renew(url) {
   for (const { href, src } of page.querySelectorAll("[rel=stylesheet], script")) await keepFile(href ?? src);
   // The fonts too, but the copy is good without them: it does not wait for them.
   for (const { href } of page.querySelectorAll("[rel=preload]")) keepFile(href).catch(() => {});
-  // A copy says by itself how old it is. sw.js shows the one of a customer only when the network fails.
-  if (url.startsWith("/customer/")) sayOffline(true, page);
-  else sayTime(page);
   doubt(page.querySelectorAll(".send"));
+  // A copy says by itself how old it is. sw.js shows the one of a customer only when the network fails.
+  try {
+    if (url.startsWith("/customer/")) sayOffline(true, page);
+    else sayTime(page);
+  } catch {} // a page of a later version may have changed. It is kept all the same, or the phone would never get its script
   const copy = new Response("<!doctype html>" + page.documentElement.outerHTML, { headers: response.headers });
   await (await caches.open("pages")).put(url, copy); // with the server's headers: the same security policy
   if (url === location.pathname && "copy" in $("main").dataset) refresh(page);
