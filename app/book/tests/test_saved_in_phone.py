@@ -275,6 +275,50 @@ class SavedInPhoneTest(Phone):
         self.expect_saved("Still owed $60")
         self.assertEqual(sent, ["10", "20", "30"])
 
+    def test_the_bar_offers_no_statement_without_the_payment_of_the_page(self):
+        """Its text asks for money. By name too: another phone wrote Nadia, and this one has no row for her yet."""
+        self.debt("Karim", 51000)
+        self.open_a_new_copy()
+        offered = self.said.locator("a:visible")
+        for name, choose, meanwhile in [
+            ("Karim", self.open, lambda: None),
+            ("Nadia", self.new_customer, lambda: self.debt("Nadia", 51000)),
+        ]:
+            with self.subTest(name):
+                self.page.goto(self.live_server_url)
+                self.until("Boolean(timer)")
+                self.cut_the_network()
+                meanwhile()
+                choose(name)
+                self.pay("110")
+                self.done()
+                choose(name)
+                self.pay("400")
+                expect(self.receipt).to_contain_text("$400")
+                payment, statement = [], []
+                self.page.route(
+                    "**/pay/",
+                    lambda route: (
+                        payment.append(route)  # noqa: B023 - runs inside this turn
+                        if route.request.post_data_json["amount"] == "400"
+                        else route.fallback()
+                    ),
+                )
+                self.page.route("**/statement/", lambda route: statement.append(route))  # noqa: B023
+                self.bring_the_network_back()
+                expect(self.said).to_contain_text("$110")
+                self.wait_for(lambda: payment, "the second payment has left")  # noqa: B023
+                self.assertEqual(offered.count(), 0)
+                payment[0].continue_()
+                self.expect_saved("Owes nothing now")
+                self.wait_for(lambda: statement, "the statement is asked again")  # noqa: B023
+                self.assertEqual(offered.count(), 0)
+                statement[0].continue_()
+                expect(offered).to_have_count(3)
+                self.assertIn("Nothing left to pay.", self.statement("#said"))
+                self.page.unroute("**/pay/")
+                self.page.unroute("**/statement/")
+
     def test_an_ended_session_leads_to_signing_in_and_the_entry_leaves_after_it(self):
         self.cut_the_network()
         self.sell("180")

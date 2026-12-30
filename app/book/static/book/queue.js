@@ -406,7 +406,7 @@ function agrees({ dataset: { customer, sums } }) {
 }
 
 // Something of this customer was removed in the phone, and the server may still count it.
-const removing = (customer) => removals.some((item) => placeOf(item)?.dataset.key === customer);
+const removing = (box) => removals.some((item) => isFor(item, box));
 
 async function askStatement(box) {
   const { customer } = box.dataset, before = box.doubts;
@@ -416,7 +416,7 @@ async function askStatement(box) {
   if (box.dataset.customer !== customer) return; // somebody else was opened meanwhile, and has been asked for
   // `saving`: "Undo" is on its way, and this answer may be older.
   // Refused, and nothing more: a doubt would refuse the next answer too, which may be on its way.
-  if (before !== box.doubts || saving || removing(customer) || !agrees(news)) return (box.dataset.old = "");
+  if (before !== box.doubts || saving || removing(news) || !agrees(news)) return (box.dataset.old = "");
   if (box.innerHTML !== news.innerHTML) box.replaceChildren(...news.childNodes); // the same one stays: a finger may be on it
   box.dataset.sums = news.dataset.sums;
   delete box.dataset.old;
@@ -462,6 +462,11 @@ function placeOf({ customer, name }) {
   return places.find((one) => one.dataset.name === name) ?? places.find((one) => folded(one) === plain(name ?? ""));
 }
 
+// Is this statement, as the server wrote it, for the customer of this entry? The page may have no row for him. By name when
+// he was new in this phone: another one may have written him, with his debt. In doubt between two spellings, yes.
+const isFor = ({ customer, name }, { dataset }) =>
+  customer ? customer === dataset.customer : plain(name ?? "") === plain(dataset.who ?? "");
+
 let unsentWords = new Map(); // by row: what an open customer says about what waits
 
 // The sums of a customer do not count what waits: say it beside them, and the statement cannot leave before (style.css).
@@ -478,10 +483,11 @@ function mark() {
   unsentWords = new Map();
   for (const [place, entries] of words) {
     unsentWords.set(place, $("footer").dataset.unsent.replace("{entry}", () => entries.join("; ")));
-    for (const spot of [...place.querySelectorAll(".person, nav"), ...document.querySelectorAll(`:is(.said, .receipt) [data-customer="${place.dataset.key}"]`)]) {
-      spot.dataset.unsent = "";
-    }
+    for (const spot of place.querySelectorAll(".person, nav")) spot.dataset.unsent = "";
     if (place.matches("[name=account]")) $("summary", place).append($(".unsent").content.cloneNode(true));
+  }
+  for (const box of document.querySelectorAll(":is(.said, .receipt) .send")) {
+    if (unsent.some((item) => isFor(item, box))) box.dataset.unsent = "";
   }
   if ($(".person")) tellUnsent($(".person .waits"), $("main"));
   if (opened()) tellUnsent($(".debt .waits"), opened());

@@ -91,6 +91,7 @@ const savedPage = (() => {
 
   // The page of the server, in the place of what is there. "Done" is the same button: a finger may be on its way.
   function show(page) {
+    if (state !== "written") doubt(); // as in say(): what was offered before does not count this entry
     say(page);
     dropTokens(page);
     const main = $("main", page), html = main.outerHTML;
@@ -107,7 +108,7 @@ const savedPage = (() => {
     state = "written";
     sayOffline(false);
     for (const box of document.querySelectorAll("main .send")) {
-      if (removing(box.dataset.customer)) box.dataset.old = "";
+      if (removing(box)) box.dataset.old = "";
       else delete box.dataset.old;
     }
   }
