@@ -105,16 +105,35 @@ class EntriesTest(TestCase):
 
     def test_a_sale_raises_the_debt_and_says_so_with_undo(self):
         page = self.client.get(self.sell().url)
-        self.assertContains(page, "Sale written: \u2068Karim\u2069, $180, on credit")
+        self.assertContains(page, "Sale written, on credit")
+        self.assertContains(page, "<h2><bdi>Karim</bdi></h2>")
         self.assertContains(page, reverse("cancel", args=[Entry.objects.get().id]))
+        self.assertNotContains(self.client.get("/"), "Sale written")  # said once
         self.client.post(reverse("cancel", args=[Entry.objects.get().id]))
         self.assertIsNone(self.account())
 
-    def test_undoing_a_cancellation_puts_the_line_back(self):
-        self.sell()
-        self.client.post(reverse("cancel", args=[Entry.objects.get().id]))
-        self.client.post(reverse("restore", args=[Entry.objects.last().id]))
-        self.assertEqual(self.account().owes["USD"], 18000)
+    def test_undo_and_undo_again_from_page_to_page_bring_the_whole_entry_back(self):
+        """Two quick taps on each of them count once."""
+        self.pay(amount="30")
+        saved = self.sell("180", paid="50", packs="3", model="2041")
+        page = self.client.get(saved.url)
+        sale, account = Entry.objects.last(), self.account()
+        for title in ["Cancelled", "Written again"]:
+            undo, tapped = page.context["undo"], PageForm(page).fields
+            for _ in range(2):
+                page = self.client.post(undo, tapped, follow=True)
+                self.assertContains(page, f"<h1>{title}</h1>")
+        self.assertEqual(Entry.objects.count(), 4)
+        self.assertEqual(Entry.objects.last().content, sale.content)
+        self.assertEqual(self.account().owes, account.owes)
+        self.assertEqual(self.account().advance, account.advance)
+
+    def test_an_old_debt_leads_to_the_form_for_the_next_one_which_says_it(self):
+        """Old debts are copied in a series."""
+        old = {"customer": self.karim.pk, "amount": "420", "currency": "USD"}
+        answer = self.client.post("/old/", old | {"day": "2029-12-20"})
+        self.assertRedirects(answer, "/old/?done", fetch_redirect_response=False)
+        self.assertContains(self.client.get(answer.url), "Old debt written: ")
 
     def test_the_same_id_sent_twice_counts_once(self):
         same = uuid4()
@@ -124,6 +143,7 @@ class EntriesTest(TestCase):
             self.assertContains(
                 self.sell(id=same, answer="message"), f'data-done="{same}"'
             )
+            self.assertRedirects(self.sell(id=same), f"/saved/{same}/")
         self.assertEqual(Entry.objects.count(), 1)
 
     def test_a_sale_whose_answer_was_lost_is_announced_once(self):
@@ -165,6 +185,8 @@ class EntriesTest(TestCase):
                 reverse("cancel", args=[late]), {"id": removal, "answer": "message"}
             )
             self.assertContains(removed, f'data-done="{removal}"')
+            removed = self.client.post(reverse("cancel", args=[late]))
+            self.assertRedirects(removed, f"/saved/{late}/")  # "Removed"
         self.assertContains(self.sell(id=late, answer="message"), f'data-done="{late}"')
         self.assertIsNone(self.account())
         self.assertEqual(self.client.get("/export/").status_code, 200)
@@ -454,14 +476,17 @@ class EntriesTest(TestCase):
         ):
             self.sell("180", paid="50")
             self.sell("180", paid="500,000")  # refused, with a question
-            self.pay(amount="10", answer="message")
-            for name in ["cancel", "restore", "correct"]:
-                url = reverse(name, args=[Entry.objects.last().id])
-                fields = (
-                    PageForm(self.client.get(url)).fields if name == "correct" else {}
-                )
-                self.client.post(url, fields | {"answer": "message"})
-        self.assertGreater(len(calculated), 6)
+            for answer in [{"answer": "message"}, {}]:  # to queue.js, and without it
+                self.pay(amount="10", **answer)
+                for name in ["cancel", "restore", "correct"]:
+                    url = reverse(name, args=[Entry.objects.last().id])
+                    fields = (
+                        PageForm(self.client.get(url)).fields
+                        if name == "correct"
+                        else {}
+                    )
+                    self.client.post(url, fields | answer, follow=True)
+        self.assertGreater(len(calculated), 12)
         self.assertEqual(set(calculated), {0})
 
     def test_the_search_without_javascript_finds_the_same_names(self):
@@ -1347,6 +1372,8 @@ class EntriesTest(TestCase):
                 )
                 self.assertContains(page, said, count=1)
                 self.assertContains(page, f'data-done="{same}"')
+                page = self.client.post(reverse(name, args=[last]), more | {"id": same})
+                self.assertRedirects(page, f"/saved/{same}/")
             self.assertEqual(self.account().owes["USD"], owed)
         self.assertEqual(Entry.objects.count(), 4)
 
@@ -1385,8 +1412,15 @@ class EntriesTest(TestCase):
         url = reverse("correct", args=[Entry.objects.get().id])
         seen_by_both = PageForm(self.client.get(url)).fields
         self.client.post(url, seen_by_both | {"amount": "170"})
-        page = self.client.post(url, seen_by_both | {"amount": "160"}, follow=True)
-        self.assertContains(page, "Somebody changed this before you")
+        last = Entry.objects.last().id
+        for name in ["correct", "cancel"]:
+            url = reverse(name, args=[Entry.objects.first().id])
+            late = seen_by_both | {"amount": "160"}
+            page = self.client.post(url, late)
+            self.assertContains(page, "Nothing was saved", status_code=409)
+            self.assertContains(page, f'href="/saved/{last}/"', status_code=409)
+            page = self.client.post(url, late | {"answer": "message"})
+            self.assertContains(page, "Somebody changed this before you", count=1)
         self.assertEqual(self.account().owes["USD"], 17000)
 
     def reminder(self):
@@ -1414,11 +1448,11 @@ class EntriesTest(TestCase):
         )
         self.assertIn("In your favour: LBP\u00a0895,000", self.reminder())
 
-    # The statement, offered in the yellow line. Its text is in test_statement.py.
+    # The statement, offered in the line at the bottom or on the page of the entry. Its text is in test_statement.py.
 
     def offered(self, page):
-        """Who gets a statement in the yellow line, and what the English one says."""
-        said = page.content.decode().partition('id="said"')[2].partition("</footer>")[0]
+        """Who gets a statement, and what the English one says."""
+        said = page.content.decode()
         names = re.findall(r"WhatsApp to <bdi>(.*?)</bdi>:", said)
         texts = [
             without_marks(unquote(unescape(url)))
@@ -1431,7 +1465,9 @@ class EntriesTest(TestCase):
         for amount, left in [("110", "Still to pay:"), ("400", "Nothing left to pay.")]:
             for answer in ("message", ""):  # to queue.js, and without JavaScript
                 page = self.pay(amount=amount, answer=answer)
-                names, [text] = self.offered(page if answer else self.client.get("/"))
+                names, [text] = self.offered(
+                    page if answer else self.client.get(page.url)
+                )
                 self.assertEqual(names, ["Karim"])
                 self.assertIn(f"Received today: ${amount}\n", text)
                 self.assertIn(left, text)
@@ -1542,8 +1578,10 @@ class EntriesTest(TestCase):
             reverse("write", args=[self.karim.pk, "return"]),
             {"amount": "60", "currency": "USD", "sale": sale},
         )
-        page = self.client.post(reverse("cancel", args=[sale]), follow=True)
-        self.assertContains(page, "The return of $60 no longer counts.")
+        page = self.client.post(
+            reverse("cancel", args=[sale]), {"answer": "message"}
+        )  # to queue.js: the page of the cancellation is in test_saved.py
+        self.assertContains(page, "The return of $60 no longer counts.", count=1)
 
     def test_each_page_for_no_network_says_only_what_is_true(self):
         for case, text in {
@@ -1861,6 +1899,16 @@ class EntriesTest(TestCase):
         )
         return sale, Entry.objects.last()
 
+    def named_until_undone_twice(self, page):
+        """The customers on the page of a return corrected to $50, then after "Undo", then after another "Undo"."""
+        said = self.client.get(self.answer(page, amount="50").url)
+        names = []
+        for _ in range(3):
+            self.assertContains(said, "$50</bdi>")
+            names += re.findall(r"<h2><bdi>(.*?)</bdi>", said.content.decode())
+            said = self.client.post(said.context["undo"], follow=True)
+        return names
+
     def test_a_return_moved_with_its_sale_is_named_with_the_new_customer(self):
         sale, back = self.sell_with_a_return()
         nadia = Customer.objects.create(name="Nadia", phone="9613999999")
@@ -1871,17 +1919,7 @@ class EntriesTest(TestCase):
         self.assertEqual(page.context["customer"], nadia)
         self.assertContains(page, reverse("customer", args=[nadia.pk]))
         self.assertNotContains(page, reverse("customer", args=[self.karim.pk]))
-
-        said = self.client.get(self.answer(page, amount="50").url)
-        self.assertContains(said, "return of goods for $50, \u2068Nadia\u2069")
-        cancelled = self.client.post(
-            reverse("cancel", args=[Entry.objects.last().id]), follow=True
-        )
-        self.assertContains(cancelled, "return of goods for $50, \u2068Nadia\u2069")
-        restored = self.client.post(
-            reverse("restore", args=[Entry.objects.last().id]), follow=True
-        )
-        self.assertContains(restored, "return of goods for $50, \u2068Nadia\u2069")
+        self.assertEqual(self.named_until_undone_twice(page), ["Nadia"] * 3)
 
     def test_a_return_is_named_with_the_first_customer_again_when_the_move_is_cancelled(
         self,
@@ -1900,17 +1938,7 @@ class EntriesTest(TestCase):
         self.client.post(reverse("cancel", args=[sale.id]))
         page = self.client.get(reverse("correct", args=[back.id]))
         self.assertEqual(page.context["customer"], self.karim)
-
-        said = self.client.get(self.answer(page, amount="50").url)
-        self.assertContains(said, "return of goods for $50, \u2068Karim\u2069")
-        cancelled = self.client.post(
-            reverse("cancel", args=[Entry.objects.last().id]), follow=True
-        )
-        self.assertContains(cancelled, "return of goods for $50, \u2068Karim\u2069")
-        restored = self.client.post(
-            reverse("restore", args=[Entry.objects.last().id]), follow=True
-        )
-        self.assertContains(restored, "return of goods for $50, \u2068Karim\u2069")
+        self.assertEqual(self.named_until_undone_twice(page), ["Karim"] * 3)
 
     def proposed(self):
         return self.client.get(reverse("sell")).context["form"]["currency"].value()

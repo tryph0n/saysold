@@ -179,7 +179,7 @@ class PaymentTest(Phone):
         expect(page.get_by_label("Payment")).to_have_attribute("inputmode", "decimal")
         page.get_by_label("Payment").fill("110")
         page.get_by_role("button", name="Save payment").click()
-        expect(page.locator("#said")).to_contain_text("Payment written")
+        expect(page.get_by_role("heading", name="Payment written")).to_be_visible()
         self.assertEqual(self.owes(), 40000)
 
     def test_a_payment_from_the_page_of_a_customer_is_saved_or_waits_in_the_phone(self):

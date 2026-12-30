@@ -24,10 +24,17 @@ from .export import write_xlsx
 from .ledger import CURRENCIES, NO_LINE, live_lines
 from .models import Customer, Entry
 from .names import plain
-from .saved import describe
+from .saved import describe, page_of
 from .sign_in import SignInForm
 from .statement import send_box, write_links
-from .store import customer_of, load_book, returns_of, usual_currency, written_until
+from .store import (
+    customer_of,
+    load_book,
+    returns_of,
+    usual_currency,
+    written_after,
+    written_until,
+)
 
 FORMS = {
     "sale": forms.SaleForm,
@@ -274,8 +281,8 @@ def correct(request, last):
     if entry := sent_before(request):
         return say(request, entry, _("Corrected: %(what)s"))
     lines = live_lines(history(last))
-    if not lines or was_changed(request, last):
-        return done(request)
+    if not lines or was_changed(last):
+        return refuse(request, last, lines)
     line = lines[0]
     accounts = load_book()
     entry = line.record.next_version(
@@ -291,8 +298,8 @@ def correct(request, last):
         with (
             transaction.atomic()
         ):  # only now, after the long calculation. So look again before writing.
-            if was_changed(request, last):
-                return done(request)
+            if was_changed(last):
+                return refuse(request, last, lines)
             return say(request, form.save(), _("Corrected: %(what)s"))
     return render(
         request,
@@ -321,9 +328,9 @@ def cancel(request, last):
         Entry.objects.create(
             id=last, kind="cancel", day=timezone.localdate(), author=request.user
         )
-        return done(request)
+        return done(request) if by_script(request) else redirect("saved", last)
     lines, entry = live_lines(history(last)), sent_before(request)
-    if lines and (entry or not was_changed(request, last)):
+    if lines and (entry or not was_changed(last)):
         line = lines[0]
         if not entry:
             entry = line.record.next_version(
@@ -333,6 +340,8 @@ def cancel(request, last):
                 id=sent_id(request) or uuid4(),
             )
             entry.save()
+        if not by_script(request):
+            return redirect("saved", entry.id)
         messages.success(
             request,
             _("Cancelled: %(what)s") % {"what": named(line.record)},
@@ -346,7 +355,8 @@ def cancel(request, last):
                     _("The return of %(amount)s no longer counts.")
                     % {"amount": amount},
                 )
-    return done(request)
+        return done(request)
+    return refuse(request, last, lines)
 
 
 @login_required
@@ -356,12 +366,14 @@ def restore(request, last):
     if request.method != "POST":
         return redirect("correct", last)
     lines, entry = live_lines(history(last)[:-1]), sent_before(request)
-    if not entry and lines and not was_changed(request, last):
+    if not entry and lines and not was_changed(last):
         entry = lines[0].record.next_version(
             request.user, replaces=last, id=sent_id(request) or uuid4()
         )
         entry.save()
-    return say(request, entry, _("Written again: %(what)s")) if entry else done(request)
+    if entry:
+        return say(request, entry, _("Written again: %(what)s"))
+    return refuse(request, last, lines)
 
 
 def history(last):
@@ -369,19 +381,45 @@ def history(last):
     return written_until(get_object_or_404(Entry, id=last))
 
 
-def was_changed(request, last):
-    """Two people on the same line: the second one is told, and nothing is written."""
-    changed = Entry.objects.filter(replaces=last).exists()
-    if changed:
-        messages.error(
-            request,
-            _("Somebody changed this before you. Nothing was saved. Look at it again."),
-        )
-    return changed
+def was_changed(last):
+    """Has somebody written something about this line since it was opened?"""
+    return Entry.objects.filter(replaces=last).exists()
+
+
+def refuse(request, last, lines):
+    """Two people on the same line: the second one is told, and nothing is written.
+
+    `lines` is empty when nothing counted any more at `last`.
+    """
+    if by_script(request) or request.method != "POST":
+        if lines:
+            messages.error(
+                request,
+                _(
+                    "Somebody changed this before you. Nothing was saved. Look at it again."
+                ),
+            )
+        return done(request)
+    later = written_after(Entry.objects.get(id=last))
+    if not later:  # it is cancelled already, and its page says so
+        return redirect("saved", last)
+    page = {"title": _("Nothing was saved"), "last": page_of(later[-1])}
+    return TemplateResponse(request, "book/saved.html", page, status=409)
+
+
+def by_script(request):
+    """Does queue.js send this form? It keeps its page and shows a sentence. Without it, a page answers."""
+    return request.POST.get("answer") in ("message", "done")
 
 
 def say(request, entry, sentence=""):
-    """Say what was understood, with "Undo" beside it, and go back to the first screen."""
+    """Go to the page of the entry. To queue.js, say what was understood, with "Undo" beside it.
+
+    Old debts are copied in a series: a new one leads to the next empty form, which says it.
+    """
+    in_series = entry.kind == "old" and not sentence
+    if not in_series and not by_script(request):
+        return redirect("saved", entry.id)
     nth = request.POST.get(
         "nth", ""
     )  # several entries leave a phone together, and only the last message stays in sight
@@ -398,9 +436,7 @@ def say(request, entry, sentence=""):
         messages.success(
             request, text, extra_tags=buttons(reverse("cancel", args=[entry.id]), entry)
         )
-    return done(
-        request, reverse("old" if entry.kind == "old" and not sentence else "owed")
-    )
+    return done(request, reverse("old" if in_series else "owed"))
 
 
 def buttons(undo, entry):

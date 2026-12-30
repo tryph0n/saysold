@@ -1,9 +1,10 @@
-{% extends "book/base.html" %}{% load i18n money %}{# What was written, and what is owed now: see saved.py. Without an entry: it was removed, or it is not in the book yet. #}
+{% extends "book/base.html" %}{% load i18n money %}{# What was written, and what is owed now: see saved.py. Without an entry: it was removed, it is not in the book yet, or a form was not saved (views.refuse). #}
 {% block title %}{% firstof title _("This is not in the book yet.") %}{% endblock %}
 {% block copy %}class="app"{% endblock %}
 {% block look %}class="app dock"{% endblock %}
 {% block main %}
-{% if not entry %}<div class="card sheet"><h1>{% firstof title _("This is not in the book yet.") %}</h1></div>
+{% if not entry %}<div class="card sheet"><h1>{% firstof title _("This is not in the book yet.") %}</h1>
+  {% if last %}<p>{% translate "Somebody changed this before you. Look at it again." %}</p><a class="button second" href="{{ last }}">{% translate "See the last change" %}</a>{% endif %}</div>
 {% else %}
 <header class="saved">
   <span class="leaf day" aria-hidden="true"><b>{{ entry.day|date:"j" }}</b><small>{{ entry.day|date:"M" }}</small></span>
@@ -22,4 +23,5 @@
 {% endfor %}{% endif %}
 {% endblock %}
 {% block dock %}{% if undo %}{% include "book/undo.html" with next=here id=undo_id look="button second" %}{% endif %}
-<a class="main button" href="{% url 'owed' %}">{% translate "Done" %}</a>{% endblock %}
+{# With "?done", the phone has no copy of this address: the first screen comes with the sums after the entry. #}
+<a class="main button" href="{% url 'owed' %}?done">{% translate "Done" %}</a>{% endblock %}

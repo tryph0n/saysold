@@ -491,15 +491,19 @@ msgstr ""
 msgid "This is not in the book yet."
 msgstr ""
 
-#: book/templates/book/saved.html:14
+#: book/templates/book/saved.html:7
+msgid "Somebody changed this before you. Look at it again."
+msgstr ""
+
+#: book/templates/book/saved.html:15
 msgid "This was changed since."
 msgstr ""
 
-#: book/templates/book/saved.html:14
+#: book/templates/book/saved.html:7 book/templates/book/saved.html:15
 msgid "See the last change"
 msgstr ""
 
-#: book/templates/book/saved.html:25
+#: book/templates/book/saved.html:27
 msgid "Done"
 msgstr ""
 
@@ -1154,6 +1158,10 @@ msgstr ""
 #: book/views.py:329
 #, python-format
 msgid "%(amount)s given back, %(name)s"
+msgstr ""
+
+#: book/views.py:406
+msgid "Nothing was saved"
 msgstr ""
 
 #, python-format

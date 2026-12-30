@@ -179,6 +179,7 @@ One page says what was written and what is owed now. It is the answer to "is it 
 - An entry that moved to another customer has two cards: the customer it went to, then the one it came from.
 - After a payment, the statement is open, not folded: this is the moment when it is sent.
 - At the bottom: "Done" is the main button, and "Undo" the second one. "Undo" is there only while it undoes what the page says. After a later change, a card at the top says so and leads to the last one.
+- When somebody else has changed the line first, "Nothing was saved" is the title of one card, which leads to the last change. It is not red: nothing is wrong, a person must look again.
 - No tick and no green: a payment and a cancellation look alike, and the words say which one it is.
 
 ## Buttons, fields and messages
