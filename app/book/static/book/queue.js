@@ -520,10 +520,11 @@ function reopen(item) {
 }
 
 // The server may have the entry already, if only its answer was lost. So it is told, by an entry of its own.
+const removalOf = (id) => `/line/${id}/cancel/`; // its address
 async function drop(item) {
   const { id, html, customer, name, typed } = item;
   if (html) await forget(id);
-  else await keep({ url: `/line/${id}/cancel/`, fields: [], customer, name, typed, removed: true }, id);
+  else await keep({ url: removalOf(id), fields: [], customer, name, typed, removed: true }, id);
   doubt();
   await showWaiting();
   exchange();

@@ -84,7 +84,7 @@ const savedPage = (() => {
     else if (!now && state === "waiting") state = "left"; // from another tab. What is there stays until renew() or noNetwork()
     if (state === "waiting") $("main .waits span").textContent = item.noAnswer ? $("main .receipt").dataset.noAnswer : $(".waits span", states.waiting).textContent;
   }
-  const isRemoval = ({ url }, id) => url.endsWith(`/line/${id}/cancel/`);
+  const isRemoval = ({ url }, id) => url === removalOf(id);
 
   // The page of the server, in the place of what is there. "Done" is the same button: a finger may be on its way.
   function show(page) {
