@@ -6,16 +6,6 @@ The app is read in full sun and used with one thumb, by people who are in the mi
 
 The aim is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA. The numbers in brackets below are its success criteria.
 
-## A page has the new look, or the look before
-
-A page takes the look of this file when its `<main>` has the class `app`. To convert a page:
-
-1. Put the class: `{% block copy %}class="app"{% endblock %}`, beside what the block already holds.
-2. Write the page with the pieces below.
-3. Remove from the end of `style.css`, "the look before", what no page uses any more.
-
-Convert every piece of the page together with it, also those that it includes from another template. A piece of the look before takes the new colours in such a page, but the old rules of `h1`, `h2`, `small`, `nav`, a form that stands directly in `<main>`, `.back`, `.bar`, `.row`, `.field`, `.note` and `.problem` stop there, and its layout breaks.
-
 ## Colours
 
 Each colour has one job. Write its name in the CSS, never its value.

@@ -1,8 +1,5 @@
 /* The style of the app: read in full sun, used with one thumb. The rules of the design, with the reasons, are in
-   design/README.md. Only logical properties (inline-start, inline-end): the same sheet will serve Arabic.
-
-   A page whose <main> has the class "app" has the new look: the colours and the pieces below. Every other page still has
-   the look before, at the end of this file: also a page that a phone kept from an earlier version. */
+   design/README.md. Only logical properties (inline-start, inline-end): the same sheet will serve Arabic. */
 /* The font of the app, in two files. fonts/OFL.txt is its licence and must stay beside them. A letter that is in neither
    file comes from the phone. "optional": a font that comes late is not used before the next page, because it would move
    the rows under a finger. base.html asks for both files first, sw.js and queue.js keep them. */
@@ -69,7 +66,7 @@ main { flex: 1; }
 h1, h2, h3, p, ul, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; }
 [hidden] { display: none !important; }
-.unseen, .figure .unit:where(:not(.app *)) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.unseen { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 a, button, summary, input, select, label { color: inherit; font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button, summary { min-block-size: var(--tap); cursor: pointer; }
@@ -88,7 +85,7 @@ body:has(main form :is(input, select):focus:not([type="search"])) footer { visib
 /* With a keyboard there is no finger to protect, and a quick Tab would jump over it. */
 body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 
-/* ---------- the pieces of the new look. A name that the look before has too is written with .app */
+/* ---------- the pieces */
 .app :is(h1, h2, h3) { font: inherit; }
 
 /* <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>, with the names of icons.html. */
@@ -462,14 +459,14 @@ footer.app > :is(.button, [name="account"]) { flex: 1 1 40%; }
 .app .said button { min-block-size: 44px; padding: 4px var(--s3); border-radius: var(--round-inset); background: var(--inset); font-weight: 600; }
 .app .said .send { flex-basis: 100%; padding-block-end: var(--s2); }
 
-/* ---------- what both looks share: these rules say when something shows, and not how it looks */
+/* ---------- when something shows, and not how it looks */
 .gone { visibility: hidden; } /* cancelled meanwhile: its place stays until the next opening */
-/* The currency that is ticked. It belongs to the name of the field: the look before has it only there. */
+/* The currency that is ticked. */
 .unit > span { display: none; }
 form:has([name="currency"][value="USD"]:checked) .unit .usd, form:has([name="currency"][value="LBP"]:checked) .unit .lbp { display: inline; }
 /* A payment in the currency in which nothing is owed: a sentence comes between the sum and the button. */
 .other-notes { display: var(--other-notes, none); }
-form:is([data-owes="USD"]:has([value="LBP"]:checked), [data-owes="LBP"]:has([value="USD"]:checked)) { --other-notes: block; --button: 170px; }
+form:is([data-owes="USD"]:has([value="LBP"]:checked), [data-owes="LBP"]:has([value="USD"]:checked)) { --other-notes: block; }
 /* The sums are old, or something of this customer waits in the phone, maybe a payment. */
 .send:is([data-old], [data-unsent], :is(.person, nav)[data-unsent] *) .other { display: none; }
 .send:is([data-old], [data-unsent], :is(.person, nav)[data-unsent] *) .unsure { display: grid; }
@@ -478,95 +475,3 @@ form:is([data-owes="USD"]:has([value="LBP"]:checked), [data-owes="LBP"]:has([val
 #waiting details:not(:has(li)), #waiting details:not(:has(li + li)) > summary, #waiting details:has(li + li) .reason { display: none; }
 #waiting .removed .typed { text-decoration: line-through; }
 #waiting .removed :is(button, .reason), #waiting li:not(.removed) .word, #waiting li:not(.refused, .asked) [data-do="open"] { display: none; }
-
-/* ---------- the look before: from here to the end. It goes away with the last page whose <main> is not "app".
-   :where(:not(.app *)) keeps a rule out of the new pages and adds no weight to it. In a new page, a piece of the look
-   before takes the new colours, but it loses the rules so marked, often its layout: convert it with its page. */
-:root { --cloth: var(--ground); --panel: var(--card); --said: var(--card); --on-said: var(--ink); }
-:root:has(main:not(.app)) {
-  --cloth: #d3e5c9; --panel: #fbfdf8; --ink: #2b1325; --soft: #5a4153; --line: rgb(43 19 37 / .22);
-  --said: #ffd76b; --on-said: #2b1325; --alert: #b3173a; --focus: #264f9e;
-  background: var(--panel);
-}
-@media (prefers-color-scheme: dark) {
-  :root:has(main:not(.app)) {
-    --cloth: #2b1325; --panel: #3d2236; --ink: #e9f3e2; --soft: #cbbfc5; --line: rgb(228 240 219 / .24);
-    --said: #efb544; --alert: #ff9aa5; --focus: #9cc0ff;
-  }
-}
-body:has(> main:not(.app)) { font-size: 1.0625rem; line-height: 1.4; }
-h1:where(:not(.app *)) { font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
-small:where(:not(.app *)) { display: block; font-size: .9375rem; font-weight: 400; color: var(--soft); }
-:is(input, select):where(:not(.app *)) { min-block-size: 48px; min-inline-size: 0; padding: 0 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--panel); }
-:is(.main, .other):where(:not(.app *)) { display: grid; place-items: center; inline-size: 100%; min-block-size: 48px; cursor: pointer; padding: 6px 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; text-decoration: none; }
-.main:where(:not(.app *)) { min-block-size: 56px; background: var(--ink); color: var(--cloth); font-size: 1.1875rem; }
-.other:where(:not(.app *)) { background: var(--panel); }
-.alert { border-color: var(--alert); color: var(--alert); }
-
-/* ---------- the parts of a page */
-.cloth { position: relative; padding: calc(10px + env(safe-area-inset-top)) 16px 14px; background: var(--cloth); }
-.cloth p { font-size: 1.0625rem; }
-.bar:where(:not(.app *)) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: calc(6px + env(safe-area-inset-top)) 16px 6px; }
-.bar:where(:not(.app *)) h1 { flex: 1 1 auto; font-size: 1.25rem; overflow-wrap: break-word; }
-.back:where(:not(.app *)) { display: inline-flex; align-items: center; min-block-size: 48px; padding-inline-end: 10px; text-decoration: none; font-weight: 600; }
-.back:where(:not(.app *))::before { content: ""; inline-size: 10px; block-size: 10px; margin-inline: 3px 8px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; rotate: 45deg; }
-[dir="rtl"] .back:where(:not(.app *))::before { rotate: 225deg; }
-
-.empty:where(:not(.app *)) { display: grid; gap: 12px; padding: 32px 16px; }
-main:where(:not(.app)) > form, main:where(:not(.app)) > .note { padding-inline: 16px; }
-main:where(:not(.app)) > form { display: grid; gap: 14px; padding-block: 14px; }
-:is(.money, .figure):where(:not(.app *)) { display: contents; }
-
-/* ---------- typing a sum */
-div.sum:where(:not(.app *)) { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
-:where(:not(.app *)) > .sum > label { grid-column: 1 / -1; font-weight: 600; }
-.age:where(:not(.app *)) { position: absolute; font-size: min(.9375rem, 4.2vw); inset-block-start: 0; inset-inline-end: 0; max-inline-size: calc(100% - 5.5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-:where(:not(.app *)) > .sum > .figure input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px var(--button, 72px); } /* the name stays in sight above, the button below */
-:where(:not(.app *)) > .sum fieldset { display: flex; border: 1px solid var(--ink); }
-:where(:not(.app *)) > .sum fieldset label { position: relative; display: grid; }
-:where(:not(.app *)) > .sum fieldset input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; }
-:where(:not(.app *)) > .sum fieldset span { display: grid; place-items: center; min-inline-size: 58px; padding-inline: 6px; background: var(--panel); font-weight: 600; }
-:where(:not(.app *)) > .sum :checked + span { background: var(--ink); color: var(--cloth); }
-:where(:not(.app *)) > .sum :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
-.field:where(:not(.app *)) { display: grid; grid-template-columns: minmax(6rem, 2fr) 3fr; align-items: center; gap: 12px; }
-.tall { grid-template-columns: 1fr; gap: 4px; }
-.note:where(:not(.app *)) { font-size: .9375rem; color: var(--soft); }
-.problem:where(:not(.app *)) { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
-.problem:not(.question):where(:not(.app *)) { border-inline-start: 5px solid var(--alert); }
-
-/* ---------- what was just said, and what waits. Waiting is basted: a dashed line, until the server sews it. */
-footer:where(:not(.app)) > .main { inline-size: auto; margin: 0 16px; }
-footer:where(:not(.app)):has(> .main) { padding-block: 10px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 12px); }
-/* Whatever there is to say, a third of the screen at most: the list stays in sight above, "New sale" below. */
-:where(footer:not(.app)) .news { max-block-size: 33vh; overflow: auto; overscroll-behavior: contain; background: var(--panel); }
-:where(footer:not(.app)) .said { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 16px 8px; padding: 6px 4px 6px 14px; background: var(--said); color: var(--on-said); font-weight: 600; }
-/* A sum never breaks over two lines: scrolled, its second half would look like a sum. "Undo" goes under it instead. */
-:where(footer:not(.app)) .said p { flex: 1 1 min-content; min-inline-size: 0; padding-block: 6px; overflow-wrap: break-word; }
-.failed:where(:not(.app *)) { display: block; color: inherit; font-weight: 600; }
-form > .failed:where(:not(.app *)) { padding: 10px 12px; border-inline-start: 5px solid var(--alert); background: var(--cloth); }
-:where(footer:not(.app)) .said form { align-self: end; margin-inline-start: auto; } /* beside the last line, which stays in sight when there is little room */
-:where(footer:not(.app)) .said button { padding-inline: 14px; text-decoration: underline; text-underline-offset: .25em; }
-:where(footer:not(.app)) .notice { padding: 8px 16px; background: var(--ink); color: var(--cloth); font-size: .9375rem; }
-:where(footer:not(.app)) #waiting { padding: 4px 16px; border-block-start: 1px solid var(--line); background: var(--panel); }
-:where(footer:not(.app)) #waiting summary { display: block; padding-block: 6px; text-decoration: underline; text-underline-offset: .25em; }
-:where(footer:not(.app)) #waiting .icon { display: none; }
-:where(footer:not(.app)) #waiting .last { display: block; font-weight: 400; overflow-wrap: anywhere; }
-:where(footer:not(.app)) #waiting li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-block: 6px; padding-inline-start: 12px; border-inline-start: 4px dashed var(--soft); }
-:where(footer:not(.app)) #waiting .refused { border-inline-start: 4px solid var(--alert); }
-:where(footer:not(.app)) #waiting button { text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
-:where(footer:not(.app)) .typed { display: flex; flex-wrap: wrap; flex: 1; gap: 0 8px; overflow-wrap: anywhere; }
-:where(footer:not(.app)) .typed :first-child { font-weight: 600; }
-:where(footer:not(.app)) .reason { order: 3; flex-basis: 100%; color: var(--soft); }
-:where(footer:not(.app)) .refused .reason { color: var(--alert); font-weight: 600; }
-:where(footer:not(.app)) .asked .reason { color: inherit; font-weight: 600; }
-
-/* ---------- the statement, sent to the customer: its three links, or one to add his number, or why there is none now.
-   Each time one line and one button high: when the answer comes, nothing moves. */
-.send:where(:not(.app *)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; }
-.send > *:where(:not(.app *)) { font-size: min(1.0625rem, 5.6vw); } /* three words side by side, in large text too */
-.send .to:where(:not(.app *)) { grid-column: 1 / -1; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.send .other:where(:not(.app *)) { padding-inline: 4px; }
-.send .alone:where(:not(.app *)) { grid-column: 1 / -1; }
-:where(footer:not(.app)) .said .send { flex-basis: 100%; padding-block-end: 8px; padding-inline-end: 10px; }
-:where(footer:not(.app)) .said .other { border-color: currentColor; background: none; }
-.unsure:where(:not(.app *)) { display: none; grid-column: 1 / -1; align-items: center; min-block-size: 48px; animation: late 1ms .6s backwards; }

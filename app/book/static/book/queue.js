@@ -488,7 +488,9 @@ addEventListener("change", ({ target }) => {
 
 // Django refused a form by sending it back with the reason and what was typed: show exactly that page.
 function reopen(item) {
-  show($("main", parse(item.html)));
+  const main = $("main", parse(item.html));
+  main.classList.add("app"); // a page that an earlier version kept has no class, and would have no style
+  show(main);
   $("footer").hidden = true;
   reopened = item;
 }
