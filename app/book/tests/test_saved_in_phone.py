@@ -131,12 +131,15 @@ class SavedInPhoneTest(Phone):
         )
         self.sell("180")
         self.expect_waiting("Sale kept in this phone", "$180")
+        day = self.page.locator(".saved p")
+        written_on = day.text_content()
         waits = self.page.locator(".waits")
         expect(waits).to_have_text("No answer yet. It will try again.")
         self.assertEqual(self.owes(), 0)
         held[0].continue_()
         self.expect_saved("Still owed $180")
         expect(waits).to_be_hidden()
+        expect(day).to_have_text(written_on)
         self.assertEqual(self.owes(), 18000)
 
     def test_a_page_opened_again_says_what_is_true_of_its_own_entry(self):

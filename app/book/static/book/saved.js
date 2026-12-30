@@ -63,7 +63,7 @@ const savedPage = (() => {
     $(".leaf b", content).textContent = date.getDate();
     $(".leaf small", content).textContent = date.toLocaleDateString(lang, { month: "short" });
     $("header p", content).className = thisYear ? "unseen" : "note"; // as in saved.html
-    $("header p", content).textContent = date.toLocaleDateString(lang, { day: "numeric", month: "long", ...(!thisYear && { year: "numeric" }) });
+    $("header p", content).textContent = [date.getDate(), date.toLocaleDateString(lang, { month: "long" }), !thisYear && date.getFullYear()].filter(Boolean).join(" "); // as show_long_day in amounts.py
     $("h2 bdi", content).textContent = name || typed[0];
     const sum = $(".sum", content), more = $(".more", content), text = amount.trim() && sumOf(amount.trim(), currency);
     sum.textContent = text.split("\u00a0").at(-1);
