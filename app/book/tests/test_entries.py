@@ -1351,6 +1351,14 @@ class EntriesTest(TestCase):
             self.account().owes["USD"], 16000
         )  # what counted just before "Undo", and not the first version
 
+    def test_only_a_cancellation_can_be_written_again(self):
+        self.sell("180")
+        page = self.client.get(reverse("correct", args=[Entry.objects.get().id]))
+        self.answer(page, amount="170")
+        answer = self.client.post(reverse("restore", args=[Entry.objects.last().id]))
+        self.assertEqual(answer.status_code, 404)
+        self.assertEqual(self.account().owes["USD"], 17000)
+
     def test_a_tap_repeated_after_a_lost_answer_counts_once_and_says_the_same_thing(
         self,
     ):

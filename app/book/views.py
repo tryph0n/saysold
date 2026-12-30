@@ -371,6 +371,7 @@ def restore(request, last):
     """Undo a cancellation: write again the version that counted before it."""
     if request.method != "POST":
         return redirect("correct", last)
+    get_object_or_404(Entry, id=last, kind="cancel")
     lines, entry = live_lines(history(last)[:-1]), sent_before(request)
     if not entry and lines and not was_changed(last):
         entry = lines[0].record.next_version(
