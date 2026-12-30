@@ -160,6 +160,12 @@ def live_lines(records: Iterable[Entry]) -> list[Line]:
     ]
 
 
+def counting(versions: list[Entry]) -> Entry | None:
+    """The version of one line that counts, from everything written about it, or None when none does."""
+    lines = live_lines(versions)
+    return lines[0].record if lines else None
+
+
 def follow_sales(lines: list[Line]) -> list[Line]:
     """A return follows its sale: to another customer, or out of the notebook.
 

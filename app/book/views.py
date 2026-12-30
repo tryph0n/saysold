@@ -26,7 +26,7 @@ from .models import Customer, Entry
 from .names import plain
 from .sign_in import SignInForm
 from .statement import send_box, write_links
-from .store import customer_of, load_book, usual_currency
+from .store import customer_of, load_book, returns_of, usual_currency, written_until
 
 FORMS = {
     "sale": forms.SaleForm,
@@ -330,8 +330,8 @@ def cancel(request, last):
             extra_tags=buttons(reverse("restore", args=[entry.id]), entry),
         )
         if not line.corrected:  # the sale itself goes away, and its returns with it: see ledger.follow_sales
-            for back in live_lines(Entry.objects.filter(sale=line.root)):
-                amount = show_amount(back.record.amount, back.record.currency)
+            for back in returns_of(line.root):
+                amount = show_amount(back.amount, back.currency)
                 messages.success(
                     request,
                     _("The return of %(amount)s no longer counts.")
@@ -357,10 +357,7 @@ def restore(request, last):
 
 def history(last):
     """Everything written about a line, from the first version to `last`."""
-    versions = [get_object_or_404(Entry, id=last)]
-    while versions[0].replaces:
-        versions.insert(0, Entry.objects.get(id=versions[0].replaces))
-    return versions
+    return written_until(get_object_or_404(Entry, id=last))
 
 
 def was_changed(request, last):
@@ -403,7 +400,7 @@ def buttons(undo, entry):
     Only for a payment: written, corrected or undone, it makes the statement in the phone of the customer wrong.
     When it has moved from one customer to another, both get one: everybody it was ever written for.
     """
-    versions = history(entry.id)
+    versions = written_until(entry)
     customers = [
         str(version.customer_id)
         for version in reversed(versions)
