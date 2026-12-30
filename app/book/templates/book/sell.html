@@ -2,8 +2,8 @@
 {% block title %}{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}{% endblock %}
 {% block copy %}class="app"{% if not form.errors %} data-copy{% endif %}{% endblock %}{# Not a page that comes back: it holds what was typed. #}
 {% block look %}class="app dock"{% endblock %}
-{% block age %}{% endblock %}{# No sum here: who owes what is not for the customer who stands in front. #}
-{% block offline %}{% translate "No network." %} <span class="kept">{% translate "What you write is kept here." %}</span>{% endblock %}
+{# No time of the sums here: who owes what is not for the customer who stands in front. #}
+{% block offline %}{% include "book/kept.html" %}{% endblock %}
 {% block waiting %}{% if kind == "old" %}{{ block.super }}{% endif %}{% endblock %}{# Sixty old debts in a row: each one is written, or it shows here. #}
 {% block main %}
 {# Two steps: who, then how much. Once a customer is chosen (data-chosen), style.css puts the others away and shows the rest. #}

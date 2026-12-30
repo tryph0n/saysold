@@ -13,7 +13,7 @@ const told = keypad?.querySelector(".told"); // why a key typed nothing, in the 
 // keyboard. Nobody is ever without both: inputmode="none" comes and goes with the keys.
 function lay() {
   const account = form.closest("[name=account][open]"), sale = form.isConnected && form.matches(".sell[data-chosen]");
-  if (!account && !sale) return hush(); // the page of a customer has no keypad
+  if (!account && !sale) return hush();
   const shown = !keypad.hidden;
   keypad.hidden = false;
   const fits = account ? fitsPayment(account, shown) : fitsSale();

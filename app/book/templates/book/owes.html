@@ -1,0 +1,11 @@
+{% load i18n money %}{# One debt of a customer: what it was, one step for each sum that paid it, and what is left. Steps and rest always add up to its sum. #}
+{% with entry=line.record %}<section class="card steps">
+  <a class="top" href="{% url 'correct' line.last %}" data-key="{{ line.root }}" data-live>
+    <span class="leaf day" aria-hidden="true"><b>{{ entry.day|date:"j" }}</b><small>{{ entry.day|date:"M" }}</small></span>
+    {# The leaf has no year: then the words beside it are for everybody. #}
+    <div><h2><span class="{% if entry.day.year == today.year %}unseen{% else %}note{% endif %}">{{ entry.day|long_day }}</span>
+      <span>{% if entry.packs %}{% blocktranslate count n=entry.packs %}{{ n }} pack{% plural %}{{ n }} packs{% endblocktranslate %}{% else %}{{ entry.get_kind_display }}{% endif %}</span></h2>
+      {{ entry.amount|sum:entry.currency }}{% if entry.model %}<p class="note"><bdi>{{ entry.model }}</bdi></p>{% endif %}</div></a>
+  {% for share in line.paid_by %}{% include "book/step.html" with place=line.root own=line.root lowers=True %}{% endfor %}
+  <p class="left" data-key="left/{{ line.root }}" data-live>{% if not line.left %}<span>{% translate "All paid" %}</span>{% else %}<span>{% if line.paid_by %}{% translate "Left to pay" %}{% else %}{% translate "Nothing paid yet" %}{% endif %}</span> {{ line.left|sum:entry.currency }}{% endif %}</p>
+</section>{% endwith %}

@@ -21,12 +21,11 @@
 <body {% if user.is_authenticated %}data-signed-in{% endif %} data-written="{{ now|date:'c' }}" {% if done %}data-done="{{ done }}"{% endif %}>
 {% include "book/icons.html" %}
 <main {% block copy %}{% endblock %}>{% block main %}{% endblock %}</main>
-<footer {% block look %}{% endblock %} data-unsent="{% blocktranslate with entry="{entry}" %}Not sent yet: {{ entry }}{% endblocktranslate %}" data-short="{% translate "Not sent yet" %}"
+<footer {% block look %}{% endblock %} data-unsent="{% blocktranslate with entry="{entry}" %}Not sent yet: {{ entry }}{% endblocktranslate %}"
   data-failed="{% translate "No network. This was not saved: the book has not changed." %}"
   data-unsure="{% translate "No answer. We do not know if this was done. Tap again when the network is back: it counts once." %}">
   {# Outside of <main>. At the bottom: what comes and goes here moves nothing above. #}
   <div class="news">
-    {% block age %}<p id="age" class="notice" hidden>{% blocktranslate with time="<time></time>"|safe %}Sums from {{ time }}{% endblocktranslate %}</p>{% endblock %}
     <p id="offline" class="notice" hidden>{% block offline %}{% blocktranslate with time="<time></time>"|safe %}No network. Sums from {{ time }}{% endblocktranslate %}{% endblock %}</p>
     {% block waiting %}
     <section id="waiting" hidden>

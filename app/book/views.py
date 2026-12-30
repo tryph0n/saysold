@@ -128,6 +128,7 @@ def customer(request, pk):
             "account": account,
             "links": write_links(customer, account),
             "currency": usual_currency(request.user),
+            "today": timezone.localdate(),
         },
     )
 
@@ -240,7 +241,10 @@ def write(request, pk, kind):
         customer=customer,
     )
     form = FORMS[kind](request.POST or None, instance=entry, account=account)
-    if form.is_bound and (written := write_once(request, form)):
+    # A button of settle.html, tapped before queue.js could ask "are you sure?": queue.js always sends "answer". This is
+    # money, so nothing is saved yet: the form is shown with the sum, and its "Save" has no "tapped".
+    unasked = "tapped" in request.POST and "answer" not in request.POST
+    if form.is_bound and not unasked and (written := write_once(request, form)):
         return say(request, written)
     return render(
         request,

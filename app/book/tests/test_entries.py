@@ -40,13 +40,14 @@ NOW = datetime(2030, 6, 15, 9, 0, tzinfo=UTC)
 
 
 class PageForm(HTMLParser):
-    """What a browser would send with the first form of a page, as it stands."""
+    """What a browser would send with a form of a page, as it stands: the first one, or the first after some words."""
 
-    def __init__(self, page):
+    def __init__(self, page, after=""):
         super().__init__()
         self.fields, self.select = MultiValueDict(), ""
         html = page.content.decode()
-        self.feed(html[html.index("<form") : html.index("</form>")])
+        start = html.index("<form", html.index(after))
+        self.feed(html[start : html.index("</form>", start)])
 
     def handle_starttag(self, tag, attributes):
         field = dict(attributes)
@@ -491,8 +492,79 @@ class EntriesTest(TestCase):
     def test_the_page_of_a_customer_takes_a_payment_without_javascript(self):
         self.sell("100")
         page = self.client.get(self.karim.get_absolute_url())
-        self.client.post(reverse("pay"), PageForm(page).fields | {"amount": "40"})
+        form = PageForm(page, after='<details name="account"')
+        self.client.post(reverse("pay"), form.fields | {"amount": "40"})
         self.assertEqual(self.account().owes["USD"], 6000)
+
+    def test_a_rest_is_forgotten_without_javascript_only_after_the_page_with_its_sum(
+        self,
+    ):
+        self.sell("100")
+        page = self.client.get(self.karim.get_absolute_url())
+        address = reverse("write", args=[self.karim.pk, "discount"])
+        shown = self.client.post(address, PageForm(page, after="Goods brought").fields)
+        self.assertEqual(self.account().owes["USD"], 10000)
+        self.assertEqual(PageForm(shown).fields["amount"], "100")
+        self.answer(shown)
+        self.assertEqual(
+            Entry.objects.get(kind="discount").amount, 10000
+        )  # once, and not a second page
+
+    def test_the_page_of_a_customer_says_where_each_sum_went(self):
+        """Every way to pay a debt, a payment on two debts, what waits, what paid nothing, and two currencies."""
+        for kind, amount, day, more in [
+            ("sale", 10000, "2029-12-20", {"packs": 2, "paid": 3000}),
+            ("sale", 20000, "2030-03-05", {"model": "Linen shirts"}),
+            ("payment", 12000, "2030-04-01", {}),
+            ("return", 4000, "2030-04-10", {}),
+            ("sale", 8900000, "2030-05-01", {"currency": "LBP"}),
+            ("sale", 6000, "2030-05-02", {"packs": 1, "paid": 6000}),
+            ("discount", 11000, "2030-06-11", {}),
+            ("sale", 5000, "2030-06-12", {"paid": 7500}),
+            ("payment", 2000, "2030-06-13", {}),
+            ("discount", 500, "2030-06-14", {}),
+        ]:
+            Entry.objects.create(
+                kind=kind, customer=self.karim, amount=amount, day=day, **more
+            )
+        html = self.client.get(self.karim.get_absolute_url()).content.decode()
+
+        def texts(pattern):
+            return [
+                " ".join(unescape(re.sub(r"<[^>]*>", " ", found)).split())
+                for found in re.findall(pattern, html, re.DOTALL)
+            ]
+
+        self.assertEqual(
+            texts(r'<section class="card steps">(.*?)</section>'),
+            [
+                "1 May 1 May Sale LBP 8,900,000 Nothing paid yet LBP 8,900,000",
+                "12 Jun 12 June Sale $50 Paid at once, part of $75 \u2212$50 All paid",
+                "2 May 2 May 1 pack $60 Paid at once \u2212$60 All paid",
+                "5 Mar 5 March Sale $200 Linen shirts Paid 1 Apr, part of $120 \u2212$50 "
+                "Goods brought back 10 Apr \u2212$40 Rest forgotten 11 Jun \u2212$110 All paid",
+                "20 Dec 20 December 2029 2 packs $100 Paid at once \u2212$30 "
+                "Paid 1 Apr, part of $120 \u2212$70 All paid",
+                "Paid in advance Paid with the sale of 12 Jun, part of $75 $25 Paid 13 Jun $20",
+                "Used for nothing Rest forgotten 14 Jun $5",
+            ],
+        )
+        self.assertEqual(  # the days in words, for a screen reader
+            texts(r"<h2>(.*?)</h2>"),
+            [
+                "1 May Sale",
+                "12 June Sale",
+                "2 May 1 pack",
+                "5 March Sale",
+                "20 December 2029 2 packs",
+                "Paid in advance",
+                "Used for nothing",
+            ],
+        )
+        self.assertEqual(
+            set(re.findall(r'href="/line/([^/]*)/"', html)),
+            {str(pk) for pk in Entry.objects.values_list("id", flat=True)},
+        )
 
     def test_a_new_name_is_a_new_customer_only_once(self):
         for _ in range(2):  # two phones, before either has heard of him
@@ -1649,8 +1721,8 @@ class EntriesTest(TestCase):
             self.reminder(),
         )
         page = self.client.get(self.karim.get_absolute_url())
-        self.assertContains(page, "Owes you since 20 Dec 2030")
-        self.assertContains(page, "<small>1 Jan</small>")
+        self.assertContains(page, "Owes you since 20 December 2030")
+        self.assertContains(page, ">1 January<")
         self.assertContains(page, 'data-written="2031-01-01T00:30:00+02:00"')
         self.assertIn(
             "saysold-2031-01-01.xlsx",

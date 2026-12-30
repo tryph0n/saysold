@@ -1,0 +1,8 @@
+{% load i18n money %}{# One line that paid a debt, or that waits. Give: share, and own when the debt itself was paid at once. A tap opens the line. #}
+{% with entry=share.source.record whole=share.source.money|within:share.source.record.currency %}{% with day=entry.day|day %}<a class="step" href="{% url 'correct' share.source.last %}" data-key="{{ place }}/{{ share.source.root }}" data-live><span>
+{% if entry.kind == "discount" %}{% blocktranslate %}Rest forgotten {{ day }}{% endblocktranslate %}
+{% elif share.source.root == own %}{% if share.is_part %}{% blocktranslate %}Paid at once, part of {{ whole }}{% endblocktranslate %}{% else %}{% translate "Paid at once" %}{% endif %}
+{% elif entry.kind == "sale" %}{% if share.is_part %}{% blocktranslate %}Paid with the sale of {{ day }}, part of {{ whole }}{% endblocktranslate %}{% else %}{% blocktranslate %}Paid with the sale of {{ day }}{% endblocktranslate %}{% endif %}
+{% elif entry.kind == "return" %}{% if share.is_part %}{% blocktranslate %}Goods brought back {{ day }}, part of {{ whole }}{% endblocktranslate %}{% else %}{% blocktranslate %}Goods brought back {{ day }}{% endblocktranslate %}{% endif %}
+{% elif share.is_part %}{% blocktranslate %}Paid {{ day }}, part of {{ whole }}{% endblocktranslate %}{% else %}{% blocktranslate %}Paid {{ day }}{% endblocktranslate %}{% endif %}</span>
+{% if lowers %}{{ share.amount|less:entry.currency }}{% else %}{{ share.amount|sum:entry.currency }}{% endif %}</a>{% endwith %}{% endwith %}

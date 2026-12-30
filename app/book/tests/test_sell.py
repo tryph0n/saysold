@@ -80,6 +80,8 @@ class SellTest(Phone):
     def test_the_customer_of_the_address_is_chosen_without_network(self):
         self.debt("Karim")
         samir = self.debt("Samir").customer
+        self.page.goto(self.live_server_url + samir.get_absolute_url())
+        self.until("Boolean(timer)")  # his page has its copy
         self.open_a_new_copy()
         self.cut_the_network()
         for path, shown in [
@@ -91,7 +93,8 @@ class SellTest(Phone):
                 expect(self.page.locator("a.row:visible")).to_have_text(
                     shown, use_inner_text=True
                 )
-        self.page.goto(f"{self.live_server_url}/sell/?customer={samir.pk}")
+        self.page.goto(self.live_server_url + samir.get_absolute_url())
+        self.page.get_by_role("link", name="New sale").tap()
         self.page.get_by_label("Total").fill("25")
         self.page.get_by_role("button", name="On credit", exact=True).tap()
         expect(self.waiting).to_contain_text("Samir")

@@ -1,4 +1,4 @@
-"""The payment, which opens over the list."""
+"""The payment, which opens over the list, or over the page of a customer. And this page."""
 
 from book.models import Entry
 
@@ -10,7 +10,7 @@ class PaymentTest(Phone):
         super().setUp()
         self.debt("Karim", 51000)
         self.open_a_new_copy()
-        self.opened = self.page.locator(".rows [name=account][open]")
+        self.opened = self.page.locator("[name=account][open]")
         self.sum = self.opened.get_by_label("Payment")
 
     def text_at(self, size):
@@ -183,9 +183,64 @@ class PaymentTest(Phone):
         page.goto(self.live_server_url)
         page.locator("[data-name=Karim] > summary").click()
         page.get_by_role("link", name="Sales and payments").click()
+        page.locator("[name=account] > summary").click()
         expect(page.locator(".keypad")).to_be_hidden()
         expect(page.get_by_label("Payment")).to_have_attribute("inputmode", "decimal")
         page.get_by_label("Payment").fill("110")
         page.get_by_role("button", name="Save payment").click()
         expect(page.locator("#said")).to_contain_text("Payment written")
         self.assertEqual(self.owes(), 40000)
+
+    def test_a_payment_from_the_page_of_a_customer_is_saved_or_waits_in_the_phone(self):
+        his_page = self.live_server_url + self.karim.get_absolute_url()
+        self.page.goto(his_page)
+        self.until("Boolean(timer)")  # his page has its copy
+        self.summary("Karim").tap()
+        expect(self.opened.locator(".owing")).to_contain_text("$510")
+        self.pay("110")
+        expect(self.said).to_contain_text("Payment written")
+        self.assertEqual(self.owes(), 40000)
+        self.cut_the_network()
+        self.page.goto(his_page)
+        expect(self.page.locator("#offline")).to_be_visible()
+        self.summary("Karim").tap()
+        self.pay("50")
+        expect(self.waiting).to_contain_text("Payment")
+        self.bring_the_network_back()
+        self.page.evaluate("dispatchEvent(new Event('online'))")
+        expect(self.said).to_contain_text("Payment written")
+        self.assertEqual(self.owes(), 35000)
+
+    def test_the_page_of_a_customer_fits_the_smallest_phone(self):
+        """A name of 80 letters, the longest sums, in large text too: all in sight, and each sum on one line."""
+        name = "Establishment Abdel Rahman Kheireddine and Sons, Import and Export, Tripoli Mina"
+        self.assertEqual(len(name), 80)
+        self.debt(name, 123456700)
+        self.debt(name, 1250000000, "LBP")
+        customer = self.debt(name, 1250000000, "LBP", "2026-01-02").customer
+        Entry.objects.create(
+            kind="payment",
+            customer=customer,
+            amount=1250000001,
+            currency="LBP",
+            day="2026-01-03",
+        )
+        self.page.goto(self.live_server_url + customer.get_absolute_url())
+        self.until("Boolean(timer)")
+        self.page.set_viewport_size({"width": 320, "height": 568})
+        for size in (100, 200):
+            with self.subTest(size=size):
+                self.text_at(size)
+                wrong = self.page.evaluate("""() => {
+                    const lines = (it) => { const range = new Range(); range.selectNodeContents(it); return [...range.getClientRects()]; };
+                    const seen = [...document.querySelectorAll('main *, footer *')].filter((it) => it.checkVisibility({ visibilityProperty: true }) && !it.closest('.unseen, svg'));
+                    const outside = seen.filter((it) => !it.children.length && lines(it).some((line) => line.left < 0 || line.right > innerWidth));
+                    const tall = (it) => { const range = new Range(); range.selectNodeContents(it); return range.getBoundingClientRect().height; };
+                    const broken = seen.filter((it) => it.matches('bdi[dir=ltr]') && tall(it) > 1.9 * parseFloat(getComputedStyle(it).fontSize));
+                    return [...outside, ...broken].map((it) => it.outerHTML);
+                }""")
+                self.assertEqual(wrong, [])
+                self.assertEqual(
+                    self.page.evaluate("document.documentElement.scrollWidth"), 320
+                )
+                self.assertGreater(self.page.locator("main bdi[dir=ltr]").count(), 8)

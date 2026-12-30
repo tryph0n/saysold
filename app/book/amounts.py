@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections.abc import Callable
 from datetime import date
 
 import phonenumbers
@@ -68,9 +69,11 @@ def show_amount(amount: int, currency: str) -> str:
     return ("$" if currency == "USD" else "LBP\u00a0") + plain_amount(amount, currency)
 
 
-def show_sums(sums: dict[str, int]) -> str:
+def show_sums(
+    sums: dict[str, int], show: Callable[[int, str], str] = show_amount
+) -> str:
     """$100, or $100 and LBP 8,900,000: side by side, never added."""
-    shown = [show_amount(left, currency) for currency, left in sums.items() if left]
+    shown = [show(left, currency) for currency, left in sums.items() if left]
     if len(shown) == 2:
         return _("%(dollars)s and %(pounds)s") % {
             "dollars": shown[0],
@@ -79,14 +82,26 @@ def show_sums(sums: dict[str, int]) -> str:
     return "".join(shown)
 
 
+def _with_year(day: date, form: str) -> str:
+    """The year only when it is not this one."""
+    return date_format(
+        day, form if day.year == timezone.localdate().year else f"{form} Y"
+    )
+
+
 def show_day(day: date) -> str:
-    """14 Sep, and the year only when it is not this one."""
-    return date_format(day, "j M" if day.year == timezone.localdate().year else "j M Y")
+    """14 Sep, or 14 Sep 2025."""
+    return _with_year(day, "j M")
+
+
+def show_long_day(day: date) -> str:
+    """14 September, or 14 September 2025."""
+    return _with_year(day, "j F")
 
 
 def show_month(day: date) -> str:
-    """September, and the year only when it is not this one."""
-    return date_format(day, "F" if day.year == timezone.localdate().year else "F Y")
+    """September, or September 2025."""
+    return _with_year(day, "F")
 
 
 def read_phone(text: str, country_code: str) -> str:

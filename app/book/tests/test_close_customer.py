@@ -15,7 +15,7 @@ class CloseCustomerTest(Phone):
         self.open_a_new_copy()
         self.page.goto("about:blank")  # what one "Back" too many shows
         self.page.goto(self.live_server_url)
-        self.opened = self.page.locator(".rows [name=account][open]")
+        self.opened = self.page.locator("[name=account][open]")
         self.sum = self.opened.get_by_label("Payment")
 
     def back(self):
@@ -39,9 +39,9 @@ class CloseCustomerTest(Phone):
         self.assertEqual(self.page.url, "about:blank")
 
     def focused(self):
-        """The row that has the focus, by the name of its customer."""
+        """The row or the "Payment" that has the focus, by the name of its customer."""
         return self.page.evaluate(
-            "document.activeElement.closest('.rows [name=account] > summary')?.parentElement.dataset.name"
+            "document.activeElement.closest('[name=account] > summary')?.parentElement.dataset.name"
         )
 
     def test_each_way_to_close_brings_the_list_back_and_leaves_nothing_in_the_history(
@@ -81,6 +81,25 @@ class CloseCustomerTest(Phone):
         self.expect_open("Samir")
         self.back()
         self.expect_one_back_to_leave()
+
+    def test_the_payment_on_the_page_of_a_customer_closes_like_a_row(self):
+        """And the page stays: to load it again takes seconds on a slow network, and shows an old copy without one."""
+        self.page.goto(
+            self.live_server_url + Customer.objects.get(name="Samir").get_absolute_url()
+        )
+        self.page.evaluate("window.same = true")
+        title = self.page.get_by_role("heading", name="Samir")
+        for close in [self.escape, self.close_customer, self.back]:
+            self.summary("Samir").tap()
+            self.expect_open("Samir")
+            expect(title).to_be_hidden()
+            close()
+            expect(self.opened).to_have_count(0)
+            expect(title).to_be_visible()
+            self.assertEqual(self.focused(), "Samir")
+        self.assertTrue(self.page.evaluate("window.same"))
+        self.back()  # nothing stays behind in the history
+        self.expect_the_list()
 
     def test_after_payments_one_back_leaves(self):
         for amount in ["5", "6"]:

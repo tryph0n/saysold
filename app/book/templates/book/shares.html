@@ -1,0 +1,6 @@
+{% load i18n money %}{# Money that paid no debt, one card for each currency. Give: title, place and shares. #}
+{% for currency, own in shares.items %}<section class="card steps">
+  <div class="top" data-key="{{ place }}/{{ currency }}" data-live><h2>{{ title }}</h2></div>
+  {% for share in own %}{% include "book/step.html" with place=place|add:"/"|add:currency own=None lowers=False %}{% endfor %}
+</section>
+{% endfor %}

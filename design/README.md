@@ -100,7 +100,8 @@ Two pieces have sizes of their own, and nothing else has:
 - Dollars first, then pounds: `$420`, `LBP 8,400,000`. The two are never added, and no exchange rate is shown.
 - A sum is never cut, never shortened ("8.4M") and never on two lines: a part of a sum reads as another sum. This is why the width of the screen limits its size, and why it grows less than other text when somebody asks for large text. WCAG warns about sizes tied to the screen ([failure F94](https://www.w3.org/WAI/WCAG22/Techniques/failures/F94)). Here a wrong sum is worse than a smaller one, and two fingers can still zoom.
 - From a billion, a sum has the class `long`, a little smaller.
-- It is `<bdi class="sum" dir="ltr">`: from left to right in Arabic too.
+- It is `<bdi class="sum" dir="ltr">`: from left to right in Arabic too. In a sentence it is `class="within"`: it has the size of the words, up to the width of the screen.
+- What lowers a debt has a minus sign before the currency: `−$300`.
 
 ## How a row is written
 
@@ -121,8 +122,8 @@ Two pieces have sizes of their own, and nothing else has:
 
 ## How a payment is written
 
-- A tap on a customer opens the payment over the whole list, the bottom bar too. What was refused, what waits for the others and "No network" are one "Back" away: nothing comes between the sum and the button that saves it.
-- From the top: "Back" and the name, what is owed and since when, the time of these sums, what waits for this customer, then a card with "Send on WhatsApp", which is folded, and "Sales and payments". At the bottom, near the thumb: the sum, its keys and "Save payment". They never leave the screen, and what is above them scrolls behind them.
+- A tap on a customer opens the payment over the whole list, the bottom bar too. "Payment" on the page of a customer opens the same thing over this page. What was refused, what waits for the others and "No network" are one "Back" away: nothing comes between the sum and the button that saves it.
+- From the top: "Back" and the name, what is owed and since when, the time of these sums, what waits for this customer, then a card with "Send on WhatsApp", which is folded, and "Sales and payments". This card is not there over the page of the customer, which has both. At the bottom, near the thumb: the sum, its keys and "Save payment". They never leave the screen, and what is above them scrolls behind them.
 - The time of the sums is always there, with and without network.
 - What waits is on yellow, under the sums. Once it is sent, its place stays until the customer is closed.
 - A new name has no sums, no statement and no page. Who owes nothing has "Owes nothing", and "Paid in advance" when there is an advance.
@@ -151,12 +152,18 @@ Two pieces have sizes of their own, and nothing else has:
 
 What is used once a month is behind one pill, "Menu", at the top. It is a `<details>`: it opens without the script. Its card lies over the page and moves nothing. A dark veil covers the rest of the page, and a tap on it closes the menu and touches nothing under it.
 
-## How a sale is shown on the page of its customer
+## How the page of a customer is written
 
-- One card for each debt. The day is on a leaf and in words. Then what was sold ("14 packs", or "Sale"), and its amount.
-- Then one step for each sum that paid it: "Paid 20 Oct: −$200". When the money also paid something else: "Paid 20 Oct, part of $500: −$300".
+- At the top, on the sky: the name, since when something is owed, how much, the time of these sums, what waits for this customer, and "Send on WhatsApp", which is folded.
+- One card for each debt. The day is on a leaf, and in words for a screen reader. The words are there for everybody when it is a day of another year, because the leaf has no year. Then what was sold ("14 packs", or "Sale"), and its amount.
+- Then one step for each sum that paid it: "Paid 20 Oct" and "−$200". When the money also paid something else: "Paid 20 Oct, part of $500" and "−$300". Money of the sale itself: "Paid at once".
 - At the end: "Left to pay $240", "Nothing paid yet" or "All paid". The amount, the steps and what is left always add up.
 - First the debts with something left, the oldest at the top. Then the paid ones, the newest at the top.
+- After the debts, for each currency: "Paid in advance", with each sum that waits, and "Used for nothing", with each discount that came when nothing was owed.
+- A tap on a debt, or on a step, opens its line to correct it.
+- What another phone cancelled, or gave to another customer, while the page is open stays at its place, crossed out, with "Removed". What it wrote comes at the end of its card, or after the other cards.
+- At the bottom: "Payment" is the main button, and "New sale" has this customer chosen. What is rare is on the last card of the page.
+- "Forget the rest" and "Give the advance back" ask before they save, because it is money. The question names the action, the sum and the customer: "Forget the rest of $100 for Karim? It will not be paid." Before the script runs, or without it, a page with the sum and "Save" comes instead.
 
 ## Buttons, fields and messages
 

@@ -1,29 +1,39 @@
 {% extends "book/base.html" %}{% load i18n money %}
 {% block title %}{{ customer.name }}{% endblock %}
-{% block copy %}data-copy data-key="{{ customer.pk }}" data-name="{{ customer.name }}" data-sums="{{ account.stamp }}"{% endblock %}
+{% block copy %}class="app" data-copy data-key="{{ customer.pk }}" data-name="{{ customer.name }}" data-sums="{{ account.stamp }}"{% endblock %}
+{% block look %}class="app dock"{% endblock %}
+{% block offline %}{% include "book/kept.html" %}{% endblock %}
 {% block main %}
-<header class="cloth" data-key="head" data-live>
-  <a class="back" href="{% url 'owed' %}">{% translate "Back" %}</a>
-  <h1><bdi>{{ customer.name }}</bdi></h1>
-  {% if account.unpaid %}<p>{% blocktranslate with day=account.since|day %}Owes you since {{ day }}{% endblocktranslate %}</p>
-  <p class="totals">{% for currency, left in account.owes.items %}{% if left %}<bdi>{{ left|money:currency }}</bdi>{% endif %}{% endfor %}</p>
-  {% else %}<p>{% translate "Owes nothing" %}</p>{% endif %}
-  {% if account.advance|sums %}<p>{% blocktranslate with sums=account.advance|sums %}Paid in advance: {{ sums }}{% endblocktranslate %}</p>{% endif %}
+<div class="bar"><a class="back" href="{% url 'owed' %}">{% translate "Back" %}</a></div>
+<header class="person">
+  <div data-key="head" data-live><h1><bdi>{{ customer.name }}</bdi></h1>
+    {% if account.unpaid %}<p>{% blocktranslate with day=account.since|long_day %}Owes you since {{ day }}{% endblocktranslate %}</p>
+    <p class="totals">{% for currency, left in account.owes.items %}{% if left %}{{ left|sum:currency }}{% endif %}{% endfor %}</p>
+    {% else %}<p>{% translate "Owes nothing" %}</p>{% endif %}
+    {% if account.advance|sums %}<p>{% blocktranslate with sums=account.advance|sums %}Paid in advance: {{ sums }}{% endblocktranslate %}</p>{% endif %}</div>
+  {% include "book/state.html" %}
+  {% include "book/share.html" %}
 </header>
-{% include "book/payment.html" %}
-<nav>{% include "book/send.html" %}</nav>
-<details class="more"><summary>{% translate "More" %}</summary><div data-key="more" data-live>
+<div class="rows">
+  {% for line in account.debts %}{% include "book/owes.html" %}
+  {% endfor %}
+  {% translate "Paid in advance" as title %}{% include "book/shares.html" with place="advance" shares=account.waiting %}
+  {% translate "Used for nothing" as title %}{% include "book/shares.html" with place="nothing" shares=account.idle %}
+</div>
+<section class="card links" data-key="more" data-live><h2 class="unseen">{% translate "More" %}</h2>
   <a href="{% url 'write' customer.pk 'return' %}">{% translate "Goods brought back" %}</a>
   {% for currency, left in account.owes.items %}{% if left %}{% include "book/settle.html" with kind="discount" %}{% endif %}{% endfor %}
   {% for currency, left in account.advance.items %}{% if left %}{% include "book/settle.html" with kind="refund" %}{% endif %}{% endfor %}
   <a href="{% url 'edit' customer.pk %}">{% translate "Name and WhatsApp number" %}</a>
-</div></details>
-{% if account.lines %}<h2>{% translate "Sales and payments" %}</h2>{% endif %}
-<div class="rows">{% for line in account.lines %}{% with entry=line.record %}
-  <a class="row" href="{% url 'correct' line.last %}" data-key="{{ line.root }}" data-live>
-    <span class="who">{{ entry.get_kind_display }}
-      <small>{{ entry.day|day }}{% if entry.packs %}, {% blocktranslate count n=entry.packs %}{{ n }} pack{% plural %}{{ n }} packs{% endblocktranslate %}{% endif %}{% if entry.model %}, <bdi>{{ entry.model }}</bdi>{% endif %}</small></span>
-    <span class="owes"><bdi>{% if not line.is_debt %}&minus;{% endif %}{{ entry.amount|money:entry.currency }}</bdi>
-      {% if line.is_debt %}<small>{% if not line.left %}{% translate "paid" %}{% elif line.left == entry.amount %}{% translate "not paid" %}{% else %}{% blocktranslate with left=line.left|money:entry.currency %}{{ left }} left{% endblocktranslate %}{% endif %}</small>{% endif %}</span></a>
-{% endwith %}{% endfor %}</div>
+</section>
+{# What another phone cancelled, or gave to another customer, while this page is open. #}
+<template class="removed"> <small class="note">{% translate "Removed" %}</small></template>
 {% endblock %}
+{% block dock %}<a class="button second" href="{% url 'sell' %}?customer={{ customer.pk }}">{% translate "New sale" %}</a>
+{# It opens over this page, as a customer over the list of the first screen: the same rules of style.css and queue.js. #}
+<details name="account" data-key="{{ customer.pk }}" data-name="{{ customer.name }}" data-sums="{{ account.stamp }}" data-currency="{{ account.unpaid.0.record.currency|default:currency }}" data-owes="{{ account.owes_only }}">
+  <summary><span class="main button">{% translate "Payment" %}</span><span class="back">{% translate "Back" %}</span>
+    {% include "book/who.html" %}</summary>
+  {% include "book/debt.html" %}
+  {% include "book/payment.html" %}
+</details>{% endblock %}

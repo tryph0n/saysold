@@ -61,6 +61,7 @@ addEventListener("submit", async (event) => {
   if ($("[type=password]", form)) return; // signing in: the ordinary way
   event.preventDefault();
   if (form.method === "get" || saving) return; // the search is already done while typing
+  if (button?.dataset.ask && !confirm(button.dataset.ask)) return; // settle.html: money
   if (!form.dataset.queue) return "leave" in form.dataset ? leave(form, button) : sendNow(form, button);
   if ($(".customers", form) && !("chosen" in form.dataset)) { // the Enter key, after a name: new when nobody matches
     if (form.elements.name.value.trim() && !$("[data-name]:not([hidden])", form)) $(".new", form).click();
@@ -160,6 +161,7 @@ function tell(form, text) {
 function show(main) {
   dropTokens(main);
   $("main").replaceWith(main);
+  $("footer [name=account]")?.remove(); // the payment of the page of a customer: one form at a time
   watchSums();
   scrollTo(0, 0);
   $(".problem", main)?.scrollIntoView({ block: "nearest" }); // a question is beside its field, maybe far down
@@ -194,12 +196,12 @@ async function exchange() {
     if (copy === "") await renew(location.pathname);
     for (const box of document.querySelectorAll("[data-customer]")) await askStatement(box);
     if (also) await renew(also);
-    showAge(null); // for a page that has no copy, and so no sums to renew
+    sayOffline(false); // for a page that has no copy, and so no sums to renew
     timer = setTimeout(exchange, $("[data-customer][data-old]") ? SOON : 60000); // even when all is sure: another phone may write
   } catch {
     if (gone) await note(gone, { noAnswer: true });
     doubt();
-    showAge("#offline");
+    sayOffline();
     timer = setTimeout(exchange, SOON);
   } finally {
     sending = false;
@@ -211,7 +213,7 @@ async function exchange() {
 // After 3 seconds without an answer the page says so. After 20 the request is given up.
 async function ask(url, options) {
   const control = new AbortController();
-  const late = setTimeout(showAge, 3000, "#offline"), end = setTimeout(() => control.abort(), 20000);
+  const late = setTimeout(sayOffline, 3000), end = setTimeout(() => control.abort(), 20000);
   try {
     const response = await fetch(url, { ...options, signal: control.signal }), page = parse(await response.text());
     return { response, page, signedOut: page.body.dataset.written && new URL(response.url).pathname === "/login/" };
@@ -230,19 +232,19 @@ async function askSignedIn(url, options) {
   throw new Error("signed out");
 }
 
-// The age of the sums on a page: "#age", or "#offline" that also says that there is no network. null: they are new.
-// It is written at the bottom, and beside the sum that somebody types. The first screen has its own line for it: ".written".
-function showAge(band, page = document) {
+// Say at the bottom of a page that there is no network, or not any more, and say how old its sums are: there, and beside
+// the sum that somebody types. A page that comes back has its own line for the age: ".written".
+function sayOffline(offline = true, page = document) {
   const written = new Date(page.body.dataset.written), shown = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
-  for (const line of page.querySelectorAll("#age, #offline, .age")) {
-    line.hidden = !band || (line.id && `#${line.id}` !== band);
+  for (const line of page.querySelectorAll("#offline, .age")) {
+    line.hidden = !offline;
     $("time", line)?.replaceChildren(written.toLocaleString([], shown));
   }
   sayTime(page);
 }
 
-// ".written" is always there, above the list and in an open customer: the hour of the sums, as Django writes it, and the day
-// when it is another one. The first toLocale... of a page is slow on a phone: today does without it.
+// ".written" is always there, above the list, on the page of a customer and in his payment: the hour of the sums, as Django
+// writes it, and the day when it is another one. The first toLocale... of a page is slow on a phone: today does without it.
 function sayTime(page = document) {
   const written = new Date(page.body.dataset.written), hour = written.toTimeString().slice(0, 5).replace(/^0/, "");
   const today = written.toDateString() === new Date().toDateString();
@@ -252,17 +254,11 @@ function sayTime(page = document) {
   }
 }
 
-// Until the next answer, the sums of this page may be old. "No network" says it too, when it is there.
-function sayOldSums() {
-  if ("copy" in $("main").dataset && $("#offline").hidden) showAge("#age");
-}
-
 // Show what the server has to say, and take it out of the page: it is said once.
 function say(page) {
   const news = page.querySelectorAll("#said > *");
   if (!news.length) return false;
-  doubt(); // something was written: only the statement that comes with this answer is sure,
-  sayOldSums(); // and the sums above are those of just before
+  doubt(); // something was written: only the statement that comes with this answer is sure
   $("#said").replaceChildren(...news);
   mark();
   showLast();
@@ -286,7 +282,8 @@ async function renew(url) {
   // The fonts too, but the copy is good without them: it does not wait for them.
   for (const { href } of page.querySelectorAll("[rel=preload]")) keepFile(href).catch(() => {});
   // A copy says by itself how old it is. sw.js shows the one of a customer only when the network fails.
-  showAge(url.startsWith("/customer/") ? "#offline" : "#age", page);
+  if (url.startsWith("/customer/")) sayOffline(true, page);
+  else sayTime(page);
   doubt(page.querySelectorAll(".send"));
   const copy = new Response("<!doctype html>" + page.documentElement.outerHTML, { headers: response.headers });
   await (await caches.open("pages")).put(url, copy); // with the server's headers: the same security policy
@@ -305,29 +302,31 @@ async function keepFile(url) {
 const tall = (piece) => piece.getBoundingClientRect().height; // to the fraction: a rounded one moves what is below
 function fit(piece) {
   const height = parseFloat(piece.style.getPropertyValue("--height"));
+  piece.style.removeProperty("--fit"); // what made it small may be gone
   for (let size = 1; !piece.open && tall(piece) > height + .01 && size > .5; size -= .05) piece.style.setProperty("--fit", size);
 }
 
-// New sums in the place of the old ones. Nothing moves and nothing goes away until the page is opened again:
+// New sums in the place of the old ones. In a list nothing moves and nothing goes away until the page is opened again:
 // a finger may be on its way to a name. In the pages, data-key names a piece, and data-live what changes in it.
 function refresh(page) {
-  const pieces = (main) => new Map([...main.querySelectorAll("[data-key]")].map((piece) => [piece.dataset.key, piece]));
+  const pieces = (page) => new Map([...page.querySelectorAll(":is(main, footer) [data-key]")].map((piece) => [piece.dataset.key, piece]));
   const parts = (piece) => [piece, ...piece.querySelectorAll("[data-live]")].filter((part) => "live" in part.dataset);
-  const here = pieces($("main")), fresh = pieces($("main", page)), list = $(".rows"), end = $(".rows :is(.nobody, .new)");
-  const changed = [...here.values()].filter((piece) => piece.closest(".app") && !fresh.get(piece.dataset.key)?.isEqualNode(piece));
+  const here = pieces(document), fresh = pieces(page), list = $(".rows"), end = $(".rows :is(.nobody, .new)");
+  const changed = [...here.values()].filter((piece) => !fresh.get(piece.dataset.key)?.isEqualNode(piece));
   for (const [piece, height] of changed.map((piece) => [piece, tall(piece.open ? place : piece)])) piece.style.setProperty("--height", `${height}px`);
   for (const [key, piece] of fresh) {
     const old = here.get(key);
     if (!old) {
       if (piece.matches(".rows > :not(.empty), [data-name]")) end ? end.before(piece) : list.append(piece); // a new one, after the others
+      else if (piece.matches(".steps > *")) addStep(piece, here);
       continue;
     }
-    old.classList.remove("gone"); // its cancellation was undone
+    old.classList.remove("gone", "removed"); // its cancellation was undone, or it was given back to this customer
     if (piece.isEqualNode(old)) continue; // nearly always, and there may be a thousand
     const news = parts(piece);
     parts(old).forEach((part, n) => {
       if (part.innerHTML !== news[n].innerHTML) part.replaceChildren(...news[n].childNodes);
-      if (part.href) part.href = news[n].href;
+      if (news[n].href) part.href = news[n].href;
     });
     if (!("name" in piece.dataset)) continue;
     const { name, sums, currency, owes } = piece.dataset;
@@ -339,11 +338,15 @@ function refresh(page) {
     }
   }
   for (const [key, piece] of here) {
-    if (fresh.has(key)) continue;
+    if (fresh.has(key) || piece.matches(".gone, .removed")) continue;
     if ("name" in piece.dataset) { // no line left: owes nothing
       piece.querySelectorAll(".owes, .who small").forEach((part) => part.replaceChildren());
       delete piece.dataset.sums;
       delete piece.dataset.owes;
+    } else if (piece.matches(".steps > a") && !stands(piece, fresh)) {
+      piece.classList.add("removed");
+      piece.removeAttribute("href");
+      ($("div", piece) ?? piece).append($("template.removed").content.cloneNode(true)); // the words of a debt are beside its leaf
     } else if (!piece.closest(".month")) piece.classList.add("gone"); // a month stays above its customers
   }
   changed.forEach(fit);
@@ -355,11 +358,23 @@ function refresh(page) {
   }
   Object.assign($("main").dataset, $("main", page).dataset);
   document.body.dataset.written = page.body.dataset.written;
-  showAge(null);
+  sayOffline(false);
   filter();
   mark();
   doubt([...document.querySelectorAll("[data-customer]")].filter((box) => !agrees(box)));
 }
+
+// On the page of a customer, one line of the book has one key in each card where it is: <card>/<line>, because a payment may
+// pay several debts. A new card goes after the others, and a new step before what is left to pay.
+function addStep(piece, here) {
+  if (piece.ownerDocument === document) return; // it came with its card
+  const fresh = piece.closest(".steps"), card = here.get($(".top", fresh).dataset.key)?.closest(".steps");
+  if (!card) $(".rows").append(fresh);
+  else if ($(".left", card)) $(".left", card).before(piece);
+  else card.append(piece);
+}
+// A step that is not in its card any more: does its line still count in another one? Then its money has moved.
+const stands = ({ dataset: { key } }, fresh) => [...fresh.keys()].some((one) => one.split("/").at(-1) === key.split("/").at(-1));
 
 // ---------- The statement, sent to the customer on WhatsApp (send.html). Its text and its links are written by Django.
 
@@ -447,19 +462,19 @@ function mark() {
   }
   unsentWords = new Map();
   for (const [place, entries] of words) {
-    const { unsent, short } = $("footer").dataset, inPlace = place.querySelectorAll(place.matches("main") ? "header, nav" : ".who, nav");
-    unsentWords.set(place, unsent.replace("{entry}", () => entries.join("; ")));
-    for (const spot of [...inPlace, ...document.querySelectorAll(`.said [data-customer="${place.dataset.key}"]`)]) {
-      Object.assign(spot.dataset, { unsent: unsentWords.get(place), short });
+    unsentWords.set(place, $("footer").dataset.unsent.replace("{entry}", () => entries.join("; ")));
+    for (const spot of [...place.querySelectorAll(".person, nav"), ...document.querySelectorAll(`.said [data-customer="${place.dataset.key}"]`)]) {
+      spot.dataset.unsent = "";
     }
     if (place.matches("[name=account]")) $("summary", place).append($(".unsent").content.cloneNode(true));
   }
-  if (opened()) tellUnsent(opened());
+  if ($(".person")) tellUnsent($(".person .waits"), $("main"));
+  if (opened()) tellUnsent($(".debt .waits"), opened());
 }
 
-// In an open customer, under the sums. When entries are sent, their lines keep their place: a finger may be on what is below.
-function tellUnsent(account) {
-  const line = $(".waits"), words = unsentWords.get(account);
+// Under the sums of a customer. When entries are sent, their lines keep their place: a finger may be on what is below.
+function tellUnsent(line, account) {
+  const words = unsentWords.get(account) ?? unsentWords.get($("main")); // placeOf() names the page before the payment over it
   line.style.minBlockSize = `${tall(line)}px`; // 0 when it is not there
   line.classList.toggle("gone", !words);
   if (!words) return;
@@ -520,7 +535,8 @@ addEventListener("input", (event) => {
   filter(true);
 });
 
-const opened = () => $(".rows [name=account][open]"); // the customer who is open: "Send on WhatsApp" opens too
+// The customer who is open: over the list of the first screen, or over his own page, where "Payment" opens him.
+const opened = () => $("[name=account][open]");
 
 // What is owed is on the row. The open customer has it again under the name: the name stays in sight while the rest
 // scrolls, and there is no room for both.
@@ -531,10 +547,10 @@ function tellDebt(account) {
 }
 
 // One payment form for everybody, and one statement. They go to the customer who is tapped, with what the server wrote
-// on that row. The customer opens over the list (style.css). The statement is asked now: the page does not hold those of a
-// thousand customers.
+// on that row. The customer opens over the page (style.css). The statement is asked now: the first screen does not hold those
+// of a thousand customers. The page of a customer has its own, outside of what opens.
 function payFor(account) {
-  const form = $(".payment"), box = $("main .send"), debt = $(".debt"), share = $(".share"), { key = "", currency, owes = "", name = $("[data-search]").value.trim() } = account.dataset;
+  const form = $(".payment"), box = $("main .send"), nav = $("nav", account), { key = "", currency, owes = "", name = $("[data-search]").value.trim() } = account.dataset;
   const { amount, customer, name: whose } = form.elements;
   // Closed with a sum that was typed, and opened again: the sum is still there. One typed for somebody else must not stay.
   if (!amount.value || customer.value !== key || (!key && whose.value !== name)) {
@@ -549,7 +565,7 @@ function payFor(account) {
   account.classList.remove("tight");
   header.disconnect();
   header.observe($("summary", account));
-  $("[data-search]").blur(); // or the keyboard would stay open over him
+  $("[data-search]")?.blur(); // or the keyboard would stay open over him
   $("summary", account).focus({ preventScroll: true }); // the first line of what opens. Not every browser does it at a tap
   keyboard = $("summary", account).matches(":focus-visible");
   place.style.blockSize = `${tall(account)}px`;
@@ -557,10 +573,13 @@ function payFor(account) {
   if (key) {
     $(".owing").removeAttribute("style");
     tellDebt(account);
-    $(".waits").hidden = true; // nothing waited, until tellUnsent() says something
-    tellUnsent(account);
-    $("summary", account).after(debt);
-    $("nav", account).prepend(share);
+    $(".debt .waits").hidden = true; // nothing waited, until tellUnsent() says something
+    tellUnsent($(".debt .waits"), account);
+    $("summary", account).after($(".debt"));
+  }
+  if (nav) {
+    const share = $(".share");
+    nav.prepend(share);
     share.open = false;
     box.dataset.customer = key;
     doubt([box]);
@@ -570,7 +589,7 @@ function payFor(account) {
     }, exchange);
   }
 }
-// It holds the place of his row in the list while he is open: at the end of the list, a shorter page would move the rows.
+// It holds the place of his row in the list, or of his button, while he is open: a shorter page would move at its end.
 const place = Object.assign(document.createElement("div"), { className: "place" });
 
 // His name stays above what scrolls, on one line or on five. Its height is told to the browser, which then stops each
@@ -583,15 +602,13 @@ const header = new ResizeObserver(([{ target }]) => {
 // payment". After a tap, never before its end: the page would move under the finger.
 function showField() {
   const field = document.activeElement;
-  if (!field.matches(".rows .payment input, .app .sell input:not([type=search])")) return;
+  if (!field.matches(".payment input, .app .sell input:not([type=search])")) return;
   const { form } = field, account = form.closest("[name=account]"), money = $(".money", form);
   if (account && $("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
   for (const it of money.contains(field) ? [$(".main", form), money, field] : [field.closest(".field"), field]) it.scrollIntoView({ block: "nearest" });
   sign();
 }
 addEventListener("click", showField);
-
-const theList = () => $(".rows details.new"); // there on the first screen only
 
 // A long sum gets smaller while it is typed: the part that a field shows of it would read as another sum.
 function fitSum(field) {
@@ -650,11 +667,12 @@ for (const type of ["scroll", "resize", "focusin"]) addEventListener(type, sign,
 for (const type of ["scroll", "resize"]) visualViewport?.addEventListener(type, sign);
 watchSums();
 
-// "Back" of the phone closes him too: while he is open, the history has one more entry, which says who he is. Every way to
-// close goes back over this entry, and "popstate" does the rest: an entry left behind would take a "Back" that does nothing.
-// It is added in the handler of a tap or a key, because browsers skip an entry that nobody asked for.
+// "Back" of the phone closes him too, on the first screen and on his page: while he is open, the history has one more entry,
+// which says who he is. Every way to close goes back over this entry, and "popstate" does the rest: an entry left behind
+// would take a "Back" that does nothing. It is added in the handler of a tap or a key, because browsers skip an entry that
+// nobody asked for.
 const entry = () => history.state?.open !== undefined;
-let going = null; // while history.back() is on its way: the address to open after it, or "" for the list
+let going = null; // while history.back() is on its way: the address to open after it, or "" for the page behind him
 let keyboard = false; // he was opened with a keyboard
 
 function closeHim() {
@@ -675,12 +693,12 @@ addEventListener("popstate", () => {
   const url = going;
   going = null;
   if (url) location.replace(url);
-  else if (!theList()) location.replace(location.pathname); // a form has taken the place of the list: see show()
+  else if (!$("[name=account]")) location.replace(location.pathname); // a form has taken the place of the page: see show()
   else if (entry()) restore(); // "Forward"
   else shut();
 });
 
-// The list is as it was, and the focus is on his row, which stays there whatever has happened to him meanwhile.
+// The page is as it was, and the focus is on his row or his button, which stays there whatever has happened to him meanwhile.
 function shut() {
   const account = opened();
   if (!account) return;
@@ -699,9 +717,9 @@ function focusOn(row, options) {
 // The page is loaded again, or "Forward": the entry says who was open, and what was in the search.
 function restore() {
   const { open, search } = history.state;
-  $("[data-search]").value = search;
+  if (search !== undefined) $("[data-search]").value = search;
   filter(true);
-  const account = open ? placeOf({ customer: open }) : theList();
+  const account = [...document.querySelectorAll("[name=account]")].find(({ dataset: { key = "" } }) => key === open); // "": a new customer
   if (!account || (!open && account.hidden)) return closeHim(); // he has no row any more, or somebody has his name now
   account.hidden = false;
   payFor(account);
@@ -734,7 +752,7 @@ const isSecond = ({ clientX: x, clientY: y, timeStamp: at }) => // half a second
 addEventListener("click", (event) => {
   const { clientX: x, clientY: y, timeStamp: at, target } = event, second = stopped || isSecond(event);
   stopped = false;
-  toggled = (second || target.closest(`.rows [name=account] > summary, .above, ${CHOICE}`)) && { x, y, at };
+  toggled = (second || target.closest(`[name=account] > summary, .above, ${CHOICE}`)) && { x, y, at };
   if (!second || target.matches("[inputmode]")) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -752,7 +770,7 @@ addEventListener("click", (event) => {
     event.preventDefault(); // "popstate" closes him
     closeHim();
   } else if (account) {
-    history.pushState({ open: account.dataset.key ?? "", search: $("[data-search]").value }, "");
+    history.pushState({ open: account.dataset.key ?? "", search: $("[data-search]")?.value }, "");
     payFor(account);
   }
   const choice = event.target.closest(CHOICE);
@@ -789,7 +807,7 @@ function choose(row) {
 
 // A held Enter repeats: it would choose, then save, what nobody confirmed, or open and close a customer again and again.
 // Space waits for the release, so it is safe.
-addEventListener("keydown", (event) => event.repeat && event.key === "Enter" && event.target.closest(".sell, .rows") && event.preventDefault());
+addEventListener("keydown", (event) => event.repeat && event.key === "Enter" && event.target.closest(".sell, .rows, [name=account]") && event.preventDefault());
 // A link that acts as a button answers Space too, as a button does: on the release of the key.
 addEventListener("keydown", (event) => event.key === " " && event.target.matches("a[role=button]") && event.preventDefault());
 addEventListener("keyup", (event) => event.key === " " && event.target.matches("a[role=button]") && event.target.click());
@@ -812,7 +830,7 @@ visualViewport?.addEventListener("resize", () => {
   if (height() - least < 120) return; // an address bar that folds, not a keyboard that closes
   least = height();
   if (document.activeElement.matches("input, select")) document.activeElement.blur(); // and not a row that has just got the focus
-  $(".rows .tight")?.classList.remove("tight");
+  $("[name=account].tight")?.classList.remove("tight");
 });
 addEventListener("pointerup", ({ target }) => target.closest("a, button, summary, label, input, select, .keypad") || document.activeElement.blur());
 
@@ -836,8 +854,8 @@ function start() {
     exchange();
   });
 }
-if (theList() && entry()) restore();
-else if (theList() && "row" in sessionStorage) backToRow();
+if ($("[name=account]") && entry()) restore();
+else if ($(".rows [name=account]") && "row" in sessionStorage) backToRow();
 // The copy of a sale has no customer: without network, the one of the address is chosen here. Not in the list: ask who.
 const asked = new URLSearchParams(location.search).get("customer");
 const theirs = asked && $(".sell:not([data-chosen])") && placeOf({ customer: asked });
@@ -847,7 +865,7 @@ addEventListener("pageshow", (event) => event.persisted && ((going = null), doub
 addEventListener("online", exchange);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  sayOldSums(); // back after a while
+  sayTime(); // it may be another day
   doubt();
   exchange();
 });
