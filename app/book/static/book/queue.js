@@ -107,7 +107,7 @@ const withCommas = (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ","); // keypa
 
 // The sum that read_amount in amounts.py will read, in the form of show_amount. A form that is refused, or that only Django
 // reads (Arabic digits, for example), stays as typed: "1.500" is fifteen hundred, and must say so before it leaves. Zero and
-// a sum over the limit keep their value here: Django refuses them in words.
+// a sum over the limit keep their value here: Django refuses them in words. sale.js uses it too.
 function sumOf(text, currency) {
   const [, whole, mark, point, cents = ""] = text.match(/^([1-9]\d{0,2}([., ])\d{3}(?:\2\d{3})*|\d+)(?:([.,])(\d\d?))?$/) ?? [];
   const unclear = !whole || (mark && mark === point) || (currency === "LBP" && Number(cents));
@@ -601,14 +601,13 @@ const header = new ResizeObserver(([{ target }]) => {
   showField();
 });
 // Above the keyboard, the field in use goes first, then the name on one line, then the whole card of the sum, then "Save
-// payment". After a tap, never before its end: the page would move under the finger.
+// payment". After a tap, never before its end: the page would move under the finger. sale.js uses it too.
 function showField() {
   const field = document.activeElement;
   if (!field.matches(".app :is(.payment, .sell, .sheet) :is(input:not([type=search]), select)")) return;
   const { form } = field, account = form.closest("[name=account]"), money = $(".money", form);
   if (account && $("summary", account).offsetHeight + form.offsetHeight > height()) account.classList.add("tight"); // until the keyboard closes
   for (const it of money?.contains(field) ? [$(".main", form), money, field] : [field.closest(".field"), field]) it.scrollIntoView({ block: "nearest" });
-  sign();
 }
 addEventListener("click", showField);
 
@@ -622,51 +621,13 @@ function fitSum(field) {
 // All the sums of the form: another currency makes the sign longer, and the field shorter.
 // Not at "change": it also comes when the customer closes, and a field that is not shown has no width to fit.
 addEventListener("input", ({ target }) => target.matches(".app :is(.payment, .sell, .sheet) input:not([type=search])")
-  && (target.form.querySelectorAll("[inputmode]").forEach(fitSum), sign()));
+  && target.form.querySelectorAll("[inputmode]").forEach(fitSum));
 // Also when the form opens, when it comes back with what was typed, and when the phone is turned.
 const widths = new ResizeObserver((fields) => fields.forEach(({ target }) => fitSum(target)));
 function watchSums() {
   document.querySelectorAll(".app :is(.payment, .sell, .sheet) [inputmode]").forEach((field) => widths.observe(field));
-  document.querySelectorAll(".rest > *").forEach((part) => places.observe(part));
 }
 
-// What is typed above the total of a sale is saved with it. While a part of it is out of sight, one line right above the total
-// says what it holds, or its name if it holds nothing.
-function hiddenParts(form) {
-  const { offsetTop = 0, height = innerHeight } = visualViewport ?? {};
-  const top = Math.max(offsetTop, $(".customers", form).getBoundingClientRect().bottom); // the name may stay above them
-  const bottom = Math.min(offsetTop + height, $(".till", form).getBoundingClientRect().top);
-  return [...form.querySelectorAll(".rest > .fields > :is(.field, details)")].filter((part) => {
-    const box = part.getBoundingClientRect();
-    return box.top < top - 1 || box.bottom > bottom + 1 || (part.matches("details:not([open])") && [...part.querySelectorAll("input")].some(({ value }) => value.trim()));
-  });
-}
-function sign() {
-  const line = $(".sell[data-chosen] .above");
-  if (!line) return;
-  const form = line.closest("form"), currency = form.elements.currency.value;
-  const typed = [...form.querySelectorAll(".rest > .fields input:not([type=hidden])")].filter(({ value }) => value.trim()).map(({ name, type, value }) => {
-    const text = type === "date" ? new Date(`${value}T12:00`).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })
-      : ["paid", "pack_price"].includes(name) ? sumOf(value.trim(), currency) : value.trim().replace(/^(.{20}).{2,}/u, "$1\u2026"); // a long model
-    return name === "packs" && text === "1" ? line.dataset.one : line.dataset[name].replace("{}", () => `\u2068${text}\u2069`); // Arabic and Latin side by side
-  });
-  line.dataset.words ??= line.textContent;
-  line.textContent = typed.join(", ") || line.dataset.words;
-  form.style.setProperty("--line", `${line.offsetHeight}px`);
-  line.classList.toggle("gone", !hiddenParts(form).length);
-}
-addEventListener("click", (event) => {
-  const line = event.target.closest(".above");
-  if (!line) return;
-  event.preventDefault(); // another address would be a "popstate"
-  const form = line.closest("form"), part = hiddenParts(form)[0] ?? $(".rest .field", form);
-  if (part.matches("details")) part.open = true;
-  $("input", part).focus();
-  showField();
-});
-const places = new ResizeObserver(sign);
-for (const type of ["scroll", "resize", "focusin"]) addEventListener(type, sign, { passive: true });
-for (const type of ["scroll", "resize"]) visualViewport?.addEventListener(type, sign);
 watchSums();
 
 // "Back" of the phone closes him too, on the first screen and on his page: while he is open, the history has one more entry,
