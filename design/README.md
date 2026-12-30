@@ -163,7 +163,7 @@ What is used once a month is behind one pill, "Menu", at the top. It is a `<deta
 - A tap on a debt, or on a step, opens its line to correct it.
 - What another phone cancelled, or gave to another customer, while the page is open stays at its place, crossed out, with "Removed". What it wrote comes at the end of its card, or after the other cards.
 - At the bottom: "Payment" is the main button, and "New sale" has this customer chosen. What is rare is on the last card of the page.
-- "Forget the rest" and "Give the advance back" ask before they save, because it is money. The question names the action, the sum and the customer: "Forget the rest of $100 for Karim? It will not be paid." Before the script runs, or without it, a page with the sum and "Save" comes instead.
+- "Forget the rest" and "Give the advance back" ask before they save, because it is money. The question names the action, the sum and the customer: "Forget the rest of $100 for Karim? It will not be paid." Before the script runs, or without it, a page comes instead whose title asks the same thing: "Forget the rest for Karim? It will not be paid." Nothing is written before its "Save". The title has no sum, because the sum can still be changed under it.
 
 ## Buttons, fields and messages
 

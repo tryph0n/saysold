@@ -504,11 +504,24 @@ class EntriesTest(TestCase):
         address = reverse("write", args=[self.karim.pk, "discount"])
         shown = self.client.post(address, PageForm(page, after="Goods brought").fields)
         self.assertEqual(self.account().owes["USD"], 10000)
+        self.assertContains(shown, "Forget the rest for <bdi>Karim</bdi>?")
         self.assertEqual(PageForm(shown).fields["amount"], "100")
         self.answer(shown)
         self.assertEqual(
             Entry.objects.get(kind="discount").amount, 10000
         )  # once, and not a second page
+
+    def test_an_advance_goes_back_without_javascript_only_after_a_page_that_asks(self):
+        Entry.objects.create(
+            kind="payment", customer=self.karim, amount=3000, day="2030-01-01"
+        )
+        page = self.client.get(self.karim.get_absolute_url())
+        address = reverse("write", args=[self.karim.pk, "refund"])
+        shown = self.client.post(address, PageForm(page, after="Goods brought").fields)
+        self.assertFalse(Entry.objects.filter(kind="refund").exists())
+        self.assertContains(shown, "Give an advance back to <bdi>Karim</bdi>?")
+        self.answer(shown)
+        self.assertEqual(Entry.objects.get(kind="refund").amount, 3000)
 
     def test_the_page_of_a_customer_says_where_each_sum_went(self):
         """Every way to pay a debt, a payment on two debts, what waits, what paid nothing, and two currencies."""

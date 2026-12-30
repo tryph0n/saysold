@@ -355,6 +355,16 @@ msgstr ""
 msgid "Used for nothing"
 msgstr ""
 
+#: book/templates/book/entry.html:7
+#, python-format
+msgid "Forget the rest for <bdi>%(name)s</bdi>? It will not be paid."
+msgstr ""
+
+#: book/templates/book/entry.html:8
+#, python-format
+msgid "Give an advance back to <bdi>%(name)s</bdi>?"
+msgstr ""
+
 #: book/templates/book/owes.html:10
 msgid "All paid"
 msgstr ""
@@ -493,7 +503,7 @@ msgstr ""
 msgid "No network. Nothing was undone: it is still cancelled."
 msgstr ""
 
-#: book/templates/book/base.html:43 book/templates/book/entry.html:28
+#: book/templates/book/base.html:43 book/templates/book/entry.html:31
 msgid "No network. Nothing was undone: it is still in the book."
 msgstr ""
 
@@ -549,25 +559,25 @@ msgstr ""
 msgid "For another country, start with + and its code."
 msgstr ""
 
-#: book/templates/book/edit.html:13 book/templates/book/entry.html:24
+#: book/templates/book/edit.html:13 book/templates/book/entry.html:27
 #: book/templates/book/sell.html:54
 msgid "Yes, save"
 msgstr ""
 
-#: book/templates/book/edit.html:14 book/templates/book/entry.html:25
+#: book/templates/book/edit.html:14 book/templates/book/entry.html:28
 msgid "Save"
 msgstr ""
 
-#: book/templates/book/entry.html:6
+#: book/templates/book/entry.html:9
 #, python-format
 msgid "%(kind)s: %(name)s"
 msgstr ""
 
-#: book/templates/book/entry.html:12 book/templates/book/entry.html:13
+#: book/templates/book/entry.html:15 book/templates/book/entry.html:16
 msgid "Customer"
 msgstr ""
 
-#: book/templates/book/entry.html:14
+#: book/templates/book/entry.html:17
 msgid "Sum"
 msgstr ""
 
@@ -580,7 +590,7 @@ msgstr ""
 msgid "Paid now"
 msgstr ""
 
-#: book/templates/book/entry.html:20 book/templates/book/sell.html:32
+#: book/templates/book/entry.html:23 book/templates/book/sell.html:32
 #: book/templates/book/sell.html:46
 msgid "Since"
 msgstr ""
@@ -589,11 +599,11 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: book/templates/book/entry.html:29
+#: book/templates/book/entry.html:32
 msgid "Undo the last correction"
 msgstr ""
 
-#: book/templates/book/entry.html:30
+#: book/templates/book/entry.html:33
 #, python-format
 msgid "Written by %(name)s"
 msgstr ""

@@ -253,6 +253,7 @@ def write(request, pk, kind):
             "form": form,
             "customer": customer,
             "kind": entry.get_kind_display(),
+            "asks": kind if kind != "return" else None,
         },
         status=422 if form.errors else 200,
     )

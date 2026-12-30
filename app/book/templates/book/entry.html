@@ -1,9 +1,12 @@
-{% extends "book/base.html" %}{% load i18n money %}{# One line: a new payment or return, or the correction of any line. #}
-{% block title %}{{ kind }}{% endblock %}
+{% extends "book/base.html" %}{% load i18n money %}{# One line: a new payment or return, the correction of any line, or a question before a debt is forgotten or an advance goes back. #}
+{% block title %}{% if asks %}{{ customer.name }}{% else %}{{ kind }}{% endif %}{% endblock %}
 {% block waiting %}{% endblock %}
 {% block main %}
 <header class="bar"><a class="back" href="{% if form.name %}{% url 'owed' %}{% else %}{% url 'customer' customer.pk %}{% endif %}">{% translate "Back" %}</a>
-  <h1><bdi>{% blocktranslate with name=customer.name %}{{ kind }}: {{ name }}{% endblocktranslate %}</bdi></h1></header>
+  {# Without the sum, which can still be changed under it. #}
+  <h1>{% if asks == "discount" %}{% blocktranslate with name=customer.name %}Forget the rest for <bdi>{{ name }}</bdi>? It will not be paid.{% endblocktranslate %}
+  {% elif asks == "refund" %}{% blocktranslate with name=customer.name %}Give an advance back to <bdi>{{ name }}</bdi>?{% endblocktranslate %}
+  {% else %}<bdi>{% blocktranslate with name=customer.name %}{{ kind }}: {{ name }}{% endblocktranslate %}</bdi>{% endif %}</h1></header>
 <form method="post" action="{{ request.path }}" data-typed="{{ customer.name }}" {% if not line %}data-queue="{% url 'owed' %}"{% endif %}
   data-next="{% url 'owed' %}" {% if form.name %}data-owes="{{ account.owes_only }}"{% endif %}>
   {% csrf_token %}
