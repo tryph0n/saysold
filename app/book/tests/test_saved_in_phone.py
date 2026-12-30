@@ -9,7 +9,7 @@ from uuid import uuid4
 from django.contrib.sessions.models import Session
 from django.utils import timezone
 
-from book.models import Entry
+from book.models import Customer, Entry
 from book.statement import write_links
 
 from .test_offline import Phone, PlaywrightError, expect, without_marks
@@ -572,6 +572,106 @@ class SavedInPhoneTest(Phone):
         expect(self.summary("Karim")).to_contain_text("$180")
         self.assertEqual(self.owes(), 18000)
 
+    def test_a_question_or_a_refusal_waits_on_its_page_until_a_person_decides(self):
+        said = self.page.locator("footer > [role=status]")
+        title = "This is not in the book yet."
+        for typed, sum_, words in [
+            ("200,000", "$200,000", "Is it LBP\u00a0200,000?"),
+            ("1.5000", "$1.5000", "is not clear"),
+        ]:
+            with self.subTest(typed):
+                self.cut_the_network()
+                self.sell(typed)
+                expect(self.title).to_have_text("Sale kept in this phone")
+                self.page.get_by_role("link", name="Done").focus()
+                self.bring_the_network_back()
+                for _ in range(2):  # and again when the page is loaded again
+                    expect(self.title).to_have_text(title)
+                    expect(self.title).to_be_focused()  # its button has gone away
+                    for one in ("Karim", sum_, "On credit", words):
+                        expect(self.receipt).to_contain_text(one)
+                    # The focus says the title, and this line says the rest: nothing is heard twice.
+                    expect(said).to_contain_text(words)
+                    expect(said).not_to_contain_text(title)
+                    expect(self.page.get_by_role("alert")).to_have_count(0)
+                    expect(self.page.locator("footer > :is(a, button)")).to_have_text(
+                        ["Undo", "Remove", "Correct it", "Done"]
+                    )
+                    expect(
+                        self.page.locator("footer > :is(a, button):visible")
+                    ).to_have_text(["Remove", "Correct it"])
+                    self.page.reload()
+                self.page.get_by_role("button", name="Remove").tap()
+                expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
+                expect(self.waiting).to_have_count(0)
+                self.assertFalse(Entry.objects.exists())
+
+    def test_correct_it_moves_the_focus_to_the_form_and_no_answer_takes_it_away(self):
+        self.sell("1.5000")
+        self.correct_it()
+        expect(self.page.locator(".sell h1")).to_be_focused()
+        total = self.page.get_by_label("Total")
+        expect(total).to_have_value("1.5000")
+        total.fill("150")
+        self.cut_the_network()
+        self.page.evaluate(KEEP, self.kept_sale(str(uuid4())))  # by another tab
+        self.page.evaluate("exchange()")
+        self.until("!$('#offline').hidden")
+        expect(total).to_have_value("150")
+        self.bring_the_network_back()
+        self.wait_for(lambda: self.owes() == 18000, "the other sale is written")
+        self.until("Boolean(timer) && !sending")
+        expect(total).to_have_value("150")
+
+    def kept_sale(self, entry):
+        """$180 on credit for Karim, as a page writes it in the queue."""
+        fields = {
+            "customer": str(self.karim.pk),
+            "amount": "180",
+            "currency": "USD",
+            "credit": "",
+            "day": str(timezone.localdate()),
+        }
+        return {
+            "id": entry,
+            "at": 1,
+            "url": f"{self.live_server_url}/sell/",
+            "fields": [list(field) for field in fields.items()],
+            "customer": str(self.karim.pk),
+            "name": None,
+            "typed": ["Karim", "$180", "On credit"],
+        }
+
+    def test_an_entry_corrected_in_another_tab_offers_no_second_correction(self):
+        self.sell("1.5000")
+        expect(self.receipt).to_contain_text("is not clear")
+        other = self.phone.new_page()
+        other.goto(self.live_server_url)
+        other.get_by_role("button", name="Correct it").tap()
+        other.get_by_label("Total").fill("150")
+        other.get_by_role("button", name="On credit", exact=True).tap()
+        expect(other.locator("main:not([data-phone]) .receipt")).to_contain_text("$150")
+        expect(self.title).to_have_text("This is not in the book yet.")
+        expect(self.page.get_by_role("link", name="Done")).to_be_visible()
+        expect(self.page.get_by_role("button", name="Correct it")).to_have_count(0)
+        self.assertEqual(self.owes(), 15000)
+
+    def test_a_refused_payment_of_a_customer_who_is_gone_can_be_removed(self):
+        self.debt("Samir")
+        self.open_a_new_copy()
+        self.cut_the_network()
+        self.open("Samir")
+        self.pay("20")
+        Entry.objects.all().delete()
+        Customer.objects.filter(name="Samir").delete()
+        self.bring_the_network_back()
+        expect(self.title).to_have_text("This is not in the book yet.")
+        expect(self.receipt).to_contain_text("Samir")
+        self.page.get_by_role("button", name="Remove").press("Enter")
+        expect(self.page.get_by_role("link", name="New sale")).to_be_visible()
+        expect(self.waiting).to_have_count(0)
+        self.assertFalse(Entry.objects.exists())
+
     def test_before_the_phone_has_a_copy_of_the_page_the_first_screen_says_what_waits(
         self,
     ):
@@ -586,24 +686,8 @@ class SavedInPhoneTest(Phone):
 
     def test_an_entry_kept_by_an_earlier_script_is_sent_and_counts_once(self):
         """Its page was the first screen: the answer comes there, in one sentence."""
-        fields = {
-            "customer": str(self.karim.pk),
-            "amount": "180",
-            "currency": "USD",
-            "credit": "",
-            "day": str(timezone.localdate()),
-        }
         entry = str(uuid4())
-        item = {
-            "id": entry,
-            "at": 1,
-            "url": f"{self.live_server_url}/sell/",
-            "fields": [list(field) for field in fields.items()],
-            "customer": str(self.karim.pk),
-            "name": None,
-            "typed": ["Karim", "$180", "On credit"],
-        }
-        self.page.evaluate(KEEP, item)
+        self.page.evaluate(KEEP, self.kept_sale(entry))
         self.page.reload()
         expect(self.said).to_contain_text("$180, on credit")
         expect(self.waiting).to_have_count(0)

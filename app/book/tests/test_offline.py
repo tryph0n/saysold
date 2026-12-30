@@ -154,6 +154,10 @@ class Phone(StaticLiveServerTestCase):
         """Leave the page after saving. With a key: a tap at once could be taken for the second one of "Save"."""
         self.page.get_by_role("link", name="Done").press("Enter")
 
+    def correct_it(self):
+        """On the page after saving, or in the row of the first screen. With a key, as in done()."""
+        self.page.get_by_role("button", name="Correct it").press("Enter")
+
     def expect_saved(self, words):
         """The page after saving, as the server writes it, says this. The phone writes "data-phone" on its own."""
         expect(
@@ -567,7 +571,7 @@ class OfflineTest(Phone):
         self.bring_the_network_back()
         self.page.evaluate("dispatchEvent(new Event('online'))")
         expect(self.waiting).to_contain_text("is not clear")
-        self.page.get_by_role("button", name="Correct it").tap()
+        self.correct_it()
         self.page.get_by_label("Total").fill("1,500")
         self.page.get_by_role("button", name="On credit", exact=True).tap()
         self.expect_saved("$1,500")
@@ -590,7 +594,7 @@ class OfflineTest(Phone):
         self.bring_the_network_back()
         self.page.evaluate("dispatchEvent(new Event('online'))")
         expect(self.waiting).to_contain_text("Check the date")
-        self.page.get_by_role("button", name="Correct it").tap()
+        self.correct_it()
         expect(self.page.get_by_label("Date", exact=True)).to_have_value(
             str(today + timedelta(days=5))
         )
@@ -671,8 +675,10 @@ class OfflineTest(Phone):
         self.page.get_by_label("Total").fill("180")
         self.page.get_by_label("Paid now").fill("200")
         self.page.get_by_role("button", name="On credit", exact=True).tap()
-        expect(self.waiting).to_contain_text("$200 is more than the sale. Right?")
-        self.page.get_by_role("button", name="Correct it").tap()
+        expect(self.page.locator(".receipt .problem")).to_have_text(
+            "Paid now: $200 is more than the sale. Right?"
+        )
+        self.correct_it()
         expect(self.page.get_by_label("Paid now")).to_have_value("200")
         follows_the_sale()
         self.page.get_by_role("button", name="Yes, save").tap()
@@ -693,11 +699,11 @@ class OfflineTest(Phone):
             )
 
         self.sell("180", before_saving=as_an_older_page)
-        expect(self.waiting.locator(".reason")).to_have_text(
+        expect(self.page.locator(".receipt .problem")).to_have_text(
             "The part paid now was typed as LBP\u00a04,475,000. Write it in USD, the currency of this sale."
         )
         self.assertFalse(Entry.objects.exists())
-        self.page.get_by_role("button", name="Correct it").tap()
+        self.correct_it()
         expect(self.page.get_by_label("Paid now")).to_have_value("4,475,000")
         self.page.get_by_label("Paid now").fill("50")
         self.page.get_by_role("button", name="On credit", exact=True).tap()
@@ -712,11 +718,12 @@ class OfflineTest(Phone):
             "1.5000",
             before_saving=lambda: self.page.get_by_label("Paid now").fill("500,000"),
         )
-        expect(self.waiting.locator(".reason")).to_have_text(
+        problem = self.page.locator(".receipt .problem")
+        expect(problem).to_have_text(
             "“1.5000” is not clear. Write it like 1500 or 1,500.50. "
             "Paid now: $500,000 is a lot of money. Right?"
         )
-        self.assertTrue(self.looks_wrong(self.waiting))  # one of them is a refusal
+        self.assertTrue(self.looks_wrong(problem))  # one of them is a refusal
 
     def looks_wrong(self, place):
         """It has the colour of an error, on its edge or in its words."""
@@ -738,13 +745,14 @@ class OfflineTest(Phone):
         ]:
             with self.subTest(amount):
                 self.sell(amount)
-                expect(self.waiting).to_contain_text(words)
-                self.assertEqual(self.looks_wrong(self.waiting), wrong)
-                self.page.get_by_role("button", name="Correct it").tap()
-                message = self.page.get_by_role("alert")
-                expect(message).to_contain_text(words)
-                self.assertEqual(self.looks_wrong(message), wrong)
-                self.page.goto(self.live_server_url)
+                for place in [".receipt .problem", ".sell .problem", "#waiting li"]:
+                    message = self.page.locator(place)
+                    expect(message).to_contain_text(words)
+                    self.assertEqual(self.looks_wrong(message), wrong, place)
+                    if place == ".receipt .problem":
+                        self.correct_it()
+                    elif place == ".sell .problem":
+                        self.page.goto(self.live_server_url)
                 self.page.get_by_role("button", name="Remove").tap()
                 expect(self.waiting).to_have_count(0)
 
@@ -780,8 +788,8 @@ class OfflineTest(Phone):
 
     def test_a_refused_entry_says_why_and_opens_again_as_it_was_typed(self):
         self.sell("1.5000")
-        expect(self.waiting).to_contain_text("is not clear")
-        self.page.get_by_role("button", name="Correct it").tap()
+        expect(self.page.locator(".receipt .problem")).to_contain_text("is not clear")
+        self.correct_it()
         expect(self.page.get_by_label("Total")).to_have_value("1.5000")
         self.page.get_by_label("Total").fill("1,500")
         self.page.get_by_role("button", name="On credit", exact=True).tap()
@@ -1008,11 +1016,11 @@ class OfflineTest(Phone):
         self.page.locator(".sum fieldset label", has_text="$").tap()
         self.page.get_by_label("Sum").fill("50")
         self.page.get_by_role("button", name="Save").tap()
-        expect(self.waiting.locator(".typed")).to_contain_text("$50")
-        expect(self.waiting.locator(".reason")).to_have_text(
+        expect(self.page.locator(".receipt .sum")).to_have_text("$50")
+        expect(self.page.locator(".receipt .problem")).to_have_text(
             "Write the goods brought back in LBP, the currency of their sale."
         )
-        self.page.get_by_role("button", name="Correct it").tap()
+        self.correct_it()
         expect(dollars).to_be_checked()  # as it was typed
         self.page.locator(".sum fieldset label", has_text="LBP").tap()
         self.page.get_by_label("Sum").fill("4,475,000")
@@ -1818,7 +1826,7 @@ class OfflineTest(Phone):
         self.debt("Samir", 7000)
         self.open_a_new_copy()
         self.open("Karim")
-        self.pay("1.5000")
+        self.from_the_list(lambda: self.pay("1.5000"))
         expect(self.waiting).to_contain_text("is not clear")
         self.open("Karim")
         self.expect_no_statement("[name=account][open]")
@@ -1966,7 +1974,7 @@ class OfflineTest(Phone):
         self.debt("Samir", 700000)
         self.open_a_new_copy()
         self.open("Karim")
-        self.pay("1.5000")
+        self.from_the_list(lambda: self.pay("1.5000"))
         expect(self.waiting).to_contain_text("is not clear")
         new_sale = self.page.get_by_role("link", name="New sale")
         self.page.set_viewport_size({"width": 320, "height": 568})
@@ -2471,7 +2479,7 @@ class OfflineTest(Phone):
         """No network, a refused entry, two that wait, and the yellow line: all at once, on the smallest phone."""
         self.debt("Karim", 5000)
         self.open_a_new_copy()
-        self.sell("1.5000")
+        self.from_the_list(lambda: self.sell("1.5000"))
         expect(self.waiting).to_contain_text("is not clear")
         self.cut_the_network()
         for amount in ["10", "20"]:

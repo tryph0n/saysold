@@ -337,14 +337,14 @@ body:has([name="account"][open]) > main, body:has([name="account"][open]) > foot
 .saved > div { flex: 1; min-inline-size: 0; }
 .app .saved h1 { font-size: min(var(--size-title), 9vw); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .saved .leaf { background: var(--card); }
-:is(.saved, .sheet) h1:focus { outline: 0; } /* saved.js puts it there for a screen reader: nothing to press */
+h1:focus { outline: 0; } /* saved.js puts it there for a screen reader: nothing to press */
 html:has(.receipt) { scroll-padding-block-end: 6rem; } /* what takes the focus comes above "Undo" and "Done" */
 .receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
 .app .receipt h2 { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .app .receipt > .sum { justify-self: start; font-size: min(var(--size-hero), 12vw); letter-spacing: -.035em; line-height: 1.15; }
 .app .receipt > .long { font-size: min(.77 * var(--size-hero), 9.2vw); }
 .receipt > p:not(.waits) { color: var(--soft); }
-.receipt > .steps, .receipt > .send { margin-block-start: var(--s2); }
+.receipt > :is(.steps, .send, .problem) { margin-block-start: var(--s2); }
 .left + .left { margin-block-start: var(--s2); }
 
 /* One debt, or the money that waits: its title, a line for each sum, and what is left. A line has the height of one line of

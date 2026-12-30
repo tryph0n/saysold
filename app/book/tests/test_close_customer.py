@@ -119,7 +119,7 @@ class CloseCustomerTest(Phone):
         self.assertEqual(self.page.url, "about:blank")
 
     def test_forward_from_a_refused_entry_being_corrected_shows_the_customer(self):
-        self.sell("1.5000")
+        self.from_the_list(lambda: self.sell("1.5000"))
         expect(self.waiting).to_contain_text("not clear")
         self.summary("Samir").tap()
         self.back()

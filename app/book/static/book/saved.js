@@ -7,7 +7,7 @@ const savedPage = (() => {
   const addressOf = (id) => `${COMMON}${id}/`;
   const id = () => (location.pathname.startsWith(COMMON) ? location.pathname.slice(COMMON.length, -1) : "");
   const states = Object.fromEntries([...document.querySelectorAll("template[data-state]")].map(({ dataset, content }) => [dataset.state, content]));
-  let state = document.querySelector("main .receipt[data-name]") ? "written" : ""; // or one of the templates, or "left"
+  let state = document.querySelector("main .receipt[data-name]") ? "written" : ""; // or one of the templates, "left", or "form"
   let last = document.querySelector("main")?.outerHTML; // what the server wrote in <main>, or "" when the phone wrote there
 
   // The way to the page of a new entry. Its copy is written at its own address too: a sw.js of an earlier version knows
@@ -25,18 +25,21 @@ const savedPage = (() => {
   const dropCopy = async () => (await caches.open("pages")).delete(location.pathname);
   if (id()) dropCopy().catch(() => {});
 
-  // Another content. Its title is heard once: it takes the focus of what goes away, or else the line that is there for it says it.
+  // Another content. Its title is heard once: it takes the focus of what goes away, or else the line that is there for it
+  // says it. This line says a question too, or what is wrong.
   function change(write) {
     const before = $("main h1")?.textContent, focused = document.activeElement;
     write();
-    const title = $("main h1"), fresh = title.textContent !== before;
+    const title = $("main h1"), fresh = title.textContent !== before, moved = !before || (focused !== document.body && !inSight(focused));
     if (fresh) {
       document.title = title.textContent;
       scrollTo(0, 0);
     }
-    if (!before || (focused !== document.body && document.activeElement === document.body)) focusTitle();
-    else if (fresh) $("footer > [role=status]").textContent = title.textContent;
+    if (moved) focusTitle();
+    const words = [fresh && !moved && title.textContent, $("main .problem p")?.textContent].filter(Boolean).join(" ");
+    if (words) $("footer > [role=status]").textContent = words;
   }
+  const inSight = (piece) => piece.getClientRects().length && getComputedStyle(piece).visibility === "visible";
   function focusTitle() {
     const title = $("main h1");
     title.tabIndex = -1;
@@ -50,16 +53,27 @@ const savedPage = (() => {
     change(() => {
       $("main").replaceChildren(content);
       $("main").dataset.phone = "";
+      setButtons(name);
     });
     state = name;
     last = "";
   }
 
+  // "Remove" and "Correct it" take the places of "Undo" and "Done" while a person has to decide.
+  function setButtons(name) {
+    for (const button of document.querySelectorAll("footer > [data-do]")) button.hidden = name !== "refused";
+    for (const button of document.querySelectorAll("footer > :is(a, .gone)")) button.hidden = name === "refused";
+  }
+
   // What was typed. Only the server reads a sum, and counts.
-  function fill(content, { url, name, typed, fields }) {
-    const { day, amount, currency } = Object.fromEntries(fields), kind = url.match(/(\w+)\/$/)[1], title = $("h1", content);
+  function fill(content, { url, name, typed, fields, reason, asks }) {
+    const { day, amount, currency } = Object.fromEntries(fields), kind = url.match(/(\w+)\/$/)[1], title = $("h1", content), said = title.dataset[kind], problem = $(".problem", content);
     const date = new Date(`${day}T12:00`), { lang } = document.documentElement, thisYear = date.getFullYear() === new Date().getFullYear();
-    title.textContent = title.dataset[kind];
+    if (said) title.textContent = said;
+    if (problem) {
+      problem.classList.toggle("question", Boolean(asks));
+      $("p", problem).textContent = reason;
+    }
     $(".leaf b", content).textContent = date.getDate();
     $(".leaf small", content).textContent = date.toLocaleDateString(lang, { month: "short" });
     $("header p", content).className = thisYear ? "unseen" : "note"; // as in saved.html
@@ -70,18 +84,20 @@ const savedPage = (() => {
     sum.hidden = !text; // packs alone
     sum.classList.toggle("long", sum.textContent.length > "999,999,999".length);
     if (text.includes("\u00a0")) sum.prepend(Object.assign(document.createElement("small"), { textContent: `${currency}\u00a0` }));
-    more.textContent = kind === "sell" ? typed.slice(1).filter((word) => word !== text).join(", ") : ""; // On credit. The other titles say it all
+    more.textContent = kind === "sell" || !said ? typed.slice(1).filter((word) => word !== text).join(", ") : ""; // On credit. The other titles say it all
     more.hidden = !more.textContent;
   }
 
   // What the queue holds has changed. Once the server has said what it knows, this page follows the server.
   function follow(items) {
-    if (!id() || state === "written") return;
+    if (!id() || saving || state === "written" || state === "form") return;
     const item = items.find((one) => one.id === id());
-    if (item?.html) return goTo("/"); // refused, or a question: its row is there
-    const now = item ? "waiting" : items.some((one) => isRemoval(one, id())) ? "removed" : "";
+    const now = item?.html ? "refused" : item ? "waiting" : items.some((one) => isRemoval(one, id())) ? "removed" : "";
     if (now && now !== state) put(now, item);
-    else if (!now && state === "waiting") state = "left"; // from another tab. What is there stays until renew() or noNetwork()
+    else if (!now && ["waiting", "refused"].includes(state)) { // from another tab. What is there stays until renew() or noNetwork()
+      state = "left";
+      setButtons(state);
+    }
     if (state === "waiting") $("main .waits span").textContent = item.noAnswer ? $("main .receipt").dataset.noAnswer : $(".waits span", states.waiting).textContent;
   }
   const isRemoval = ({ url }, id) => url === removalOf(id);
@@ -95,6 +111,7 @@ const savedPage = (() => {
     if (html !== last) {
       change(() => {
         $("main").replaceWith(main);
+        setButtons("written");
         changeUndo($("footer > form", page));
       });
       last = html;
@@ -115,10 +132,10 @@ const savedPage = (() => {
 
   // The sums and the statement of the page come together: another phone may write for this customer.
   async function renew() {
-    if (!id() || (await waiting()).some((item) => item.id === id() || isRemoval(item, id()))) return;
+    if (!id() || state === "form" || (await waiting()).some((item) => item.id === id() || isRemoval(item, id()))) return;
     const { response, page, sure } = await askSignedIn(location.pathname);
     if (!(response.ok || response.status === 404) || !page.body.dataset.written) throw new Error("not one of our pages");
-    if (saving) return; // "Undo" is on its way, and this answer may be older
+    if (saving || state === "form") return; // "Undo" is on its way, and this answer may be older. Or something is being typed here
     show(page, sure());
   }
 
@@ -141,11 +158,35 @@ const savedPage = (() => {
 
   // The copy of the first screen, in the place of this page: a link would add one more to the history.
   addEventListener("click", (event) => {
-    if (!id() || !event.target.closest("footer > a")) return;
+    const button = id() && event.target.closest("footer > :is(a, [data-do])");
+    if (!button) return;
     event.preventDefault();
-    goTo("/");
+    if (button.dataset.do) decide(button);
+    else goTo("/");
   });
 
-  const noNetwork = () => id() && (state === "left" || !$("main h1")) && put("missing");
+  async function decide(button) {
+    const item = (await waiting()).find((one) => one.id === id()); // as it is now: another tab has the same buttons
+    if (!item || saving) return follow(await waiting());
+    if (button.dataset.do === "correct") {
+      state = "form";
+      reopen(item);
+      document.querySelectorAll("main .problem").forEach((problem) => problem.removeAttribute("role")); // it was heard here already
+      return focusTitle();
+    }
+    if (mayRemove(button, item)) remove(item);
+  }
+  async function remove(item) {
+    saving = true;
+    try {
+      await discard(item);
+    } catch { // the phone could not write it: the entry is still there, as the page says, and the button can be tapped again
+      saving = false;
+      return;
+    }
+    goTo("/");
+  }
+
+  const noNetwork = () => id() && state !== "form" && (state === "left" || !$("main h1")) && put("missing");
   return { isOf: (item) => item.id === id(), pathTo, follow, show, renew, arrive, noNetwork };
 })();

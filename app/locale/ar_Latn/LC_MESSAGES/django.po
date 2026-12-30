@@ -498,11 +498,12 @@ msgstr ""
 msgid "Not sent yet. It leaves by itself, and then counts in the sums."
 msgstr ""
 
-#: book/templates/book/phone_states.html:10
+#: book/templates/book/phone_states.html:16
 msgid "No network. This page cannot be shown now."
 msgstr ""
 
-#: book/templates/book/saved.html:2 book/templates/book/saved.html:7
+#: book/templates/book/phone_states.html:12 book/templates/book/saved.html:2
+#: book/templates/book/saved.html:7
 msgid "This is not in the book yet."
 msgstr ""
 
@@ -518,7 +519,7 @@ msgstr ""
 msgid "See the last change"
 msgstr ""
 
-#: book/templates/book/saved.html:34
+#: book/templates/book/saved.html:37
 msgid "Done"
 msgstr ""
 
@@ -632,20 +633,20 @@ msgid "Not sent yet. It will try again."
 msgstr ""
 
 #: book/saved.py:37 book/templates/book/base.html:36
-#: book/templates/book/customer.html:30 book/templates/book/phone_states.html:9
+#: book/templates/book/customer.html:30 book/templates/book/phone_states.html:15
 msgid "Removed"
 msgstr ""
 
-#: book/templates/book/base.html:37
+#: book/templates/book/base.html:37 book/templates/book/saved.html:35
 msgid "Correct it"
 msgstr ""
 
-#: book/templates/book/base.html:38
+#: book/templates/book/base.html:38 book/templates/book/saved.html:34
 #, python-format
 msgid "Remove this? It will not be written: %(entry)s"
 msgstr ""
 
-#: book/templates/book/base.html:38
+#: book/templates/book/base.html:38 book/templates/book/saved.html:34
 msgid "Remove"
 msgstr ""
 

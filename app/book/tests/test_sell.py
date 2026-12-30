@@ -60,8 +60,8 @@ class SellTest(Phone):
                 self.page.get_by_text("Model and price of a pack").tap()
             self.page.get_by_label(label).fill(value)
         self.page.get_by_role("button", name="On credit", exact=True).tap()
-        self.page.get_by_role("button", name="Correct it").tap()
-        expect(self.page.get_by_role("alert")).to_contain_text("more than the sale")
+        self.correct_it()
+        expect(self.page.locator(".problem")).to_contain_text("more than the sale")
         expect(self.page.locator(".row:visible")).to_have_text("Karim")
         # The keys are gone, so each number has the keyboard of the phone.
         expect(self.page.locator(".key:visible, [inputmode=none]")).to_have_count(0)

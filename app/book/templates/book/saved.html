@@ -30,5 +30,8 @@
 <p class="unseen" role="status"></p>{# saved.js says a new title here, for a screen reader #}
 {% block undo %}{% if undo %}{% include "book/undo.html" with look="button second" %}
 {% elif not entry and not title %}<button type="button" class="button second gone">{% translate "Undo" %}</button>{# it holds the place: "Done" must not move when the entry comes #}{% endif %}{% endblock %}
+{% if not entry %}{# phone_states.html: in the place of the two others, for an entry that was refused or that has a question #}
+<button type="button" class="button second" data-do="remove" data-ask="{% blocktranslate with entry="{entry}" %}Remove this? It will not be written: {{ entry }}{% endblocktranslate %}" hidden>{% translate "Remove" %}</button>
+<button type="button" class="main button" data-do="correct" hidden>{% translate "Correct it" %}</button>{% endif %}
 {# With "?done", the browser asks for the page. saved.js shows its copy, with the sums after the entry. #}
 <a class="main button" href="{% url 'owed' %}?done">{% translate "Done" %}</a>{% endblock %}

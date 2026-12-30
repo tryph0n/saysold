@@ -485,10 +485,10 @@ function row(item) {
   $(".typed", row).append(...item.typed.map((word) => Object.assign(document.createElement("bdi"), { textContent: word })));
   reason.textContent = item.html ? item.reason : item.noAnswer ? reason.dataset.noAnswer : reason.textContent;
   open.onclick = () => reopen(item);
-  const question = remove.dataset.ask.replace("{entry}", () => item.typed.join(", ")); // a function: "$&" in a string is a command
-  remove.onclick = () => confirm(question) && drop(item);
+  remove.onclick = () => mayRemove(remove, item) && drop(item);
   return row;
 }
+const mayRemove = ({ dataset }, item) => confirm(dataset.ask.replace("{entry}", () => item.typed.join(", "))); // a function: "$&" in a string is a command
 
 // The row or the page of the customer of an entry that waits. By name when he was new: letter for letter first, as in forms.py.
 function placeOf({ customer, name }) {
@@ -554,13 +554,13 @@ function reopen(item) {
 
 // The server may have the entry already, if only its answer was lost. So it is told, by an entry of its own.
 const removalOf = (id) => `/line/${id}/cancel/`; // its address
+async function discard({ id, html, customer, name, typed }) {
+  if (html) return forget(id);
+  await keep({ url: removalOf(id), fields: [], customer, name, typed, removed: true }, id);
+  tellTabs();
+}
 async function drop(item) {
-  const { id, html, customer, name, typed } = item;
-  if (html) await forget(id);
-  else {
-    await keep({ url: removalOf(id), fields: [], customer, name, typed, removed: true }, id);
-    tellTabs();
-  }
+  await discard(item);
   doubt();
   await showWaiting();
   exchange();
@@ -785,7 +785,7 @@ const isSecond = ({ clientX: x, clientY: y, timeStamp: at }) => // half a second
 addEventListener("click", (event) => {
   const { clientX: x, clientY: y, timeStamp: at, target, detail: finger } = event, second = stopped || (finger && isSecond(event));
   stopped = false;
-  toggled = finger && (second || target.closest(`[name=account] > summary, .above, form button:not([type=button]), footer > a, ${CHOICE}`)) && { x, y, at };
+  toggled = finger && (second || target.closest(`[name=account] > summary, .above, form button:not([type=button]), footer > :is(a, button), ${CHOICE}`)) && { x, y, at };
   if (!second || target.matches("[inputmode]")) return;
   event.preventDefault();
   event.stopImmediatePropagation();

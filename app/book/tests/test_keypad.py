@@ -148,7 +148,7 @@ class KeypadTest(Phone):
     def test_what_is_pasted_stays_as_it_is_and_is_read_or_refused_as_shown(self):
         self.debt("Karim", 900000000, "LBP")
         self.open_a_new_copy()
-        asked, page = ".news", "main:not([data-phone]) .receipt"
+        asked, page = ".receipt .problem", "main:not([data-phone]) .receipt"
         for text, key, shown, place, said in [
             ("١٥٠٠", None, "١٥٠٠", asked, "LBP\u00a01,500"),
             ("١٥٠٠", "7", "١٥٠٠7", asked, "LBP\u00a015,007"),
@@ -164,7 +164,7 @@ class KeypadTest(Phone):
                 expect(self.sum).to_have_value(shown)
                 self.save.tap()
                 expect(self.page.locator(place)).to_contain_text(said)
-                expect(self.opened).to_have_count(0)
+                self.page.goto(self.live_server_url)
 
     def test_no_key_turns_cents_into_thousands(self):
         """The server reads "12.500" as twelve thousand five hundred. A key that would give it says why it types nothing."""
