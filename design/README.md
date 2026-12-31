@@ -1,6 +1,6 @@
 # The look of the app
 
-These rules hold for each page of the app. The colours, the sizes and the pieces are in `app/book/static/book/style.css`; the icons are in `app/book/templates/book/icons.html`. The public page (`site/`) has its own look.
+These rules hold for each page of the app. The colours, the sizes and the pieces are in `app/book/static/book/style.css`; the icons are in `app/book/templates/book/icons.html`. The public page (`site/`) shows the same look and has its own rules, in `site/DESIGN.md`.
 
 The app is read in full sun and used with one thumb, by people who are in the middle of a sale. The first thing to read is who owes what, and since when. The calendar leaf stands for "since when": it is the sign of the app, on its icon too.
 
@@ -173,6 +173,8 @@ A page for no network is one card: its title says what is true, the line under i
 ## How the page after saving is written
 
 One page says what was written and what is owed now. It is the answer to "is it in the book?", so it is read at one look.
+
+An old debt has no such page. Old debts are copied one after the other, so its form comes back at once for the next one, and the bar at the bottom says what was written, with its "Undo".
 
 - On the ground: the day of the entry on a leaf, and what was done as the title: "Payment written". The day is also in words, for a screen reader, and for everybody when it is a day of another year.
 - One card: the name, the sum that was written, which is the largest thing of the page, and the other facts, one short sentence each. Then, on an inset, what is owed now. "Owes nothing now" is written in words, never as a zero.
