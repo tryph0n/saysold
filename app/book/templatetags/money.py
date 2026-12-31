@@ -1,7 +1,8 @@
+import re
 from uuid import uuid4
 
 from django import template
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import SafeString, mark_safe
 
 from book import amounts, forms, statement
@@ -22,11 +23,13 @@ def draw_id() -> SafeString:
     return format_html('<input type="hidden" name="id" value="{}">', uuid4())
 
 
-LONG = len("999,999,999")
+# A sum in a sentence, as show_amount writes it. The same in queue.js.
+SUM = re.compile(r"((?:\$|LBP\u00a0)[\d.,]*\d)")
 
 
-def _long(amount: int, currency: str) -> str:
-    return " long" if len(amounts.plain_amount(amount, currency)) > LONG else ""
+def _length(shown: str) -> str:
+    name = amounts.length_of(shown)
+    return f" {name}" if name else ""
 
 
 @register.filter("less")
@@ -38,10 +41,11 @@ def write_less(amount: int, currency: str) -> SafeString:
 @register.filter("sum")
 def write_sum(amount: int, currency: str, sign: str = "") -> SafeString:
     """A sum as a piece of the design, with its currency in small letters (see design/README.md)."""
-    unit, space, number = amounts.show_amount(amount, currency).rpartition("\u00a0")
+    shown = amounts.show_amount(amount, currency)
+    unit, space, number = shown.rpartition("\u00a0")
     return format_html(
         '<bdi class="sum{}" dir="ltr">{}{}{}</bdi>',
-        _long(amount, currency),
+        _length(shown),
         sign,
         format_html("<small>{}{}</small>", unit, space) if unit else "",
         number,
@@ -51,10 +55,23 @@ def write_sum(amount: int, currency: str, sign: str = "") -> SafeString:
 @register.filter("within")
 def write_within(amount: int, currency: str) -> SafeString:
     """A sum inside a sentence: it is never cut, and right-to-left words around it do not move its sign."""
+    return _keep_whole(amounts.show_amount(amount, currency))
+
+
+def _keep_whole(shown: str) -> SafeString:
     return format_html(
-        '<bdi class="within{}" dir="ltr">{}</bdi>',
-        _long(amount, currency),
-        amounts.show_amount(amount, currency),
+        '<bdi class="within{}" dir="ltr">{}</bdi>', _length(shown), shown
+    )
+
+
+@register.filter("with_sums")
+def mark_sums(words: object) -> SafeString:
+    """A message or a question that is already a text: each sum in it as with write_within."""
+    parts = SUM.split(str(words))
+    return format_html_join(
+        "",
+        "{}",
+        ((_keep_whole(part) if n % 2 else part,) for n, part in enumerate(parts)),
     )
 
 

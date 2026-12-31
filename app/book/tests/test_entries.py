@@ -40,6 +40,11 @@ User = get_user_model()
 NOW = datetime(2030, 6, 15, 9, 0, tzinfo=UTC)
 
 
+def without_bdi(page):
+    """The HTML with each sum of a sentence in its words: on the page, a sum is a piece of its own."""
+    return re.sub("</?bdi[^>]*>", "", page.content.decode())
+
+
 class PageForm(HTMLParser):
     """What a browser would send with a form of a page, as it stands: the first one, or the first after some words."""
 
@@ -960,7 +965,7 @@ class EntriesTest(TestCase):
             (self.answer(edit, phone="03 999 999"), "Is it right for both?", "phone"),
         ]:
             with self.subTest(words):
-                html = page.content.decode()
+                html = without_bdi(page)
                 shown = re.search(f"<p>[^<]*{re.escape(words)}", html).start()
                 before = re.findall(
                     r'<(?:input|select)[^>]* name="(\w+)"', html[:shown]
@@ -1199,10 +1204,10 @@ class EntriesTest(TestCase):
                 self.owe(**debts)
                 page = self.pay(**typed)
                 self.assertEqual(self.asked(page), [question])
-                self.assertContains(
-                    page,
+                self.assertEqual(page.status_code, 422)
+                self.assertIn(
                     f"Without this payment, \u2068Karim\u2069 owes {owed}.",
-                    status_code=422,
+                    without_bdi(page),
                 )
                 self.assertFalse(Entry.objects.filter(kind="payment").exists())
                 self.assertEqual(self.answer(page).status_code, 302)
@@ -1292,10 +1297,10 @@ class EntriesTest(TestCase):
                     f"{typed} is more than \u2068{name}\u2069 owes in",
                     self.asked(back)[0],
                 )
-                self.assertContains(
-                    back,
+                self.assertEqual(back.status_code, 422)
+                self.assertIn(
                     f"Without this payment, \u2068{name}\u2069 owes {owed}.",
-                    status_code=422,
+                    without_bdi(back),
                 )
         # All that he owes in LBP: the old version does not count against the new one.
         self.assertEqual(self.answer(page, amount="4,475,000").status_code, 302)
@@ -1631,7 +1636,9 @@ class EntriesTest(TestCase):
         page = self.client.post(
             reverse("cancel", args=[sale]), {"answer": "message"}
         )  # to queue.js: the page of the cancellation is in test_saved.py
-        self.assertContains(page, "The return of $60 no longer counts.", count=1)
+        self.assertEqual(
+            without_bdi(page).count("The return of $60 no longer counts."), 1
+        )
 
     def test_each_page_for_no_network_says_only_what_is_true(self):
         for case, text in {

@@ -1,4 +1,4 @@
-{% load i18n static %}{% get_current_language_bidi as rtl %}<!doctype html>
+{% load i18n money static %}{% get_current_language_bidi as rtl %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE }}" dir="{{ rtl|yesno:'rtl,ltr' }}">
 <head>
 <meta charset="utf-8">
@@ -41,7 +41,7 @@
     </section>
     {% endblock %}
     <div id="said" role="status">{% for message in messages %}{% with undo=message.extra_tags %}
-      <div class="said {{ message.level_tag }}"><p>{{ message }}</p>
+      <div class="said {{ message.level_tag }}"><p>{{ message|with_sums }}</p>
         {% if undo %}{% include "book/undo.html" %}{% endif %}
       </div>{% endwith %}{% endfor %}</div>
   </div>

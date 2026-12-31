@@ -132,6 +132,15 @@ function sumOf(text, currency) {
   return (currency === "LBP" ? "LBP\u00a0" : "$") + number;
 }
 
+// How long a sum is, for its size: as LENGTHS in amounts.py.
+function lengthOf(sum) {
+  const signs = sum.replace(/^\D+/, "").length;
+  return signs >= "100,000,000,000".length ? " longest" : signs >= "1,000,000,000".length ? " longer" : signs >= "100,000,000".length ? " long" : "";
+}
+// Words with sums in them: a part of a sum would read as another sum, so each one stays on one line, as with mark_sums.
+const withSums = (words) => words.split(/((?:\$|LBP\u00a0)[\d.,]*\d)/).map((part, n) => (n % 2
+  ? Object.assign(document.createElement("bdi"), { className: `within${lengthOf(part)}`, dir: "ltr", textContent: part }) : part));
+
 async function leave(form, button) {
   if ((await waiting()).length) $(".problem", form).hidden = false;
   else sendNow(form, button); // the copies are erased by the sign-in page: without network, nothing is lost
@@ -498,7 +507,7 @@ async function showWaiting() {
   $("ul", box).replaceChildren(...refused.map(row));
   $("details ul", box).replaceChildren(...others.map(row));
   $("b", box).textContent = others.filter((item) => !item.removed).length;
-  $(".last", box).textContent = last ? last.typed.join(", ") : "";
+  $(".last", box).replaceChildren(...withSums(last ? last.typed.join(", ") : ""));
   $("details", box).open ||= others.length < 2; // several: their number and the last one, on a line that opens the list
   return items;
 }
@@ -507,8 +516,8 @@ function row(item) {
   const row = $("#waiting template").content.firstElementChild.cloneNode(true), reason = $(".reason", row);
   const [open, remove] = row.querySelectorAll("button");
   row.className = item.asks ? "asked" : item.html ? "refused" : item.removed ? "removed" : "";
-  $(".typed", row).append(...item.typed.map((word) => Object.assign(document.createElement("bdi"), { textContent: word })));
-  reason.textContent = item.html ? item.reason : item.noAnswer ? reason.dataset.noAnswer : reason.textContent;
+  for (const word of item.typed) $(".typed", row).appendChild(document.createElement("bdi")).append(...withSums(word));
+  reason.replaceChildren(...withSums(item.html ? item.reason : item.noAnswer ? reason.dataset.noAnswer : reason.textContent));
   open.onclick = () => reopen(item);
   remove.onclick = () => mayRemove(remove, item) && drop(item);
   return row;
@@ -559,7 +568,7 @@ function tellUnsent(line, account) {
   line.classList.toggle("gone", !words);
   if (!words) return;
   line.hidden = false;
-  $("span", line).textContent = words;
+  $("span", line).replaceChildren(...withSums(words));
 }
 
 // Goods come back in the currency of their sale: Django refuses the other one.

@@ -87,7 +87,8 @@ class PaymentTest(Phone):
         ]:
             box = it.bounding_box()
             self.assertGreaterEqual(box["y"], 60)
-            self.assertLessEqual(box["y"] + box["height"], 60 + 330)
+            # The page scrolls by whole pixels.
+            self.assertLess(box["y"] + box["height"], 60 + 330 + 1)
         self.page.evaluate("""() => {
             for (const name of ['height', 'offsetTop']) delete visualViewport[name];
             visualViewport.dispatchEvent(new Event('resize'));

@@ -273,27 +273,129 @@ class FirstScreenTest(Phone):
         self.find("")
         self.assertEqual(self.cards(), whole)
 
-    def test_no_sum_is_cut_on_the_smallest_phone(self):
-        for name, month in [("Karim", 4), ("Abou Mohammad El Khoury", 3), ("Samir", 0)]:
-            for amount, currency in [(123456700, "USD"), (1250000000, "LBP")]:
-                self.debt(name, amount, currency, day=self.months[month])
-        for size in ["100%", "200%"]:
-            with self.subTest(size):
-                self.look(size)
-                self.assertEqual(self.page.locator(".rows .sum").count(), 6)
-                cut = self.page.evaluate("""() => [...document.querySelectorAll('main .totals .sum, .rows .sum, .month h2 bdi')].filter((it) => {
+    def sums_in_sight(self):
+        """Each sum on the page, and those that are on two lines or outside of what holds them, wherever they are written."""
+        return self.page.evaluate(r"""() => {
+            const SUM = /(LBP\u00a0|\$)?\d[\d,.]*,\d{3}(\.\d\d)?/g, seen = [], cut = [], texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let text; (text = texts.nextNode());) {
+                const it = text.parentElement;
+                if (it.closest('.unseen, script, select') || !it.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) continue;
+                for (const found of text.data.matchAll(SUM)) {
                     const range = document.createRange();
-                    range.selectNodeContents(it);
-                    const words = range.getBoundingClientRect(), card = it.closest('.card, header').getBoundingClientRect();
-                    return !words.width || words.left < card.left || words.right > card.right
-                        || it.matches('.sum') && words.height > 1.9 * parseFloat(getComputedStyle(it).fontSize);
-                }).map((it) => it.textContent)""")
-                self.assertEqual(cut, [])
-                self.assertTrue(
-                    self.page.evaluate(
-                        "document.documentElement.scrollWidth <= innerWidth"
-                    )
+                    range.setStart(text, found.index);
+                    range.setEnd(text, found.index + found[0].length);
+                    const box = it.closest('.left, .waits, .row, .card, .person, header, .news'), { left, right } = box.getBoundingClientRect();
+                    const { paddingLeft, paddingRight } = getComputedStyle(box), sum = range.getBoundingClientRect();
+                    seen.push(found[0]);
+                    if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1
+                        || sum.left < left + parseFloat(paddingLeft) - 1 || sum.right > right - parseFloat(paddingRight) + 1) cut.push(found[0]);
+                }
+            }
+            for (const list of document.querySelectorAll('select')) { // the browser draws its choice: is there room for the sum alone, with the arrow?
+                const [sum] = list.selectedOptions[0].text.match(SUM) ?? [], alone = list.cloneNode();
+                if (!sum) continue;
+                alone.append(new Option(sum));
+                alone.style.cssText = 'position: absolute; inline-size: max-content';
+                list.after(alone);
+                seen.push(sum);
+                if (alone.offsetWidth > list.offsetWidth) cut.push(sum);
+                alone.remove();
+            }
+            if (document.documentElement.scrollWidth > innerWidth) cut.push('the page');
+            return [seen, cut];
+        }""")
+
+    def test_no_sum_is_cut_on_the_smallest_phone(self):
+        """0 is the widest figure: a round sum is the worst one of its length."""
+        for dollars, pounds, shown in [
+            (123456700, 80_000_000, "80,000,000"),
+            (123456700, 400_000_000, "400,000,000"),
+            (800000050, 9_000_000_000, "9,000,000,000"),
+            (10**13, 10**13, "10,000,000,000,000"),  # the largest that can be typed
+        ]:
+            Entry.objects.all().delete()
+            for name, month in [("Karim", 4), ("Abou Mohammad", 3), ("Samir", 0)]:
+                for amount, currency in [(dollars, "USD"), (pounds, "LBP")]:
+                    self.debt(name, amount, currency, day=self.months[month])
+            sale, paid = (
+                Entry.objects.create(
+                    kind=kind,
+                    customer=self.karim,
+                    amount=pounds,
+                    currency="LBP",
+                    day=self.months[1],
                 )
+                for kind in ["sale", "payment"]
+            )
+            for size in ["100%", "200%"]:
+                self.look(size)
+                for path in [
+                    "/",
+                    self.karim.get_absolute_url(),
+                    f"/saved/{paid.id}/",
+                    f"{self.karim.get_absolute_url()}return/",
+                ]:
+                    with self.subTest(shown, size=size, path=path):
+                        self.page.goto(self.live_server_url + path)
+                        expect(self.page.locator("main .sum").first).to_be_visible()
+                        for sales in self.page.locator("[name=sale]").all():
+                            sales.select_option(str(sale.id))
+                        seen, cut = self.sums_in_sight()
+                        self.assertIn(shown, [sum.split("\u00a0")[-1] for sum in seen])
+                        self.assertEqual(cut, [])
+
+    def test_no_sum_is_cut_in_what_waits_is_asked_or_was_written(self):
+        self.look("200%")
+        self.page.goto(f"{self.live_server_url}/old/")
+        for currency, typed, answer in [
+            ("LBP", "400,000,000", self.said),
+            ("$", "1,000,000.50", self.waiting.locator(".reason")),
+        ]:
+            with self.subTest(typed):
+                self.page.get_by_role("button", name="Karim").press("Enter")
+                self.page.get_by_label(currency, exact=True).check(force=True)
+                self.page.get_by_label("Still owed").fill(typed)
+                self.page.get_by_label("Since").fill("2026-01-05")
+                self.cut_the_network()
+                self.page.get_by_role("button", name="Save old debt").press("Enter")
+                expect(self.waiting).to_contain_text(typed)
+                waits = self.sums_in_sight()
+                self.bring_the_network_back()
+                self.look_again()
+                expect(answer).to_contain_text(typed)
+                for seen, cut in [waits, self.sums_in_sight()]:
+                    self.assertIn(typed, " ".join(seen))
+                    self.assertEqual(cut, [])
+
+    def test_no_sum_is_cut_on_the_page_of_an_entry_that_waits_or_is_asked_about(self):
+        self.debt("Karim", 123456700)
+        self.look("200%")
+
+        def pay_a_part():
+            self.page.get_by_label("LBP", exact=True).check(force=True)
+            self.page.get_by_label("Paid now").fill("200,000,000")
+
+        self.cut_the_network()
+        self.sell("1,450,000,000", pay_a_part)
+        expect(self.title).to_have_text("Sale kept in this phone")
+        waits = self.sums_in_sight()
+        self.bring_the_network_back()
+        self.expect_saved("Still owed")
+        self.done()
+        self.open("Karim")
+        self.page.locator("[open]").get_by_label("LBP", exact=True).check(force=True)
+        self.pay("1,500,000,000")
+        expect(self.title).to_have_text("This is not in the book yet.")
+        asked = self.sums_in_sight()
+        self.correct_it()
+        expect(self.page.get_by_text("Without this payment")).to_be_visible()
+        for (seen, cut), typed in [
+            (waits, "200,000,000"),
+            (asked, "1,500,000,000"),
+            (self.sums_in_sight(), "1,250,000,000"),
+        ]:
+            self.assertIn(typed, " ".join(seen))
+            self.assertEqual(cut, [])
 
     def test_the_menu_needs_no_network_no_script_and_no_finger(self):
         link = "Download everything (Excel)"

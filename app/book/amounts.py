@@ -69,6 +69,20 @@ def show_amount(amount: int, currency: str) -> str:
     return ("$" if currency == "USD" else "LBP\u00a0") + plain_amount(amount, currency)
 
 
+# From this number of signs, a sum may be too wide for a narrow screen: see --share in style.css. The same in queue.js.
+LENGTHS = {
+    "longest": len("100,000,000,000"),
+    "longer": len("1,000,000,000"),
+    "long": len("100,000,000"),
+}
+
+
+def length_of(shown: str) -> str:
+    """The class of a long sum, with or without its currency. Nothing for a usual one."""
+    signs = len(shown.lstrip("$LBP\u00a0"))
+    return next((name for name, least in LENGTHS.items() if signs >= least), "")
+
+
 def show_sums(
     sums: dict[str, int], show: Callable[[int, str], str] = show_amount
 ) -> str:

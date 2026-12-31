@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .amounts import (
     LARGEST,
+    length_of,
     plain_amount,
     read_amount,
     read_phone,
@@ -615,6 +616,13 @@ class ReturnForm(EntryForm):
         self.fields["sale"].widget.currencies = {
             line.root: line.record.currency for line in sales
         }
+        # The browser draws a chosen sale with no element around its sum: the list has the size of its longest one.
+        shown = [
+            plain_amount(line.record.amount, line.record.currency) for line in sales
+        ]
+        self.fields["sale"].widget.attrs["class"] = length_of(
+            max(shown, key=len, default="")
+        )
 
     def named_sale(self, data):
         return line_of(self.account, data["sale"]) if data.get("sale") else None

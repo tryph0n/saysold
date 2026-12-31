@@ -105,16 +105,21 @@ body:has(main :focus-visible:not(input, select)) footer { transition: none; }
 .card { margin: 0 var(--edge) var(--edge); padding: var(--s3); border-radius: var(--round-card); background: var(--card); }
 
 /* <bdi class="sum" dir="ltr"><small>LBP&nbsp;</small>41,771,000</bdi>, one or two of them in class "sums". Never cut and never
-   on two lines: the width of the screen limits its size. "long", from a billion: the same sum, a little smaller. */
-bdi.sum { font-weight: 650; letter-spacing: -.015em; white-space: nowrap; }
-bdi.long { font-size: .77em; }
+   on two lines. It has the size of its place (--most) until the screen is too narrow for it. --wide is the part of the width
+   that a sum of eight figures may have for the height of its letters, and --share what is left of it for a longer one: see
+   LENGTHS in amounts.py. 0 is the widest figure, so a round sum is the worst case. */
+bdi.sum { font-weight: 650; letter-spacing: -.015em; }
+:is(bdi.sum, .within, .field select) { --share: 1; font-size: min(var(--most, 1em), calc(var(--fit, 1) * var(--share) * var(--wide, 8.7vw))); white-space: nowrap; }
+:is(bdi.sum, .within, .field select).long { --share: .88; }
+:is(bdi.sum, .within, .field select).longer { --share: .74; }
+:is(bdi.sum, .within, .field select).longest { --share: .58; }
 /* 15px and not --size-small: with large text it would be larger than the sum, that the screen limits. No line height:
-   small letters on the same line would make it higher, and by less when the sum becomes "long". */
+   small letters on the same line would make it higher, and by less when the sum becomes longer. */
 bdi.sum small { font-size: max(.62em, 15px); line-height: 0; letter-spacing: 0; }
 /* A sum inside a sentence looks like its words, until the screen is too narrow for it. */
-.within { font-size: min(1em, 10vw); white-space: nowrap; }
-.within.long { font-size: min(1em, 8.4vw); }
-.sums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); font-size: min(var(--size-sum), 9.2vw); line-height: 1.3; }
+.within { --wide: 10vw; }
+:is(.waits, .typed) .within { --wide: 8.7vw; } /* less room, beside an icon */
+.sums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); font-size: min(var(--size-sum), 8.7vw); line-height: 1.3; }
 
 /* A row is one link: a name, its arrow, its sums on their own line, then a note or a tag. */
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s2); inline-size: 100%; min-block-size: 62px; padding-block: 9px; text-align: start; text-decoration: none; }
@@ -151,9 +156,11 @@ form.links .failed { margin-block-end: var(--s3); }
    <span class="unseen">, then the input. */
 .field { display: block; padding: 9px var(--s3) 5px; border: 2px solid var(--soft); border-radius: var(--round-inset); background: var(--card); font-size: var(--size-small); color: var(--soft); }
 .field:focus-within { outline: 3px solid var(--ink); outline-offset: -3px; }
-.field :is(input, select) { display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 40px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: min(var(--size-text), 9vw); font-weight: 500; }
-/* A browser adds 4px before the words of a list. */
-.field select { inline-size: calc(100% + 4px); margin-inline-start: -4px; }
+.field :is(input, select) { display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 40px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-weight: 500; }
+.field input { font-size: min(var(--size-text), 9vw); }
+/* A browser adds 4px before the words of a list. The sales of a return begin with their sum, that no element can hold: the
+   whole list follows its rule, for the longest one (forms.py). */
+.field select { --most: var(--size-text); inline-size: calc(100% + 4px); margin-inline-start: -4px; }
 .field :is([inputmode], [type="date"]) { font-size: calc(var(--fit, 1) * min(var(--size-sum), 9vw)); font-weight: 600; }
 .find { display: flex; align-items: center; gap: var(--s2); padding-block: 0; }
 .find input { flex: 1; min-block-size: var(--tap); }
@@ -199,7 +206,7 @@ main > .sheet:first-child { margin-block-start: calc(var(--edge) + env(safe-area
 
 .owed { padding: 0 var(--side) var(--s3); }
 /* The height of a line comes from here and not from the sum: the list below does not move when the sum becomes longer. */
-.totals { font-size: min(var(--size-total), 11vw); line-height: 1.16em; }
+.totals { --wide: 11vw; font-size: min(var(--size-total), 11vw); line-height: 1.16em; }
 .totals .sum { display: block; inline-size: fit-content; letter-spacing: -.025em; }
 .find { margin: 0 var(--edge) var(--edge); }
 .find input::placeholder { font-size: min(1em, 6.6vw); }
@@ -208,8 +215,8 @@ main > .sheet:first-child { margin-block-start: calc(var(--edge) + env(safe-area
 .month { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 var(--s3); padding-block-end: 3px; }
 .month > .leaf { position: sticky; inset-block-start: var(--s2); margin-block-end: var(--s3); }
 .month h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s2); min-block-size: var(--height, 0); font-size: calc(var(--fit, 1) * var(--size-small)); color: var(--soft); }
-.rows > .month:nth-child(1) .row > .sums { --sum: min(var(--size-sum-1), 9.2vw); }
-.rows > .month:nth-child(2) .row > .sums { --sum: min(var(--size-title), 9.2vw); }
+.rows > .month:nth-child(1) .row > .sums { --sum: min(var(--size-sum-1), 8.7vw); }
+.rows > .month:nth-child(2) .row > .sums { --sum: min(var(--size-title), 8.7vw); }
 /* A card goes away with its last row. "last": who owes nothing, or came after the page was opened. */
 .month:not(:has([data-name]:not([hidden]))), .rows > .last, .nobody, :has([data-search]:placeholder-shown) ~ .rows .new { display: none; }
 .rows > .last:has(> [data-name]:not([hidden])), :has([data-search]:not(:placeholder-shown)) ~ .rows > .last:has(> .new:not([hidden])),
@@ -224,7 +231,7 @@ main > .sheet:first-child { margin-block-start: calc(var(--edge) + env(safe-area
 .new > .row { align-content: center; padding-block: 9px; }
 :is(h2, h2 + .place) + [name="account"] > .row { padding-block-start: 3px; }
 [name="account"] > .row:focus-visible { outline-offset: -3px; }
-[name="account"] .sums { font-size: calc(var(--fit, 1) * var(--sum, min(var(--size-sum), 9.2vw))); line-height: 1.3em; }
+[name="account"] .sums { font-size: calc(var(--fit, 1) * var(--sum, min(var(--size-sum), 8.7vw))); line-height: 1.3em; }
 [name="account"] .name bdi { font-size: calc(var(--fit, 1) * 1em); }
 .row > .name .note, [name="account"]:not([open]) .back { display: none; }
 .row > .tag { position: absolute; inset-block-end: 8px; inset-inline-start: 0; margin: 0; padding: 0 7px 0 4px; border-radius: 7px; font-size: min(var(--size-small), 6.4vw); line-height: 1.3; }
@@ -270,13 +277,13 @@ body:has([name="account"][open]) > main, body:has([name="account"][open]) > foot
 .tight[open] .back { gap: 0; font-size: 0; } /* its arrow stays */
 .tight[open] .name { flex: 1 1 7rem; min-inline-size: 0; font-size: 0; }
 .tight[open] .name bdi { display: block; overflow: hidden; font-size: var(--size-text); line-height: 1.3; text-align: match-parent; white-space: nowrap; text-overflow: ellipsis; }
-.script .tight[open] > summary > .sums { display: flex; flex: none; align-items: center; min-block-size: var(--tap); font-size: min(var(--size-sum), 7vw); }
+.script .tight[open] > summary > .sums { display: flex; flex: none; align-items: center; min-block-size: var(--tap); --wide: 7vw; font-size: min(var(--size-sum), 7vw); }
 .row .advance { display: none; }
 
 /* ---------- what is owed, the statement and the payment, in an open customer and on his page. */
 .debt { padding: 0 var(--side) var(--s3); }
 /* Its own height and fit, not those of the row that holds it. */
-.owing { --height: 0; --fit: 1; --sum: min(var(--size-sum-1), 9.2vw); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); min-block-size: var(--height, 0); }
+.owing { --height: 0; --fit: 1; --sum: min(var(--size-sum-1), 8.7vw); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); min-block-size: var(--height, 0); }
 .owing .sums .note { font-size: var(--size-text); color: var(--ink); font-weight: 500; }
 .waits { display: flex; gap: var(--s2); margin-block-start: var(--s2); padding: 8px var(--s3); border-radius: var(--round-inset); background: var(--wait); color: var(--on-wait); font-weight: 500; }
 .waits span { min-inline-size: 0; overflow-wrap: anywhere; unicode-bidi: plaintext; }
@@ -321,10 +328,9 @@ div.sum :focus-visible + span { outline: 3px solid var(--focus); outline-offset:
 .person h1 { font-size: var(--size-title); font-weight: 600; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .person p { margin-block-start: var(--s2); }
 .person > [data-key] { min-block-size: var(--height, 0); }
-.person .totals { margin: 0; font-size: calc(var(--fit, 1) * min(var(--size-hero), 13vw)); line-height: 1.12; }
+.person .totals { --wide: 13vw; margin: 0; font-size: calc(var(--fit, 1) * min(var(--size-hero), 13vw)); line-height: 1.12; }
 .person .totals .sum { letter-spacing: -.035em; }
-.person .totals .sum + .sum { font-size: calc(var(--fit, 1) * min(var(--size-total), 11vw)); }
-.person .totals .sum + .long { font-size: calc(var(--fit, 1) * .77 * min(var(--size-total), 11vw)); }
+.person .totals .sum + .sum { --most: calc(var(--fit, 1) * var(--size-total)); --wide: 11vw; }
 .person .share { margin-block-start: var(--s3); }
 .person .share > summary { inline-size: fit-content; padding: 6px 14px; border-radius: var(--round-inset); background: var(--card); font-weight: 600; }
 .person .share > summary::after { margin-inline: var(--s1) 0; }
@@ -340,8 +346,7 @@ h1:focus { outline: 0; } /* saved.js puts it there for a screen reader: nothing 
 html:has(.receipt) { scroll-padding-block-end: 6rem; } /* what takes the focus comes above "Undo" and "Done" */
 .receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
 .receipt h2 { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.receipt > .sum { justify-self: start; font-size: min(var(--size-hero), 12vw); letter-spacing: -.035em; line-height: 1.15; }
-.receipt > .long { font-size: min(.77 * var(--size-hero), 9.2vw); }
+.receipt > .sum { --most: var(--size-hero); --wide: 12vw; justify-self: start; letter-spacing: -.035em; line-height: 1.15; }
 .receipt > p:not(.waits) { color: var(--soft); }
 .receipt > :is(.steps, .send, .problem) { margin-block-start: var(--s2); }
 .left + .left { margin-block-start: var(--s2); }
@@ -359,15 +364,12 @@ html:has(.receipt) { scroll-padding-block-end: 6rem; } /* what takes the focus c
 .steps .note { font-size: calc(var(--fit, 1) * var(--size-small)); } /* or the sum alone gets smaller */
 .steps h2 .note { display: block; }
 .steps .top .note { flex-basis: 100%; overflow-wrap: anywhere; }
-.steps .sum { font-size: min(1em, 9.2vw); }
-.steps .sum.long { font-size: min(1em, 7.4vw); }
 .steps :is(.top, .step) .sum { font-weight: 500; letter-spacing: 0; }
 .steps > .step { padding-block: 6px; color: var(--soft); }
 .step + .step { border-block-start: 1.5px solid var(--line); }
 .steps > .left { min-block-size: var(--height, 54px); padding: 8px var(--s3); border-radius: var(--round-inset); background: var(--inset); font-weight: 600; }
 .top + .left { margin-block-start: var(--s2); }
-.steps > .left .sum { font-size: calc(var(--fit, 1) * min(var(--size-title), 9.2vw)); }
-.steps > .left .long { font-size: calc(var(--fit, 1) * .77 * min(var(--size-title), 9.2vw)); }
+.steps > .left .sum { --most: calc(var(--fit, 1) * var(--size-title)); }
 /* Another phone cancelled this line, or gave it to another customer. The word beside it is not crossed out. */
 .steps > .removed > :not(div, small, .leaf), .steps > .removed > div > :not(small) { text-decoration: line-through; }
 .steps:not(:has(> :not(.gone))) { display: none; }
@@ -461,11 +463,11 @@ footer > form > .failed { flex-basis: 100%; }
 #waiting li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px var(--s2); }
 #waiting details li { padding-block: 4px; }
 #waiting details li + li, #waiting [open] summary + ul:has(li + li) { border-block-start: 1.5px solid rgb(120 90 0 / .3); }
-.typed { display: flex; flex-wrap: wrap; gap: 0 var(--s2); grid-column: 2; overflow-wrap: anywhere; line-height: 1.25; }
-.typed :first-child { font-weight: 600; }
+.typed { display: flex; flex-wrap: wrap; gap: 0 var(--s2); grid-column: 2 / -1; overflow-wrap: anywhere; line-height: 1.25; }
+.typed > :first-child { font-weight: 600; }
 #waiting :is(.reason, .word) { grid-column: 2; font-size: var(--size-small); }
 #waiting .refused .reason { color: var(--alert); font-weight: 600; }
-#waiting button { grid-column: 3; grid-row: 1 / span 2; min-block-size: 44px; padding: 4px var(--s3); border-radius: var(--round-inset); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+#waiting button { grid-column: 3; grid-row: 2; min-block-size: 44px; padding: 4px var(--s3); border-radius: var(--round-inset); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
 /* A question or a refusal has two buttons: under its words, side by side. */
 #waiting > ul > li { display: flex; flex-wrap: wrap; justify-content: end; }
 #waiting > ul :is(.typed, .reason) { flex-basis: 100%; }

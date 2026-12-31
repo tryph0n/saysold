@@ -90,7 +90,7 @@ const savedPage = (() => {
     if (said) title.textContent = said;
     if (problem) {
       problem.classList.toggle("question", Boolean(asks));
-      $("p", problem).textContent = reason;
+      $("p", problem).replaceChildren(...withSums(reason));
     }
     $(".leaf b", content).textContent = date.getDate();
     $(".leaf small", content).textContent = date.toLocaleDateString(lang, { month: "short" });
@@ -100,9 +100,9 @@ const savedPage = (() => {
     const sum = $(".sum", content), more = $(".more", content), text = amount.trim() && sumOf(amount.trim(), currency);
     sum.textContent = text.split("\u00a0").at(-1);
     sum.hidden = !text; // packs alone
-    sum.classList.toggle("long", sum.textContent.length > "999,999,999".length);
+    sum.className = `sum${lengthOf(sum.textContent)}`;
     if (text.includes("\u00a0")) sum.prepend(Object.assign(document.createElement("small"), { textContent: `${currency}\u00a0` }));
-    more.textContent = kind === "sell" || !said ? typed.slice(1).filter((word) => word !== text).join(", ") : ""; // On credit. The other titles say it all
+    more.replaceChildren(...withSums(kind === "sell" || !said ? typed.slice(1).filter((word) => word !== text).join(", ") : "")); // On credit. The other titles say it all
     more.hidden = !more.textContent;
   }
 

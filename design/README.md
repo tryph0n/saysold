@@ -79,7 +79,7 @@ Seven sizes:
 Two pieces have sizes of their own, and nothing else has:
 
 - The calendar leaf: 17 px for a month, 22 px and 14 px for a day and its month. The large leaf, on the first day and on the sign-in page, has 56 px and 24 px. They do not grow with the text, because the leaf does not.
-- The parts of a sum follow the size of the sum: "LBP" is smaller than its figures, but never under 15 px, and a sum from a billion is a little smaller than the others.
+- The parts of a sum follow the size of the sum: "LBP" is smaller than its figures, but never under 15 px. A long sum is smaller only on a screen that is too narrow for it (see below).
 
 - No text is smaller than 15 px, except on the calendar leaf, which goes down to 14 px. The leaf is hidden from screen readers, and the same date is always in words beside it.
 - Text can be made twice as large, and two fingers can always zoom (1.4.4).
@@ -89,8 +89,9 @@ Two pieces have sizes of their own, and nothing else has:
 
 - Dollars first, then pounds: `$420`, `LBP 8,400,000`. The two are never added, and no exchange rate is shown.
 - A sum is never cut, never shortened ("8.4M") and never on two lines: a part of a sum reads as another sum. This is why the width of the screen limits its size, and why it grows less than other text when somebody asks for large text. WCAG warns about sizes tied to the screen ([failure F94](https://www.w3.org/WAI/WCAG22/Techniques/failures/F94)). Here a wrong sum is worse than a smaller one, and two fingers can still zoom.
-- From a billion, a sum has the class `long`, a little smaller.
-- It is `<bdi class="sum" dir="ltr">`: from left to right in Arabic too. In a sentence it is `class="within"`: it has the size of the words, up to the width of the screen.
+- A sum has the full size of its place until the screen is too narrow for its number of figures. From nine figures (`long`), ten (`longer`) and twelve (`longest`), cents included, it may take less of the width for the height of its letters. So usual sums stay large, and a long one gets smaller only where it would be cut. The limits are for round sums, because 0 is the widest figure: try a new place with LBP 400,000,000 at 320 px, with normal and with double text.
+- It is `<bdi class="sum" dir="ltr">`: from left to right in Arabic too. In a sentence it is `class="within"`: it has the size of the words, up to the width of the screen. A message, a question and what waits are such sentences too.
+- The browser draws the choice of a list, with no element around its sum. So the list of the sales of a return has one size, from its longest sum: it does not change with the choice.
 - What lowers a debt has a minus sign before the currency: `−$300`.
 
 ## How a row is written

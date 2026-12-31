@@ -16,7 +16,7 @@
   {% elif form.customer %}<label class="field"><span>{% translate "Customer" %}</span>{{ form.customer }}</label>{% endif %}
   {% translate "Sum" as label %}
   <div class="money">{% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
-  {% if form.owed %}<p class="note">{{ form.owed }}</p>{% endif %}
+  {% if form.owed %}<p class="note">{{ form.owed|with_sums }}</p>{% endif %}
   {% if form.name %}{% include "book/other_notes.html" %}{% endif %}</div>
   {% if form.packs %}
   <div class="fields">

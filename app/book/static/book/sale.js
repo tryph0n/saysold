@@ -1,6 +1,6 @@
 // What is typed above the total of a sale is saved with it. While a part of it is out of sight, one line right above the total
 // says what it holds, or its name if it holds nothing. A tap on this line goes to that part (sell.html).
-// It needs nothing from queue.js but `$`, `sumOf` and `showField`, and tells it nothing.
+// It needs nothing from queue.js but `$`, `sumOf`, `withSums` and `showField`, and tells it nothing.
 
 function hiddenParts(form) {
   const { offsetTop = 0, height = innerHeight } = visualViewport ?? {};
@@ -22,7 +22,11 @@ function sign() {
     return name === "packs" && text === "1" ? line.dataset.one : line.dataset[name].replace("{}", () => `\u2068${text}\u2069`); // Arabic and Latin side by side
   });
   line.dataset.words ??= line.textContent;
-  line.textContent = typed.join(", ") || line.dataset.words;
+  const words = typed.join(", ") || line.dataset.words;
+  if (line.textContent !== words) { // else a tap on a sum would lose it, and do nothing
+    line.replaceChildren(document.createElement("span"));
+    line.firstChild.append(...withSums(words));
+  }
   form.style.setProperty("--line", `${line.offsetHeight}px`);
   line.classList.toggle("gone", !hiddenParts(form).length);
 }
