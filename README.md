@@ -17,7 +17,73 @@ site/     the source of the public page, its design rules (DESIGN.md), and what 
           Arabic (TODO-arabic.md)
 ```
 
-Each business has its own address, its own SQLite file and its own Linux user on the server. Nothing links them.
+## How it works
+
+Where each thing runs or is kept. The user is the wholesaler or an employee. An entry is one thing that the user writes, for example a sale, an old debt, a payment, a return, a correction or a cancellation. The book holds all the entries of one business.
+
+```mermaid
+flowchart TB
+    user(["User"])
+    customer(["Customer"])
+
+    subgraph phone["Phone"]
+        whatsapp["WhatsApp"]
+        pages["The app,<br/>in the browser"]
+        kept[("Entries that wait,<br/>copies of pages")]
+    end
+
+    subgraph server["Server"]
+        app["The app,<br/>in Django,<br/>one per business"]
+        book[("The book,<br/>in SQLite,<br/>one per business")]
+        backup["The backup,<br/>keeps copies<br/>of each book"]
+    end
+
+    outside[("Storage outside<br/>the server")]
+
+    user -->|"writes, reads"| pages
+    pages -->|"opens, with<br/>a statement"| whatsapp
+    whatsapp -->|"brings the statement,<br/>when the user sends it"| customer
+    pages -->|"keeps"| kept
+    pages -->|"sends entries,<br/>asks for pages<br/>(HTTPS)"| app
+    app -->|"adds entries,<br/>reads them"| book
+    backup -->|"copies,<br/>every night"| book
+    backup -->|"sends the copies,<br/>encrypted, once set up"| outside
+```
+
+What happens to a sale, from the tap to the book:
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Phone as App on<br/>the phone
+    participant Server as App on<br/>the server
+    participant Book
+
+    User->>Phone: Writes a sale and saves it
+    Phone->>Phone: Keeps the sale, with its own id
+    Phone-->>User: Says that the phone keeps it
+    loop While the server has not confirmed the sale
+        Phone->>Server: Sends the sale
+        alt The server accepts the sale
+            Server->>Book: Adds it, unless this id is already there
+            Server-->>Phone: Confirms the sale
+            Phone->>Phone: Stops keeping it
+            Phone->>User: Says that the book has it
+        else The server refuses the sale, or asks a question
+            Server-->>Phone: The reason, or the question
+            Phone->>User: Shows it
+            User->>Phone: Corrects the sale, or answers
+        else No network, or no answer
+            Phone->>Phone: Still keeps it, and tries again while the app is open
+        end
+    end
+```
+
+Three rules of the design:
+
+- **No entry in the book is changed or erased.** A correction or a cancellation is a new entry, after the one that it corrects or cancels. These two need a network; a new sale or payment does not.
+- **What a customer owes is never stored in the book.** The server calculates it from the entries each time, so the two always agree. Without network, the phone shows the last sums that it received, with their time.
+- **Two businesses share no data.** Each one has its own address, its own SQLite file and its own Linux user on the server.
 
 ## Try it
 
