@@ -2,7 +2,7 @@
 
 1. Proofread all of `page.po`. No text shows in English any more, but all the Arabic is a machine draft
    that no fluent reader has read, including the texts written for the new page on 29 December 2026.
-   The app screens on the page (`site/static/screens/`) are in English only.
+   The app screens on the page (`docs/screens/`, written by `site/screens.py`) are in English only.
 2. Get an answer from a trader on five trade words, then use the same word everywhere:
    pack (رزمة or سيري), on credit (بالدين or على الحساب), free at the port until (المهلة المجانية or بلا أرضية),
    which model is not selling (لا يُباع or ما عم ينباع), you still owe (بقي عليك or باقي على حسابك).

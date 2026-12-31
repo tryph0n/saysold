@@ -3,7 +3,7 @@
 ledger.py holds the rules and never queries; the functions here load the entries and ask it.
 """
 
-from .ledger import live_lines, make_book
+from .ledger import counting, live_lines, make_book
 from .models import Entry
 
 
@@ -30,13 +30,29 @@ def customer_of(entry):
 
 def counting_version(root):
     """The version of a line that counts, from the id of its first version, or None when none counts."""
+    first = Entry.objects.filter(id=root).first()
+    return counting([first, *written_after(first)]) if first else None
+
+
+def written_until(entry):
+    """Everything written about the line of an entry, from its first version to this entry."""
+    versions = [entry]
+    while versions[0].replaces:
+        versions.insert(0, Entry.objects.get(id=versions[0].replaces))
+    return versions
+
+
+def written_after(entry):
+    """What was written later about the line of an entry, the last one at the end."""
     versions = []
-    version = Entry.objects.filter(id=root).first()
-    while version:
-        versions.append(version)
-        version = Entry.objects.filter(replaces=version.id).first()
-    lines = live_lines(versions)
-    return lines[0].record if lines else None
+    while entry := Entry.objects.filter(replaces=entry.id).first():
+        versions.append(entry)
+    return versions
+
+
+def returns_of(sale):
+    """The returns of a sale, from the id of its first version, as if this sale counted."""
+    return [line.record for line in live_lines(Entry.objects.filter(sale=sale))]
 
 
 def usual_currency(user):

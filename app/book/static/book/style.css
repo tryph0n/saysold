@@ -1,216 +1,495 @@
-/* The same cloth and dyes as the public page, plainer: read in full sun, used with one thumb.
-   Only logical properties (inline-start, inline-end): the same sheet will serve Arabic. */
+/* The style of the app: read in full sun, used with one thumb. The rules of the design, with the reasons, are in
+   design/README.md. Only logical properties (inline-start, inline-end): the same sheet will serve Arabic. */
+/* The font of the app, in two files. fonts/OFL.txt is its licence and must stay beside them. A letter that is in neither
+   file comes from the phone. "optional": a font that comes late is not used before the next page, because it would move
+   the rows under a finger. base.html asks for both files first, sw.js and queue.js keep them. */
+@font-face {
+  font-family: "Readex Pro"; font-weight: 160 700; font-display: optional; src: url("fonts/readex-pro-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0152-0153, U+2013-2014, U+2018-201E, U+2026, U+2212;
+}
+@font-face {
+  font-family: "Readex Pro"; font-weight: 160 700; font-display: optional; src: url("fonts/readex-pro-arabic.woff2") format("woff2");
+  unicode-range: U+060C, U+061B, U+061F, U+0621-063A, U+0640-0656, U+0660-0671, U+06A1, U+06A4, U+06BA, U+FD3E-FD3F;
+}
 :root {
-  --cloth: #d3e5c9; --panel: #fbfdf8; --ink: #2b1325; --soft: #5a4153; --line: rgb(43 19 37 / .22);
-  --mark: #ffd76b; --alert: #b3173a; --focus: #264f9e;
   color-scheme: light dark;
+
+  /* Colours. Each one has one job. */
+  --ground: #8fd0ff; /* behind everything. The bar of the browser (base.html, views.py) and the icon repeat it */
+  --card: #ffffff; /* what is written lies on a card */
+  --inset: #e3f3ff; /* a quiet part inside a card */
+  --ink: #0a1a33; /* text */
+  --soft: #3f4f6b; /* second text, and the edge of a field */
+  --line: #d3e6f5; /* between two rows of a card */
+  --action: #0a1a33; /* the main button */
+  --on-action: #ffffff;
+  --mark: #c8370c; /* the top of a calendar leaf */
+  --wait: #ffe38a; /* not sent yet */
+  --on-wait: #33270a;
+  --alert: #b3260a; /* words that say a problem. On a card or an inset only: on the ground they are too pale */
+  --focus: var(--ink);
+
+  /* Text: these seven sizes. Only the leaf, and the parts of a sum, have others. */
+  --size-hero: 3.25rem; /* the one sum of a screen */
+  --size-total: 2.375rem; /* the totals */
+  --size-sum-1: 1.9375rem; /* the sums that come first */
+  --size-title: 1.625rem; /* the title of a page */
+  --size-sum: 1.375rem; /* every other sum */
+  --size-text: 1.125rem; /* names, buttons, fields */
+  --size-small: .9375rem; /* dates and second text */
+
+  /* Spaces and corners: in px, so that large text does not waste the screen. */
+  --s1: 4px; --s2: 8px; --s3: 14px; --s4: 20px; --s5: 28px;
+  --edge: 10px; /* from the screen to a card */
+  --side: 20px; /* from the screen to text on the ground */
+  --round-card: 26px; --round-button: 20px; --round-inset: 16px; --round-leaf: 13px;
+
+  /* The height of what is touched. */
+  --tap: 48px;
+  --tap-main: 58px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --cloth: #2b1325; --panel: #3d2236; --ink: #e9f3e2; --soft: #cbbfc5; --line: rgb(228 240 219 / .24);
-    --mark: #efb544; --alert: #ff9aa5; --focus: #9cc0ff;
+    --ground: #0a1730; --card: #172a4b; --inset: #233c66; --ink: #eef6ff; --soft: #b5c9e4; --line: #2c4570;
+    --action: #8fd0ff; --on-action: #0a1a33; --mark: #e2501f; --wait: #4a3c10; --on-wait: #ffe9a8; --alert: #ff9d85;
   }
 }
+
+/* ---------- every page */
 *, ::before, ::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--panel); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--ground); }
 body {
   display: flex; flex-direction: column; min-block-size: 100vh; min-block-size: 100dvh; margin: 0;
-  font: 1.0625rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+  font: var(--size-text)/1.3 "Readex Pro", system-ui, sans-serif; color: var(--ink);
 }
-h1, h2, p, ul, fieldset, legend { margin: 0; padding: 0; border: 0; }
+main { flex: 1; }
+h1, h2, h3, p, ul, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; }
-h1 { font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
-h2 { font-size: 1.0625rem; }
-small { display: block; font-size: .9375rem; font-weight: 400; color: var(--soft); }
 [hidden] { display: none !important; }
 .unseen { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-
-/* Everything that is touched is at least 48 px high. */
 a, button, summary, input, select, label { color: inherit; font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-button, .main, .other, summary { min-block-size: 48px; cursor: pointer; }
-input, select { min-block-size: 48px; min-inline-size: 0; padding: 0 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--panel); }
-input::placeholder { color: var(--soft); opacity: 1; }
-input[type="search"] { inline-size: 100%; -webkit-appearance: none; appearance: none; }
+button, summary { min-block-size: var(--tap); cursor: pointer; }
 button { border: 0; background: none; }
-.main, .other { display: grid; place-items: center; inline-size: 100%; padding: 6px 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; text-decoration: none; }
-.main { min-block-size: 56px; background: var(--ink); color: var(--cloth); font-size: 1.1875rem; }
-.other { background: var(--panel); }
-.alert { border-color: var(--alert); color: var(--alert); }
 button:active, a:active, summary:active, .row:active { opacity: .6; }
-
-/* ---------- the parts of a page */
-main { flex: 1; }
-.cloth { position: relative; padding: calc(10px + env(safe-area-inset-top)) 16px 14px; background: var(--cloth); }
-.cloth p { font-size: 1.0625rem; }
-.business { min-block-size: 48px; line-height: 48px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-inline-end: 7rem; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: calc(6px + env(safe-area-inset-top)) 16px 6px; }
-.bar h1 { flex: 1 1 auto; font-size: 1.25rem; overflow-wrap: break-word; }
-.back { display: inline-flex; align-items: center; min-block-size: 48px; padding-inline-end: 10px; text-decoration: none; font-weight: 600; }
-.back::before { content: ""; inline-size: 10px; block-size: 10px; margin-inline: 3px 8px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; rotate: 45deg; }
-[dir="rtl"] .back::before { rotate: 225deg; }
-
-/* The totals hang on the cloth like two labels, with their cut corners. */
-.totals { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px 12px; }
-.totals bdi {
-  flex: 1 1 auto; display: grid; align-content: center; min-block-size: 48px; padding-inline: 10px 16px; background: var(--panel); font-size: min(1.375rem, 7vw); font-weight: 750; line-height: 1.25; white-space: nowrap;
-  font-variant-numeric: tabular-nums; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
-}
-.totals bdi + bdi { font-size: min(1.125rem, 7vw); } /* billions of pounds still fit, in large text too */
-[dir="rtl"] .totals bdi { clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); }
-
-.rows { padding-inline: 16px; }
-.row, .rows summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-block-size: 62px; padding-block: 8px; border-block-end: 1px solid var(--line); text-decoration: none; cursor: pointer; }
-/* A thousand customers: only those in sight are drawn. The others count for their usual height, 62 px in all. */
-.rows > details { content-visibility: auto; contain-intrinsic-block-size: auto 62px; }
-.row { content-visibility: auto; contain-intrinsic-block-size: auto 45px; } /* and 17 px around it */
-.who { flex: 1 1 7rem; min-inline-size: 0; font-weight: 600; overflow-wrap: anywhere; } /* too narrow, the sums go under the name */
-.owes { display: grid; justify-items: end; flex: none; margin-inline-start: auto; font-size: min(1.125rem, 6.5vw); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.empty { display: grid; gap: 12px; padding: 32px 0; }
-main > .empty { padding: 32px 16px; }
-.nobody, .known { display: none; padding-block: 16px; font-weight: 600; }
-/* A name was typed, and every row is hidden. */
-main:has([data-search]:not(:placeholder-shown)) .rows:not(:has([data-name]:not([hidden]))) .nobody { display: block; }
-
 summary { display: flex; align-items: center; list-style: none; font-weight: 600; }
 summary::-webkit-details-marker { display: none; }
-.rest { display: grid; gap: 12px; }
-main > form:not(.sell), .rest, main > nav, .more, main > h2, main > .note { padding-inline: 16px; }
-main > form:not(.sell), .payment { display: grid; gap: 14px; padding-block: 14px; }
-/* An open customer covers the list, and closes by its first line. The list keeps its place behind it, and nobody can
-   reach it there. The bottom bar stays above: only it says that an entry was saved. At the end, room to scroll out from
-   under it at its highest, a third of the screen and "New sale". */
-.rows > details[open] {
-  position: fixed; inset: 0; z-index: 1; visibility: visible; overflow: auto; overscroll-behavior: contain;
-  padding: 0 16px calc(33vh + 100px + env(safe-area-inset-bottom)); background: var(--panel);
-  content-visibility: visible; contain-intrinsic-block-size: none; /* or its row would keep this height in the list */
-}
-.rows > details[open] > summary { position: sticky; inset-block-start: 0; z-index: 1; margin-inline: -16px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--cloth); }
-.rows > details[open] > summary:active { opacity: 1; } /* or what scrolls under it would show through */
-.rows > details[open] > summary:active > * { opacity: .6; }
-.rows > details:not([open]) .back, .place { display: none; }
-.place:has(+ [open]) { display: block; }
-html:has(.rows > [open]) { overflow: hidden; }
-main:has(.rows > [open]), main:has(.rows > [open]) + footer > .main { visibility: hidden; } /* "New sale" keeps its place too */
-/* Room for "Save payment" above the keyboard. It stays away once a sum is typed: coming back when the field is left, it
-   would push the button down under the finger. */
-.rows details[open]:has(input:focus, [name="amount"]:not(:placeholder-shown)) > summary small { display: none; }
-.rows > details[open]:has(input:focus, [name="amount"]:not(:placeholder-shown)) .back { font-size: 0; } /* its arrow stays */
-/* No room for his whole name, the field and "Save payment": one line, and of somebody new the name only. */
-.rows > .tight[open] .who { font-size: 0; }
-.rows > .tight[open] .who bdi { display: block; overflow: hidden; font-size: 1.0625rem; white-space: nowrap; text-overflow: ellipsis; }
-.gone { visibility: hidden; } /* cancelled meanwhile: its place stays until the next opening */
-.empty.gone { display: none; }
-nav { display: grid; gap: 10px; padding-block-end: 14px; }
-.more a, .more button, .menu > a, .menu button { display: flex; align-items: center; inline-size: 100%; min-block-size: 52px; padding: 0; border-block-start: 1px solid var(--line); text-align: start; text-decoration: none; }
-.more summary, .rest summary { text-decoration: underline; text-underline-offset: .25em; }
-main > h2 { padding-block: 16px 6px; }
-.menu summary { position: absolute; inset-block-start: calc(10px + env(safe-area-inset-top)); inset-inline-end: 0; padding-inline: 16px; text-decoration: underline; text-underline-offset: .25em; }
+input::placeholder { color: var(--soft); opacity: 1; }
+input[type="search"] { inline-size: 100%; -webkit-appearance: none; appearance: none; }
 
-/* ---------- typing a sum */
-.sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
-.sum > label { grid-column: 1 / -1; font-weight: 600; }
-.sum { position: relative; }
-.age { position: absolute; font-size: min(.9375rem, 4.2vw); inset-block-start: 0; inset-inline-end: 0; max-inline-size: calc(100% - 5.5rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sum > input { min-block-size: 60px; font-size: min(1.75rem, 7.5vw); font-weight: 700; scroll-margin-block: 66px var(--button, 72px); } /* the name stays in sight above, the button below */
-.rows .payment input { scroll-margin-block: 5px 0; } /* its focus ring. queue.js knows how high the name is, and where the button is */
-.sum fieldset { display: flex; border: 1px solid var(--ink); }
-.sum fieldset label { position: relative; display: grid; }
-.sum fieldset input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; }
-.sum fieldset span { display: grid; place-items: center; min-inline-size: 58px; padding-inline: 6px; background: var(--panel); font-weight: 600; }
-.sum :checked + span { background: var(--ink); color: var(--cloth); }
-.sum :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
-.field { display: grid; grid-template-columns: minmax(6rem, 2fr) 3fr; align-items: center; gap: 12px; }
-.tall { grid-template-columns: 1fr; gap: 4px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.two .other { min-block-size: 56px; font-size: 1.1875rem; }
-.note { font-size: .9375rem; color: var(--soft); }
-/* A payment in the currency in which nothing is owed: a sentence comes between the sum and the button. */
-.other-notes { display: var(--other-notes, none); }
-form:is([data-owes="USD"]:has([value="LBP"]:checked), [data-owes="LBP"]:has([value="USD"]:checked)) { --other-notes: block; --button: 170px; }
-.problem { padding: 10px 12px; background: var(--cloth); font-weight: 600; }
-.problem:not(.question) { border-inline-start: 5px solid var(--alert); }
-
-/* The part paid now has the currency of the sale: say which one. */
-.paid { position: relative; }
-.paid input { inline-size: 100%; padding-inline-end: 52px; }
-.paid b { display: none; position: absolute; inset-block: 0; inset-inline-end: 12px; align-items: center; }
-form:has([name="currency"][value="USD"]:checked) .paid .usd, form:has([name="currency"][value="LBP"]:checked) .paid .lbp { display: flex; }
-
-/* ---------- a sale: first the customer, then the sum. The customers are links with the role of a button, so to move the
-   focus chooses nobody. queue.js turns a tap into a choice, and the form says that there is one (data-chosen). */
-.customers { display: block; padding-block-start: 4px; }
-button.row { inline-size: 100%; padding-inline: 0; text-align: start; }
-/* Somebody matches: "new customer" is one more line of the list. Nobody does: it is the button. */
-.new { overflow-wrap: anywhere; }
-.rows:not(:has([data-name]:not([hidden]))) :is(.sell .new, .new:not([open]) > summary) { justify-content: center; min-block-size: 56px; margin-block: 14px; padding-inline: 14px; border: 2px solid var(--ink); font-weight: 600; text-align: center; }
-.customers input[type="search"]:placeholder-shown ~ .new, main:has([data-search]:placeholder-shown) .new { display: none; }
-.customers .new[hidden] + .known { display: block; }
-.sell:not([data-chosen]) :is(.rest, .another) { display: none; }
-.sell[data-chosen] :is(input[type="search"], .known, .row:not([aria-current])) { display: none; }
-/* Without the script nothing can be chosen but by a link, and a new name has none: the sum shows as soon as it is typed. */
-html:not(.script) .sell:has([data-search]:not(:placeholder-shown)) .rest { display: grid; }
-html:not(.script) .new:not([aria-current]) { display: none; }
-.another { display: grid; align-items: center; min-block-size: 48px; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
-.rest { padding-block: 14px; }
-.rest details p { margin-block-end: 8px; }
-
-/* ---------- what was just said, and what waits. Waiting is basted: a dashed line, until the server sews it. */
+/* The bar at the bottom: what is said, what waits, and the buttons of the page. */
 footer { position: sticky; inset-block-end: 0; z-index: 1; transition: visibility 0s .3s; }
 /* While somebody types, it would lie on the "Save" button. It comes back .3 s after, or it would slip under the
    finger that leaves the field to tap another customer. */
 body:has(main form :is(input, select):focus:not([type="search"])) footer { visibility: hidden; transition: none; }
 /* With a keyboard there is no finger to protect, and a quick Tab would jump over it. */
 body:has(main :focus-visible:not(input, select)) footer { transition: none; }
-footer > .main { inline-size: auto; margin: 0 16px; }
-footer:has(> .main) { padding-block: 10px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 12px); }
-/* Whatever there is to say, a third of the screen at most: the list stays in sight above, "New sale" below. */
-.news { max-block-size: 33vh; overflow: auto; overscroll-behavior: contain; background: var(--panel); }
-.said { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 16px 8px; padding: 6px 4px 6px 14px; background: var(--mark); color: #2b1325; font-weight: 600; }
-/* A sum never breaks over two lines: scrolled, its second half would look like a sum. "Undo" goes under it instead. */
-.said p { flex: 1 1 min-content; min-inline-size: 0; padding-block: 6px; overflow-wrap: break-word; }
-.failed { display: block; color: inherit; font-weight: 600; }
-form > .failed { padding: 10px 12px; border-inline-start: 5px solid var(--alert); background: var(--cloth); }
-.said form { align-self: end; margin-inline-start: auto; } /* beside the last line, which stays in sight when there is little room */
-.said button { padding-inline: 14px; text-decoration: underline; text-underline-offset: .25em; }
-.notice { padding: 8px 16px; background: var(--ink); color: var(--cloth); font-size: .9375rem; }
-#age { padding-block: 4px; border-block-start: 1px solid var(--line); background: var(--panel); color: var(--soft); }
-#waiting { padding: 4px 16px; border-block-start: 1px solid var(--line); background: var(--panel); }
-#waiting summary { display: block; padding-block: 6px; text-decoration: underline; text-underline-offset: .25em; }
-#waiting .last { display: block; font-weight: 400; overflow-wrap: anywhere; }
 
-/* ---------- the statement, sent to the customer: its three links, or one to add his number, or why there is none now.
-   Each time one line and one button high: when the answer comes, nothing moves. */
-.send { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; }
-.send > * { font-size: min(1.0625rem, 5.6vw); } /* three words side by side, in large text too */
+/* ---------- the pieces */
+:is(h1, h2, h3) { font: inherit; }
+
+/* <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>, with the names of icons.html. */
+.icon { flex: none; inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* An arrow is two borders of a square, and no icon in the page: two icons on each of a thousand rows took a fifth of
+   the time to draw the first screen. It follows the direction of the text: its borders by themselves, its turn with --way. */
+[dir="rtl"] { --way: -1; }
+.back::before, :is(.row, .links a, .fields summary)::after { content: ""; flex: none; inline-size: 12px; block-size: 12px; border: solid; border-radius: 1px; rotate: calc(var(--way, 1) * 45deg); }
+.back::before { margin: 6px; margin-inline: 9px 3px; border-width: 0; border-block-end-width: 2px; border-inline-start-width: 2px; }
+:is(.row, .links a, .fields summary)::after { margin: 6px; margin-inline: 3px 9px; border-width: 0; border-block-start-width: 2px; border-inline-end-width: 2px; color: var(--soft); }
+
+/* The top of a page: the way back, then the title on the ground. */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-block-size: 56px; padding: calc(var(--s1) + env(safe-area-inset-top)) var(--side) var(--s1); font-weight: 600; }
+.back { display: inline-flex; align-items: center; gap: var(--s2); min-block-size: var(--tap); margin-inline-start: -8px; padding-inline-end: var(--s3); text-decoration: none; }
+.heading { padding: var(--s2) var(--side) var(--s3); font-size: min(var(--size-title), max(var(--size-text), 9vw)); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+
+.card { margin: 0 var(--edge) var(--edge); padding: var(--s3); border-radius: var(--round-card); background: var(--card); }
+
+/* <bdi class="sum" dir="ltr"><small>LBP&nbsp;</small>41,771,000</bdi>, one or two of them in class "sums". Never cut and never
+   on two lines. It has the size of its place (--most) until the screen is too narrow for it. --wide is the part of the width
+   that a sum of eight figures may have for the height of its letters, and --share what is left of it for a longer one: see
+   LENGTHS in amounts.py. 0 is the widest figure, so a round sum is the worst case. */
+bdi.sum { font-weight: 650; letter-spacing: -.015em; }
+:is(bdi.sum, .within, .field select) { --share: 1; font-size: min(var(--most, 1em), calc(var(--fit, 1) * var(--share) * var(--wide, 8.7vw))); white-space: nowrap; }
+:is(bdi.sum, .within, .field select).long { --share: .88; }
+:is(bdi.sum, .within, .field select).longer { --share: .74; }
+:is(bdi.sum, .within, .field select).longest { --share: .58; }
+/* 15px and not --size-small: with large text it would be larger than the sum, that the screen limits. No line height:
+   small letters on the same line would make it higher, and by less when the sum becomes longer. */
+bdi.sum small { font-size: max(.62em, 15px); line-height: 0; letter-spacing: 0; }
+/* A sum inside a sentence looks like its words, until the screen is too narrow for it. */
+.within { --wide: 10vw; }
+:is(.waits, .typed) .within { --wide: 8.7vw; } /* less room, beside an icon */
+.sums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); font-size: min(var(--size-sum), 8.7vw); line-height: 1.3; }
+
+/* A row is one link: a name, its arrow, its sums on their own line, then a note or a tag. */
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s2); inline-size: 100%; min-block-size: 62px; padding-block: 9px; text-align: start; text-decoration: none; }
+.row + .row { border-block-start: 1.5px solid var(--line); }
+.row > * { grid-column: 1 / -1; }
+.row > .name { grid-column: 1; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.row::after { grid-column: 2; grid-row: 1; }
+.note { font-size: var(--size-small); font-weight: 400; color: var(--soft); }
+
+/* <section class="card links">: other things to do, one under the other. The menu of the first screen is one too. */
+.links :is(a, button) { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); inline-size: 100%; min-block-size: 56px; padding: 8px 0; border-block-start: 1.5px solid var(--line); font-weight: 500; text-align: start; text-decoration: none; }
+.links > :is(h2 + a, button) { border: 0; }
+form.links { display: flow-root; padding-block: 0; }
+form.links .failed { margin-block-end: var(--s3); }
+
+/* Not sent yet: an icon and words. */
+.tag {
+  display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-block-start: var(--s1);
+  padding: 4px 10px; border-radius: 10px; background: var(--wait); color: var(--on-wait); font-size: var(--size-small);
+  font-weight: 500;
+}
+.tag .icon { inline-size: 18px; block-size: 18px; }
+
+/* The calendar leaf, always with aria-hidden and with the same date in words beside it. A month: <span class="leaf"><b>Aug</b></span>.
+   A day: <span class="leaf day"><b>20</b><small>Oct</small></span>. A month of another
+   year has the year in <small>. */
+.leaf { display: block; flex: none; align-self: start; inline-size: 56px; overflow: hidden; border-radius: var(--round-leaf); background: var(--inset); font-size: 17px; line-height: 1; text-align: center; }
+.leaf::before { content: ""; display: block; block-size: 14px; background: radial-gradient(circle at 30% 50%, #fff 2.6px, transparent 3px), radial-gradient(circle at 70% 50%, #fff 2.6px, transparent 3px), var(--mark); }
+.leaf b { display: block; padding-block: 12px 13px; font-weight: 650; }
+.leaf b + small { display: block; margin-block-start: -8px; padding-block-end: 9px; font-size: 14px; font-weight: 650; }
+.leaf.day b { padding-block: 8px 12px; font-size: 22px; }
+
+/* <label class="field">Phone <input></label>. With an icon in the place of the words, "field find": an icon, the words in
+   <span class="unseen">, then the input. */
+.field { display: block; padding: 9px var(--s3) 5px; border: 2px solid var(--soft); border-radius: var(--round-inset); background: var(--card); font-size: var(--size-small); color: var(--soft); }
+.field:focus-within { outline: 3px solid var(--ink); outline-offset: -3px; }
+.field :is(input, select) { display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 40px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-weight: 500; }
+.field input { font-size: min(var(--size-text), 9vw); }
+/* A browser adds 4px before the words of a list. The sales of a return begin with their sum, that no element can hold: the
+   whole list follows its rule, for the longest one (forms.py). */
+.field select { --most: var(--size-text); inline-size: calc(100% + 4px); margin-inline-start: -4px; }
+.field :is([inputmode], [type="date"]) { font-size: calc(var(--fit, 1) * min(var(--size-sum), 9vw)); font-weight: 600; }
+.find { display: flex; align-items: center; gap: var(--s2); padding-block: 0; }
+.find input { flex: 1; min-block-size: var(--tap); }
+
+/* Beside its field. A question is no mistake: no red, no warning sign. */
+/* A sum in it is never on two lines: in large text, the width of the screen limits the words. What somebody typed may break. */
+.problem { padding: 10px var(--s3); border-radius: var(--round-inset); background: var(--card); color: var(--alert); font-size: min(var(--size-text), 8vw); font-weight: 600; overflow-wrap: break-word; }
+:is(.card, .money) .problem { background: var(--inset); }
+.question { color: var(--ink); }
+
+/* <form class="card sheet">: a page with one thing to do. Its parts are in one column, and the main button ends the card: what
+   is refused, asked or not saved then stands on the card, and the keyboard of the phone leaves the button in sight. */
+.sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.sheet .money { border-radius: var(--round-inset); }
+.sheet .field:has(#model) { flex-basis: 100%; } /* a sale that is corrected: its model can be read */
+.sheet .note { padding-inline: var(--s1); }
+.sheet summary { padding-block: var(--s1); }
+.sheet > .button { margin-block-start: var(--s2); }
+main > .sheet:first-child { margin-block-start: calc(var(--edge) + env(safe-area-inset-top)); } /* no network: the card is the whole page */
+.author { padding: var(--s1) var(--side) var(--s4); overflow-wrap: anywhere; }
+
+/* The buttons of a page, at its bottom: the second one, then the main one. With large text, one above the other. */
+.dock { position: sticky; inset-block-end: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) var(--edge) max(var(--s3), env(safe-area-inset-bottom)); background: var(--ground); }
+.button {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-block-size: var(--tap-main); padding: 8px 18px; border: 2px solid var(--action);
+  border-radius: var(--round-button); background: var(--action); color: var(--on-action); font-weight: 600;
+  line-height: 1.15; text-align: center; text-decoration: none;
+}
+.button.second { border-color: var(--ink); background: var(--card); color: var(--ink); }
+
+/* ---------- the first screen (owed.html, account.html) */
+.business { min-inline-size: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.pill { flex: none; justify-content: center; padding: 6px 18px; border-radius: 99px; background: var(--card); }
+/* The menu lies over the page and needs no script. The veil belongs to its button: a tap beside the card closes it, and
+   touches nothing under it. */
+.menu > .card { position: absolute; z-index: 3; inset-inline: var(--edge); margin: var(--s2) 0 0; }
+.menu[open] > summary { position: relative; z-index: 3; }
+.menu[open] > summary::before { content: ""; position: fixed; z-index: -1; inset: 0; background: rgb(0 0 0 / .45); }
+.menu[open] > summary::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: inherit; }
+.menu .card .note { padding-block-end: 10px; }
+.menu .card .problem { margin-block-end: var(--s2); }
+
+.owed { padding: 0 var(--side) var(--s3); }
+/* The height of a line comes from here and not from the sum: the list below does not move when the sum becomes longer. */
+.totals { --wide: 11vw; font-size: min(var(--size-total), 11vw); line-height: 1.16em; }
+.totals .sum { display: block; inline-size: fit-content; letter-spacing: -.025em; }
+.find { margin: 0 var(--edge) var(--edge); }
+.find input::placeholder { font-size: min(1em, 6.6vw); }
+
+/* A month: its leaf stays in sight along its customers. The oldest debts are the ones to ask for: their sums are larger. */
+.month { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 var(--s3); padding-block-end: 3px; }
+.month > .leaf { position: sticky; inset-block-start: var(--s2); margin-block-end: var(--s3); }
+.month h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s2); min-block-size: var(--height, 0); font-size: calc(var(--fit, 1) * var(--size-small)); color: var(--soft); }
+.rows > .month:nth-child(1) .row > .sums { --sum: min(var(--size-sum-1), 8.7vw); }
+.rows > .month:nth-child(2) .row > .sums { --sum: min(var(--size-title), 8.7vw); }
+/* A card goes away with its last row. "last": who owes nothing, or came after the page was opened. */
+.month:not(:has([data-name]:not([hidden]))), .rows > .last, .nobody, :has([data-search]:placeholder-shown) ~ .rows .new { display: none; }
+.rows > .last:has(> [data-name]:not([hidden])), :has([data-search]:not(:placeholder-shown)) ~ .rows > .last:has(> .new:not([hidden])),
+:has([data-search]:not(:placeholder-shown)) ~ .rows:not(:has([data-name]:not([hidden]))) :is(.last, .nobody) { display: block; }
+.nobody { padding-block: 9px; font-weight: 500; }
+
+/* No row changes its height while the page is open: under the sums, the room for "Not sent yet" is always there, and
+   queue.js keeps the height of a row whose sums change (--height). A thousand customers: only those in sight are drawn. */
+[name="account"] { --tag: calc(1.3 * min(var(--size-small), 6.4vw)); min-block-size: var(--height, 0); content-visibility: auto; contain-intrinsic-block-size: auto 80px; }
+[name="account"]:not([hidden]) ~ [name="account"] { border-block-start: 1.5px solid var(--line); }
+[name="account"] > .row { position: relative; align-content: start; padding-block: 9px calc(var(--tag) + 7px); }
+.new > .row { align-content: center; padding-block: 9px; }
+:is(h2, h2 + .place) + [name="account"] > .row { padding-block-start: 3px; }
+[name="account"] > .row:focus-visible { outline-offset: -3px; }
+[name="account"] .sums { font-size: calc(var(--fit, 1) * var(--sum, min(var(--size-sum), 8.7vw))); line-height: 1.3em; }
+[name="account"] .name bdi { font-size: calc(var(--fit, 1) * 1em); }
+.row > .name .note, [name="account"]:not([open]) .back { display: none; }
+.row > .tag { position: absolute; inset-block-end: 8px; inset-inline-start: 0; margin: 0; padding: 0 7px 0 4px; border-radius: 7px; font-size: min(var(--size-small), 6.4vw); line-height: 1.3; }
+
+/* Nobody owes anything, or nothing is written yet. */
+.empty { padding-block-start: var(--s2); }
+.empty > :not(.card) { margin-inline: var(--side); }
+.empty :is(h1, h2), .sheet h1 { font-size: var(--size-title); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.empty .card { inline-size: auto; margin-block-start: var(--s4); padding-block: 5px; }
+.first :is(h1, h2) { font-size: min(var(--size-total), 11vw); letter-spacing: -.02em; }
+.first p { margin-block-start: var(--s2); }
+.first + .sheet { margin-block-start: var(--s4); }
+.leaf.large { inline-size: 132px; margin-block: var(--s4) var(--s5); border-radius: 28px; background: var(--card); }
+.leaf.large::before { block-size: 34px; background: radial-gradient(circle at 30% 50%, #fff 6px, transparent 6.6px), radial-gradient(circle at 70% 50%, #fff 6px, transparent 6.6px), var(--mark); }
+.leaf.large b { padding-block: 18px 14px; font-size: 56px; letter-spacing: -.03em; }
+.leaf.large small { padding-block-end: 20px; font-size: 24px; }
+main:has(.first:not(.gone)) header > :is(.owed, form), .empty.gone { display: none; }
+
+/* An open customer covers the list and the bottom bar: nothing comes between the sum and the button that saves it. It closes
+   by its first line, which stays in sight with the name. The list keeps its place behind it, and nobody can reach it there. */
+[name="account"][open] {
+  position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; visibility: visible; overflow: auto; overscroll-behavior: contain;
+  border: 0 !important; background: var(--ground);
+  content-visibility: visible; contain-intrinsic-block-size: none; /* or its row would keep this height in the list */
+}
+/* The payment stands at the bottom, near the thumb. An older browser does not know this name: there it follows the rest. */
+[name="account"][open]::details-content { flex: 1 0 auto; display: flex; flex-direction: column; }
+[name="account"][open] > summary { position: sticky; inset-block-start: 0; z-index: 1; display: block; flex: none; padding: calc(var(--s1) + env(safe-area-inset-top)) var(--side) var(--s1); background: var(--ground); }
+[name="account"][open] > summary:active { opacity: 1; } /* or what scrolls under it would show through */
+[name="account"][open] > summary:active > * { opacity: .6; }
+[name="account"][open] > summary::after, [name="account"][open] > summary > .tag, .place { display: none; }
+[name="account"][open] .back { font-weight: 600; }
+[name="account"][open] .name { display: block; font-weight: 600; line-height: 1.15; }
+[name="account"][open] .name bdi { font-size: min(var(--size-title), max(var(--size-text), 9vw)); }
+[name="account"][open] .name .note { display: block; } /* without the script: with it, .debt says it */
+.script [name="account"][open] > summary :is(.sums, .note) { display: none; }
+.place:has(+ [open]) { display: block; }
+html:has([name="account"][open]) { overflow: hidden; }
+body:has([name="account"][open]) > main, body:has([name="account"][open]) > footer > :not([open]) { visibility: hidden; }
+/* While somebody types and there is no room (queue.js): one line, with the name that may be cut. The sums are there when
+   they fit whole: else they go to a second line, that is out of sight. */
+.tight[open] > summary { display: flex; flex-wrap: wrap; column-gap: var(--s2); align-content: start; align-items: center; block-size: calc(var(--s1) + var(--tap) + env(safe-area-inset-top)); padding-block-end: 0; overflow: hidden; }
+.tight[open] .back { gap: 0; font-size: 0; } /* its arrow stays */
+.tight[open] .name { flex: 1 1 7rem; min-inline-size: 0; font-size: 0; }
+.tight[open] .name bdi { display: block; overflow: hidden; font-size: var(--size-text); line-height: 1.3; text-align: match-parent; white-space: nowrap; text-overflow: ellipsis; }
+.script .tight[open] > summary > .sums { display: flex; flex: none; align-items: center; min-block-size: var(--tap); --wide: 7vw; font-size: min(var(--size-sum), 7vw); }
+.row .advance { display: none; }
+
+/* ---------- what is owed, the statement and the payment, in an open customer and on his page. */
+.debt { padding: 0 var(--side) var(--s3); }
+/* Its own height and fit, not those of the row that holds it. */
+.owing { --height: 0; --fit: 1; --sum: min(var(--size-sum-1), 8.7vw); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); min-block-size: var(--height, 0); }
+.owing .sums .note { font-size: var(--size-text); color: var(--ink); font-weight: 500; }
+.waits { display: flex; gap: var(--s2); margin-block-start: var(--s2); padding: 8px var(--s3); border-radius: var(--round-inset); background: var(--wait); color: var(--on-wait); font-weight: 500; }
+.waits span { min-inline-size: 0; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+nav.card { padding-block: 0; }
+nav .row, .share > summary { min-block-size: 54px; font-weight: 500; }
+.share + .row { border-block-start: 1.5px solid var(--line); }
+.share > summary { gap: var(--s2); }
+.share > summary::after { content: ""; flex: none; inline-size: 12px; block-size: 12px; margin-block: 0 6px; margin-inline: auto 9px; border: solid var(--soft); border-width: 0 2px 2px 0; border-radius: 1px; rotate: 45deg; }
+.share[open] > summary::after { margin-block: 6px 0; rotate: 225deg; }
+.share .send { padding-block-end: var(--s3); }
+.share .to { display: none; } /* the button that opens it says it, under the name */
+.send { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s1) var(--s2); }
+.send > * { font-size: min(1.0625rem, 5.4vw); } /* three words side by side, in large text too */
 .send .to { grid-column: 1 / -1; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.send .other { padding-inline: 4px; }
-.send .alone { grid-column: 1 / -1; }
-.said .send { flex-basis: 100%; padding-block-end: 8px; padding-inline-end: 10px; }
-.said .other { border-color: currentColor; background: none; }
-/* The sums are old, or something of this customer waits in the phone: he may have paid. */
-.send:is([data-old], [data-unsent], nav[data-unsent] *) .other { display: none; }
-.unsure { display: none; grid-column: 1 / -1; align-items: center; min-block-size: 48px; animation: late 1ms .6s backwards; }
-.send:is([data-old], [data-unsent], nav[data-unsent] *) .unsure { display: grid; }
-@keyframes late { from { visibility: hidden; } } /* most answers are quicker: no word that comes and goes */
+.send .button { min-block-size: var(--tap); padding: 4px; border-radius: var(--round-inset); }
+.send .alone, .unsure { grid-column: 1 / -1; }
+.unsure { display: none; align-items: center; min-block-size: var(--tap); animation: late 1ms .6s backwards; }
 
-/* ---------- on the row and on the page of a customer: what the sums there do not count yet. In a row, in the place of "since". */
-main [data-unsent]::after { content: attr(data-unsent); display: block; font-size: .9375rem; font-weight: 600; unicode-bidi: plaintext; }
-/* In a row, one line, or the rows below would move. What does not fit goes away by whole words: half a sum is a false
-   sum. On a narrow screen no sum fits. The whole sentence is in the row once it is open. */
-.who[data-unsent]::after { block-size: 1.4em; overflow: hidden; overflow-wrap: normal; }
-@media (max-width: 22.4em) { .who[data-unsent]::after { content: attr(data-short); } }
-.who[data-unsent] small { display: none; }
-nav[data-unsent]::after { order: -1; }
+:is(.payment, .till) { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; gap: var(--s2); margin-block-start: auto; padding: 0 var(--edge) max(var(--s3), env(safe-area-inset-bottom)); }
+/* The card is the field: its edge says so, and which one is in use. A tap on an empty part of it goes to the sum. */
+.money { position: relative; isolation: isolate; padding: 6px 12px 8px; border: 2px solid var(--soft); border-radius: var(--round-card); background: var(--card); }
+.money:has([inputmode]:focus) { outline: 3px solid var(--ink); outline-offset: -3px; }
+/* The keys go on in this one (keypad.js) while nothing shows that it has the focus. */
+:is(main, footer):has(.keypad:not([hidden])):not(:has(:focus-visible)) .next { outline: 3px solid var(--ink); outline-offset: -3px; }
+div.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); pointer-events: none; }
+div.sum > * { pointer-events: auto; }
+div.sum > label { flex: 1 1 auto; font-weight: 500; }
+div.sum > .figure { display: flex; order: 1; flex-basis: 100%; min-inline-size: 0; align-items: center; gap: var(--s2); font-weight: 650; }
+.figure::before { content: ""; position: absolute; inset: 0; z-index: -1; } /* the whole card, under what it holds */
+div.sum .unit { font-size: min(var(--size-title), 7.5vw); }
+.figure input { --full: min(var(--size-hero), 12vw); flex: 1 1 0; min-inline-size: 0; block-size: calc(1.3 * var(--full)); padding: 0; border: 0; outline: 0; background: none; font-size: calc(var(--fit, 1) * var(--full)); font-weight: inherit; letter-spacing: -.025em; }
+div.sum fieldset { display: flex; margin-inline-start: auto; padding: 4px; border-radius: var(--round-inset); background: var(--inset); }
+div.sum fieldset label { position: relative; display: grid; min-block-size: 44px; }
+div.sum fieldset input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; }
+div.sum fieldset span { display: grid; place-items: center; min-inline-size: 56px; padding-inline: 8px; border-radius: 12px; font-weight: 600; }
+div.sum :checked + span { background: var(--action); color: var(--on-action); }
+div.sum :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.failed { display: block; padding: 10px var(--s3); border-radius: var(--round-inset); background: var(--inset); color: var(--alert); font-size: 1em; font-weight: 600; }
+
+/* ---------- the page of a customer (customer.html). The one sum of this page is what he owes. */
+.person { padding: 0 var(--side) var(--s4); }
+.person h1 { font-size: var(--size-title); font-weight: 600; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.person p { margin-block-start: var(--s2); }
+.person > [data-key] { min-block-size: var(--height, 0); }
+.person .totals { --wide: 13vw; margin: 0; font-size: calc(var(--fit, 1) * min(var(--size-hero), 13vw)); line-height: 1.12; }
+.person .totals .sum { letter-spacing: -.035em; }
+.person .totals .sum + .sum { --most: calc(var(--fit, 1) * var(--size-total)); --wide: 11vw; }
+.person .share { margin-block-start: var(--s3); }
+.person .share > summary { inline-size: fit-content; padding: 6px 14px; border-radius: var(--round-inset); background: var(--card); font-weight: 600; }
+.person .share > summary::after { margin-inline: var(--s1) 0; }
+.person .send { padding-block: var(--s2) 0; }
+
+/* ---------- the page after saving (saved.html): the day and what was done on the ground, then a card for each customer. The
+   one sum of this page is the one that was written; what is owed now is the last line of the card, before the statement. */
+.saved { display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s4) + env(safe-area-inset-top)) var(--side) var(--s4); }
+.saved > div { flex: 1; min-inline-size: 0; }
+.saved h1 { font-size: min(var(--size-title), 9vw); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.saved .leaf { background: var(--card); }
+h1:focus { outline: 0; } /* saved.js puts it there for a screen reader: nothing to press */
+html:has(.receipt) { scroll-padding-block-end: 6rem; } /* what takes the focus comes above "Undo" and "Done" */
+.receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+.receipt h2 { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.receipt > .sum { --most: var(--size-hero); --wide: 12vw; justify-self: start; letter-spacing: -.035em; line-height: 1.15; }
+.receipt > p:not(.waits) { color: var(--soft); }
+.receipt > :is(.steps, .send, .problem) { margin-block-start: var(--s2); }
+.left + .left { margin-block-start: var(--s2); }
+
+/* One debt, or the money that waits: its title, a line for each sum, and what is left. A line has the height of one line of
+   words at least, and keeps the one it had while the page is open (--height). */
+.steps > * { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0 var(--s2); min-block-size: var(--height, 44px); font-size: calc(var(--fit, 1) * 1em); text-decoration: none; }
+.steps > .top { flex-wrap: nowrap; gap: var(--s3); }
+.steps > a.top { min-block-size: var(--height, 70px); }
+.steps .top > div { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: end; gap: 0 var(--s2); min-inline-size: 0; }
+/* The words take the free space, not the sum: it is written from left to right in every language, so its own "start" is not
+   the one of the page. */
+.steps :is(h2, .step > :first-child, .left > :first-child) { flex: 1 1 auto; }
+.steps h2 { font-weight: 600; }
+.steps .note { font-size: calc(var(--fit, 1) * var(--size-small)); } /* or the sum alone gets smaller */
+.steps h2 .note { display: block; }
+.steps .top .note { flex-basis: 100%; overflow-wrap: anywhere; }
+.steps :is(.top, .step) .sum { font-weight: 500; letter-spacing: 0; }
+.steps > .step { padding-block: 6px; color: var(--soft); }
+.step + .step { border-block-start: 1.5px solid var(--line); }
+.steps > .left { min-block-size: var(--height, 54px); padding: 8px var(--s3); border-radius: var(--round-inset); background: var(--inset); font-weight: 600; }
+.top + .left { margin-block-start: var(--s2); }
+.steps > .left .sum { --most: calc(var(--fit, 1) * var(--size-title)); }
+/* Another phone cancelled this line, or gave it to another customer. The word beside it is not crossed out. */
+.steps > .removed > :not(div, small, .leaf), .steps > .removed > div > :not(small) { text-decoration: line-through; }
+.steps:not(:has(> :not(.gone))) { display: none; }
+/* "Payment" at the bottom of this page is the first line of what it opens: closed, it shows only its button. */
+.dock [name="account"] { border: 0; content-visibility: visible; contain-intrinsic-block-size: none; }
+.dock [name="account"]:not([open]) > summary { padding: 0; }
+.dock [name="account"]:not([open]) > summary > :not(.button), .dock [name="account"][open] > summary > .button { display: none; }
+
+/* ---------- a sale and an old debt (sell.html), in two steps: who, then how much. queue.js turns the tap on a name into a
+   choice, and the form says that there is one (data-chosen). */
+.customers { display: block; }
+.customers .rows { padding-block: 0; overflow: hidden; }
+/* A thousand names: only those in sight are drawn. The line above the first one in sight, whoever it is, is cut away. */
+.customers .row { margin-block-start: -1.5px; padding-inline: 0; outline-offset: -3px; content-visibility: auto; contain-intrinsic-block-size: auto 44px; }
+.known { display: none; padding-block: var(--s3); font-weight: 600; }
+.customers .new[hidden] + .known { display: block; }
+.sell:has([data-search]:placeholder-shown) .rows:not(:has([data-name])), .sell:not([data-chosen]) :is(.rest, .another) { display: none; }
+/* Without the script nothing can be chosen but by a link, and a new name has none: the sum shows as soon as it is typed. */
+html:not(.script) .new:not([aria-current]) { display: none; }
+html:not(.script) .sell:has([data-search]:not(:placeholder-shown)) .rest { display: flex; }
+
+/* The second step fills the screen, with the sum and the buttons at its end, near the thumb. What is said at the bottom of a
+   page would come between them: it waits for the first step, as under a customer who is open. */
+.sell[data-chosen] { display: flex; flex-direction: column; min-block-size: 100vh; min-block-size: 100dvh; }
+body:has(.sell[data-chosen]) > footer { display: none; }
+.sell[data-chosen] :is(legend, .find, .known, .row:not([aria-current])) { display: none; }
+.sell[data-chosen] .customers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); padding: 0 var(--side) var(--s2); background: var(--ground); }
+.sell[data-chosen] .rows { display: contents; }
+.sell[data-chosen] .row { flex: 1 1 8rem; inline-size: auto; min-block-size: var(--tap); padding: 0; border: 0; font-size: var(--size-title); }
+.sell[data-chosen] .row::after { display: none; }
+.sell[data-chosen] .row .name { font-weight: 600; line-height: 1.15; }
+.sell.tight .customers { padding-block-end: 0; }
+.sell.tight .row { font-size: var(--size-text); }
+.sell.tight .row bdi { display: block; overflow: hidden; white-space: nowrap; }
+.another { display: flex; align-items: center; min-block-size: var(--tap); font-size: var(--size-small); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+.sell > .problem { margin: 0 var(--edge) var(--s2); }
+.rest { display: flex; flex: 1; flex-direction: column; }
+.fields { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.fields > * { flex: 1 1 100%; }
+.fields .field > span:first-child { display: block; margin-inline-end: -10px; } /* "Paid now, in LBP" on one line at 320px */
+.fields > .field { flex: 1 1 8rem; } /* two side by side, one above the other in large text */
+.rest > .fields { padding: 0 var(--edge) var(--s2); }
+.fields summary { justify-content: space-between; padding-inline: 10px; }
+.fields summary::after { rotate: calc(var(--way, 1) * 135deg); }
+.fields [open] > summary::after { rotate: calc(var(--way, 1) * -45deg); }
+.fields .note { padding-inline: 10px; }
+.till { position: relative; }
+/* One line right above the total, for what is typed out of sight. The script shows it over the end of the fields, which leave
+   its height free under them: a line that comes or goes moves nothing. Two lines of large text push the total down. */
+.above { display: flex; align-items: center; min-block-size: 44px; padding-inline: 10px; background: var(--ground); font-size: min(var(--size-text), 7vw); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; overflow-wrap: anywhere; }
+.script .above { position: absolute; inset-inline: var(--edge); inset-block-end: 100%; }
+.script .rest > .fields { padding-block-end: max(48px, var(--line, 0px)); }
+.till .money { scroll-margin-block-start: 50px; }
+/* The first button of the form is the one that the Enter key taps, and the main one has its place at the end of the line. In
+   large text it is under the other. */
+.answers { display: flex; flex-flow: row-reverse wrap-reverse; gap: var(--s2); }
+.answers > .button { flex-basis: 40%; }
+
+/* The keypad (keypad.html). keypad.js shows it when everything has room; then the sum, the keys and the button never leave
+   the screen, and what is above them scrolls behind them. Its height comes from the screen alone: a line that comes or goes
+   above moves no key. */
+:is(.payment, .till):has(.keypad:not([hidden])) { position: sticky; inset-block-end: 0; z-index: 1; gap: 6px; padding-block-end: max(var(--edge), env(safe-area-inset-bottom)); background: var(--ground); }
+nav.card :is(a, summary, .send *) { scroll-margin-block-end: var(--under, 0); } /* what takes the focus comes above it */
+.sell:has(.keypad:not([hidden])) .customers { position: sticky; inset-block-start: 0; z-index: 1; }
+.fields :is(.field, input, summary) { scroll-margin-block: var(--over, 0px) calc(var(--under, 0px) + var(--line, 0px)); }
+.keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; block-size: clamp(194px, 100dvh - 530px, 300px); touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+.key { position: relative; display: grid; place-items: center; min-block-size: 0; padding: 0; border-radius: var(--round-inset); background: var(--card); font-size: min(var(--size-title), 36px); font-weight: 500; line-height: 1; touch-action: inherit; }
+.key::before { content: ""; position: absolute; inset: -3px; } /* no dead place between two keys */
+:is(div.sum > label, .field):has(> .told:not([hidden])) { position: relative; }
+div.sum > label:has(> .told:not([hidden])), .field:has(> .told:not([hidden])) > span:first-child { color: transparent; }
+.told { position: absolute; inset-inline: 0; inset-block-start: 50%; translate: 0 -50%; color: var(--alert); font-size: min(var(--size-text), 6vw); font-weight: 600; line-height: 1.15; } /* two lines at most, beside the currencies */
+.field > .told { inset-inline: var(--s3); inset-block-start: 6px; translate: none; font-size: var(--size-small); line-height: 1.05; } /* above the digits */
+.key[aria-disabled=true] { background: none; color: var(--soft); }
+form:has([name="currency"][value="USD"]:checked) .key.lbp, form:has([name="currency"][value="LBP"]:checked) .key.usd { display: none; }
+
+/* ---------- the bottom of a page: what is said and what waits, a third of the screen at most, above its buttons. It lies
+   over the page and queue.js makes the page longer by its height, and never shorter: a line that comes or goes
+   moves nothing, also at the end of the list. */
+footer > :is(.button, [name="account"]), footer > form > .button { flex: 1 1 40%; }
+footer > form { display: contents; } /* its button stands beside the others, and what failed is above them all */
+footer > form > .failed { flex-basis: 100%; }
+.news { flex-basis: 100%; max-block-size: 33vh; overflow: auto; overscroll-behavior: contain; }
+.script .news { position: absolute; inset-inline: 0; inset-block-end: 100%; padding-inline: var(--edge); background: var(--ground); }
+.notice { padding: var(--s2) 10px 0; font-size: var(--size-small); font-weight: 500; }
+.forgets .kept, body:has(main[data-phone]) #offline { display: none; } /* the page after saving says it in its card, and has no sums */
+#waiting > ul > li, #waiting details, .said { margin-block-start: var(--s2); padding: 6px var(--s3); border-radius: var(--round-button); background: var(--card); }
+#waiting details { background: var(--wait); color: var(--on-wait); }
+#waiting summary { flex-wrap: wrap; gap: 0 var(--s2); padding-block: 6px; }
+#waiting .last { flex-basis: 100%; padding-inline-start: 32px; overflow-wrap: anywhere; font-size: var(--size-small); font-weight: 400; }
+#waiting [open] .last, #waiting li + li .icon, #waiting li:has(+ li) .icon, #waiting > ul .icon { display: none; }
+#waiting li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px var(--s2); }
+#waiting details li { padding-block: 4px; }
+#waiting details li + li, #waiting [open] summary + ul:has(li + li) { border-block-start: 1.5px solid rgb(120 90 0 / .3); }
+.typed { display: flex; flex-wrap: wrap; gap: 0 var(--s2); grid-column: 2 / -1; overflow-wrap: anywhere; line-height: 1.25; }
+.typed > :first-child { font-weight: 600; }
+#waiting :is(.reason, .word) { grid-column: 2; font-size: var(--size-small); }
+#waiting .refused .reason { color: var(--alert); font-weight: 600; }
+#waiting button { grid-column: 3; grid-row: 2; min-block-size: 44px; padding: 4px var(--s3); border-radius: var(--round-inset); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+/* A question or a refusal has two buttons: under its words, side by side. */
+#waiting > ul > li { display: flex; flex-wrap: wrap; justify-content: end; }
+#waiting > ul :is(.typed, .reason) { flex-basis: 100%; }
+.said { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); }
+/* A sum never breaks over two lines: scrolled, its second half would look like a sum. "Undo" goes under it instead. */
+.said p { flex: 1 1 min-content; min-inline-size: 0; padding-block: 6px; overflow-wrap: break-word; font-weight: 500; }
+.said form { align-self: end; margin-inline-start: auto; } /* beside the last line, which stays in sight when there is little room */
+.said button { min-block-size: 44px; padding: 4px var(--s3); border-radius: var(--round-inset); background: var(--inset); font-weight: 600; }
+
+/* ---------- when something shows, and not how it looks */
+.gone { visibility: hidden; } /* cancelled meanwhile: its place stays until the next opening */
+/* The currency that is ticked. */
+.unit > span { display: none; }
+form:has([name="currency"][value="USD"]:checked) .unit .usd, form:has([name="currency"][value="LBP"]:checked) .unit .lbp { display: inline; }
+/* A payment in the currency in which nothing is owed: a sentence comes between the sum and the button. */
+.other-notes { display: var(--other-notes, none); }
+form:is([data-owes="USD"]:has([value="LBP"]:checked), [data-owes="LBP"]:has([value="USD"]:checked)) { --other-notes: block; }
+/* The sums are old, or something of this customer waits in the phone, maybe a payment. */
+.send:is([data-old], [data-unsent], :is(.person, nav)[data-unsent] *) .other { display: none; }
+.send:is([data-old], [data-unsent], :is(.person, nav)[data-unsent] *) .unsure { display: grid; }
+@keyframes late { from { visibility: hidden; } } /* most answers are quicker: no word that comes and goes */
 /* One: the line itself. Several: their number, that opens the list, and says once that they are not sent. */
-#waiting details:not(:has(li + li)) > summary, #waiting details:has(li + li) .reason { display: none; }
-#waiting li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-block: 6px; padding-inline-start: 12px; border-inline-start: 4px dashed var(--soft); }
-#waiting .refused { border-inline-start: 4px solid var(--alert); }
+#waiting details:not(:has(li)), #waiting details:not(:has(li + li)) > summary, #waiting details:has(li + li) .reason { display: none; }
 #waiting .removed .typed { text-decoration: line-through; }
-#waiting .removed :is(button, .reason), #waiting li:not(.refused, .asked) [data-do="open"] { display: none; }
-#waiting button { text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
-.typed { display: flex; flex-wrap: wrap; flex: 1; gap: 0 8px; overflow-wrap: anywhere; }
-.typed :first-child { font-weight: 600; }
-.reason { order: 3; flex-basis: 100%; color: var(--soft); }
-.refused .reason { color: var(--alert); font-weight: 600; }
-.asked .reason { color: inherit; font-weight: 600; }
+#waiting .removed :is(button, .reason), #waiting li:not(.removed) .word, #waiting li:not(.refused, .asked) [data-do="open"] { display: none; }

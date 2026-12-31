@@ -1,4 +1,6 @@
-{% load i18n money %}{# One tap, with "Undo" after it: forget what is left to pay, or give an advance back. #}
+{% load i18n money %}{# Forget what is left to pay, or give an advance back. It is money: queue.js asks before it saves, and without it views.write does. "Undo" comes after. #}
+{% if kind == "refund" %}{% blocktranslate with sum=left|amount:currency|apart name=customer.name|apart asvar question %}Give the advance of {{ sum }} back to {{ name }}?{% endblocktranslate %}
+{% else %}{% blocktranslate with sum=left|amount:currency|apart name=customer.name|apart asvar question %}Forget the rest of {{ sum }} for {{ name }}? It will not be paid.{% endblocktranslate %}{% endif %}
 <form method="post" action="{% url 'write' customer.pk kind %}" data-queue="{% url 'owed' %}" data-typed="{{ customer.name }}">{% csrf_token %}
-  <input type="hidden" name="amount" value="{{ left|plain:currency }}"><input type="hidden" name="currency" value="{{ currency }}">
-  <button>{% if kind == "refund" %}{% blocktranslate with sum=left|money:currency %}Give the advance back: {{ sum }}{% endblocktranslate %}{% else %}{% blocktranslate with sum=left|money:currency %}Forget the rest: {{ sum }} (it will not be paid){% endblocktranslate %}{% endif %}</button></form>
+  <input type="hidden" name="amount" value="{{ left|plain:currency }}"><input type="hidden" name="currency" value="{{ currency }}"><input type="hidden" name="tapped" value="1">
+  <button data-ask="{{ question }}"><span>{% if kind == "refund" %}{% blocktranslate with sum=left|within:currency %}Give the advance back: {{ sum }}{% endblocktranslate %}{% else %}{% blocktranslate with sum=left|within:currency %}Forget the rest: {{ sum }} (it will not be paid){% endblocktranslate %}{% endif %}</span></button></form>

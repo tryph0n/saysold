@@ -1,0 +1,4 @@
+{% extends "book/saved.html" %}{% load i18n %}{# The page after saving without its entry: the phone keeps one copy of it for all of them, and saved.js writes in it. #}
+{% block title %}{{ business }}{% endblock %}
+{% block copy %}{{ block.super }} data-phone{% endblock %}
+{% block main %}{% endblock %}

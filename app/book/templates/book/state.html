@@ -1,0 +1,3 @@
+{% load i18n %}{# Under the sums of a customer: how old they are, and what they do not count yet. queue.js writes both. #}
+{% with hour=now|date:"G:i" %}<p class="note written">{% blocktranslate with time="<time>"|add:hour|add:"</time>"|safe %}Sums from {{ time }}{% endblocktranslate %}</p>{% endwith %}
+{% include "book/waits.html" %}

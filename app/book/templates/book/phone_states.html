@@ -1,0 +1,16 @@
+{% load i18n %}{# What saved.js shows of an entry that the server does not have, or when it cannot answer. No sum that is owed: the phone does not calculate it. #}
+<template data-state="waiting">
+  <header class="saved"><span class="leaf day" aria-hidden="true"><b></b><small></small></span>
+    <div><h1 data-sell="{% translate "Sale kept in this phone" %}" data-pay="{% translate "Payment kept in this phone" %}" data-return="{% translate "Goods brought back, kept in this phone" %}"
+      data-discount="{% translate "Rest forgotten, kept in this phone" %}" data-refund="{% translate "Money given back, kept in this phone" %}"></h1><p></p></div></header>
+  <section class="card receipt" data-no-answer="{% translate "No answer yet. It will try again." %}"><h2><bdi></bdi></h2><bdi class="sum" dir="ltr"></bdi><p class="more"></p>
+    {% translate "Not sent yet. It leaves by itself, and then counts in the sums." as words %}{% include "book/waits.html" %}</section>
+</template>
+{# Refused, or a question before it is written: a person decides, with the two buttons of saved.html. #}
+<template data-state="refused">
+  <header class="saved"><span class="leaf day" aria-hidden="true"><b></b><small></small></span>
+    <div><h1>{% translate "This is not in the book yet." %}</h1><p></p></div></header>
+  <section class="card receipt"><h2><bdi></bdi></h2><bdi class="sum" dir="ltr"></bdi><p class="more"></p><div class="problem"><p></p></div></section>
+</template>
+<template data-state="removed"><div class="card sheet"><h1>{% translate "Removed" %}</h1></div></template>
+<template data-state="missing"><div class="card sheet"><h1>{% translate "No network. This page cannot be shown now." %}</h1></div></template>

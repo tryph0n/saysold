@@ -4,41 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#d3e5c9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2b1325" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#8fd0ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1730" media="(prefers-color-scheme: dark)">
 <title>{% block title %}{{ business }}{% endblock %}</title>
 <link rel="manifest" href="{% url 'manifest' %}">
 <link rel="icon" href="{% static 'book/icon.svg' %}">
 <link rel="apple-touch-icon" href="{% static 'book/icon-512.png' %}">
 <meta name="apple-mobile-web-app-title" content="{{ business }}">
+<link rel="preload" as="font" type="font/woff2" href="{% static 'book/fonts/readex-pro-latin.woff2' %}" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="{% static 'book/fonts/readex-pro-arabic.woff2' %}" crossorigin>
 <link rel="stylesheet" href="{% static 'book/style.css' %}">
+<script src="{% static 'book/saved.js' %}" defer></script>
 <script src="{% static 'book/queue.js' %}" defer></script>
+<script src="{% static 'book/sale.js' %}" type="module"></script>
+<script src="{% static 'book/keypad.js' %}" type="module"></script>
 </head>
-{# queue.js reads these: who is signed in, when the server wrote this page, and which entry it has dealt with. #}
-<body {% if user.is_authenticated %}data-signed-in{% endif %} data-written="{{ now|date:'c' }}" {% if done %}data-done="{{ done }}"{% endif %}>
+{# queue.js reads these: who is signed in, when the server wrote this page, which entry it has dealt with, and the address of the page when it is the answer to a form. #}
+<body {% if user.is_authenticated %}data-signed-in{% endif %} data-written="{{ now|date:'c' }}" {% if done %}data-done="{{ done }}"{% endif %} {% if address %}data-address="{{ address }}"{% endif %}>
+{% include "book/icons.html" %}
 <main {% block copy %}{% endblock %}>{% block main %}{% endblock %}</main>
-<footer data-unsent="{% blocktranslate with entry="{entry}" %}Not sent yet: {{ entry }}{% endblocktranslate %}" data-short="{% translate "Not sent yet" %}"
+<footer {% block look %}{% endblock %} data-unsent="{% blocktranslate with entry="{entry}" %}Not sent yet: {{ entry }}{% endblocktranslate %}"
   data-failed="{% translate "No network. This was not saved: the book has not changed." %}"
   data-unsure="{% translate "No answer. We do not know if this was done. Tap again when the network is back: it counts once." %}">
   {# Outside of <main>. At the bottom: what comes and goes here moves nothing above. #}
   <div class="news">
-    <p id="age" class="notice" hidden>{% blocktranslate with time="<time></time>"|safe %}Sums from {{ time }}{% endblocktranslate %}</p>
-    <p id="offline" class="notice" hidden>{% blocktranslate with time="<time></time>"|safe %}No network. Sums from {{ time }}{% endblocktranslate %}</p>
+    <p id="offline" class="notice" hidden>{% block offline %}{% blocktranslate with time="<time></time>"|safe %}No network. Sums from {{ time }}{% endblocktranslate %}{% endblock %}</p>
     {% block waiting %}
     <section id="waiting" hidden>
       <ul>{# what a person must answer or correct: always in sight #}</ul>
-      <details><summary><span>{% blocktranslate with number="<b></b>"|safe %}Not sent yet: {{ number }}{% endblocktranslate %}</span><span class="last"></span></summary><ul></ul></details>
+      <details><summary><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span>{% blocktranslate with number="<b></b>"|safe %}Not sent yet: {{ number }}{% endblocktranslate %}</span><span class="last"></span></summary><ul></ul></details>
       <template>
-        <li><p class="typed"></p><p class="reason" data-no-answer="{% translate "No answer yet. It will try again." %}">{% translate "Not sent yet. It will try again." %}</p>
+        <li><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><p class="typed"></p><p class="word">{% translate "Removed" %}</p><p class="reason" data-no-answer="{% translate "No answer yet. It will try again." %}">{% translate "Not sent yet. It will try again." %}</p>
           <button data-do="open">{% translate "Correct it" %}</button>
           <button data-ask="{% blocktranslate with entry="{entry}" %}Remove this? It will not be written: {{ entry }}{% endblocktranslate %}">{% translate "Remove" %}</button></li>
       </template>
     </section>
     {% endblock %}
-    <div id="said" role="status">{% for message in messages %}{% with undo=message.extra_tags.split.0 customers=message.extra_tags.split|slice:"1:" %}{# see views.buttons #}
-      <div class="said {{ message.level_tag }}"><p>{{ message }}</p>
-        {% if undo %}<form method="post" action="{{ undo }}" data-failed="{% if "/restore/" in undo %}{% translate "No network. Nothing was undone: it is still cancelled." %}{% else %}{% translate "No network. Nothing was undone: it is still in the book." %}{% endif %}">{% csrf_token %}<button>{% translate "Undo" %}</button></form>{% endif %}
-        {% for customer in customers %}{% send_box customer %}{% endfor %}
+    <div id="said" role="status">{% for message in messages %}{% with undo=message.extra_tags %}
+      <div class="said {{ message.level_tag }}"><p>{{ message|with_sums }}</p>
+        {% if undo %}{% include "book/undo.html" %}{% endif %}
       </div>{% endwith %}{% endfor %}</div>
   </div>
   {% block dock %}{% endblock %}

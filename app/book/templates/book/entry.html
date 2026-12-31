@@ -1,32 +1,39 @@
-{% extends "book/base.html" %}{% load i18n money %}{# One line: a new payment or return, or the correction of any line. #}
-{% block title %}{{ kind }}{% endblock %}
+{% extends "book/base.html" %}{% load i18n money %}{# One line: a new payment or return, the correction of any line, or a question before a debt is forgotten or an advance goes back. #}
+{% block title %}{% if asks %}{{ customer.name }}{% else %}{{ kind }}{% endif %}{% endblock %}
 {% block waiting %}{% endblock %}
 {% block main %}
-<header class="bar"><a class="back" href="{% if form.name %}{% url 'owed' %}{% else %}{% url 'customer' customer.pk %}{% endif %}">{% translate "Back" %}</a>
-  <h1><bdi>{% blocktranslate with name=customer.name %}{{ kind }}: {{ name }}{% endblocktranslate %}</bdi></h1></header>
-<form method="post" action="{{ request.path }}" data-typed="{{ customer.name }}" {% if not line %}data-queue="{% url 'owed' %}"{% endif %}
-  data-next="{% url 'owed' %}" {% if form.name %}data-owes="{{ account.owes_only }}"{% endif %}>
-  {% csrf_token %}
+<div class="bar"><a class="back" href="{% if form.name %}{% url 'owed' %}{% else %}{% url 'customer' customer.pk %}{% endif %}">{% translate "Back" %}</a></div>
+{# Without the sum, which can still be changed under it. #}
+<h1 class="heading">{% if asks == "discount" %}{% blocktranslate with name=customer.name %}Forget the rest for <bdi>{{ name }}</bdi>? It will not be paid.{% endblocktranslate %}
+  {% elif asks == "refund" %}{% blocktranslate with name=customer.name %}Give an advance back to <bdi>{{ name }}</bdi>?{% endblocktranslate %}
+  {% else %}{% blocktranslate with name=customer.name %}{{ kind }}: <bdi>{{ name }}</bdi>{% endblocktranslate %}{% endif %}</h1>
+<form method="post" action="{{ request.path }}" class="card sheet" data-typed="{{ customer.name }}" {% if line %}data-page{% else %}data-queue="{% url 'owed' %}"{% endif %}
+  {% if form.name %}data-owes="{{ account.owes_only }}"{% endif %}>
+  {% csrf_token %}{% if line %}{% once %}{% endif %}
   {% include "book/problems.html" %}
   {% if form.name and form.customer.value and not form.errors.customer %}<input type="hidden" name="customer" value="{{ form.customer.value }}">
-  {% elif form.name %}<p class="field"><label for="id_name">{% translate "Customer" %}</label><input id="id_name" name="name" value="{{ form.name.value }}" maxlength="80" autocomplete="off"></p>
-  {% elif form.customer %}<p class="field"><label for="id_customer">{% translate "Customer" %}</label>{{ form.customer }}</p>{% endif %}
+  {% elif form.name %}<label class="field"><span>{% translate "Customer" %}</span><input id="id_name" name="name" value="{{ form.name.value }}" maxlength="80" autocomplete="off"></label>
+  {% elif form.customer %}<label class="field"><span>{% translate "Customer" %}</span>{{ form.customer }}</label>{% endif %}
   {% translate "Sum" as label %}
-  {% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
-  {% if form.owed %}<p class="note">{{ form.owed }}</p>{% endif %}
-  {% if form.name %}{% include "book/other_notes.html" %}{% endif %}
-  {% if form.paid %}{% if line.record.paid or form.paid.value %}{% include "book/paid.html" with value=form.paid.value %}{% endif %}{% endif %}
-  {% if form.sale %}<p class="field"><label for="id_sale">{{ form.sale.label }}</label>{{ form.sale }}</p>{% endif %}
+  <div class="money">{% include "book/sum.html" with name="amount" value=form.amount.value currency_name="currency" currency=form.currency.value %}
+  {% if form.owed %}<p class="note">{{ form.owed|with_sums }}</p>{% endif %}
+  {% if form.name %}{% include "book/other_notes.html" %}{% endif %}</div>
+  {% if form.packs %}
+  <div class="fields">
+    {% if line.record.paid or form.paid.value %}{% include "book/paid.html" with value=form.paid.value %}{% endif %}
+    {% include "book/packs.html" %}
+    {% include "book/goods.html" %}
+  </div>
+  {% endif %}
+  {% if form.sale %}<label class="field"><span>{{ form.sale.label }}</span>{{ form.sale }}</label>{% endif %}
   {% if line.record.kind == "old" %}{% translate "Since" as label %}{% include "book/date.html" %}
   {% else %}{% include "book/day.html" %}{% endif %}
-  {% if form.packs %}{% include "book/goods.html" %}{% endif %}
   {% include "book/sure.html" %}
-  {% if form.questions %}<button class="main" data-typed="{{ kind }}">{% translate "Yes, save" %}</button>
-  {% else %}<button class="main" data-typed="{{ kind }}">{% translate "Save" %}</button>{% endif %}
+  <button class="main button" data-typed="{{ kind }}">{% if form.questions %}{% translate "Yes, save" %}{% else %}{% translate "Save" %}{% endif %}</button>
 </form>
 {% if line %}
-<form method="post" action="{% url 'cancel' line.last %}" data-next="{% url 'owed' %}" data-failed="{% translate "No network. Nothing was undone: it is still in the book." %}">{% csrf_token %}
-  <button class="other alert">{% if line.corrected %}{% translate "Undo the last correction" %}{% else %}{{ cancel }}{% endif %}</button></form>
-{% if line.record.author %}<p class="note">{% blocktranslate with name=line.record.author %}Written by {{ name }}{% endblocktranslate %}</p>{% endif %}
+<form method="post" action="{% url 'cancel' line.last %}" class="card links" data-page data-failed="{% translate "No network. Nothing was undone: it is still in the book." %}">{% csrf_token %}{% once %}
+  <button>{% if line.corrected %}{% translate "Undo the last correction" %}{% else %}{{ cancel }}{% endif %}</button></form>
+{% if line.record.author %}<p class="note author">{% blocktranslate with name=line.record.author %}Written by {{ name }}{% endblocktranslate %}</p>{% endif %}
 {% endif %}
 {% endblock %}

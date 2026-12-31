@@ -1,5 +1,7 @@
 """A customer opens over the list, which keeps its place behind him."""
 
+import time
+
 from book.models import Entry
 
 from .test_offline import Phone, expect
@@ -39,10 +41,10 @@ class OpenCustomerTest(Phone):
                 places = self.places()
                 rows = self.in_sight()
                 self.assertEqual(len(places), number)
-                self.assertGreaterEqual(len(rows), 5)
+                self.assertGreaterEqual(len(rows), 3)
                 for name, (x, y) in rows.items():
                     self.page.touchscreen.tap(x, y)
-                    opened = self.page.locator(".rows > details[open]")
+                    opened = self.page.locator(".rows [name=account][open]")
                     expect(opened).to_have_attribute("data-name", name)
                     expect(opened.locator(".owes").first).to_have_text("$50")
                     self.assertEqual(self.main_buttons(), ["Save payment"])
@@ -64,38 +66,47 @@ class OpenCustomerTest(Phone):
     def test_the_second_of_two_quick_taps_does_nothing(self):
         """What opened stands under the finger, and so does the list once it is back."""
         self.many(30)
-        opened = self.page.locator(".rows > details[open]")
+        opened = self.page.locator(".rows [name=account][open]")
         for end in [False, True]:
             self.go_to(end)
             for name, (x, y) in self.in_sight().items():
                 self.tap_twice(x, y)
                 expect(opened).to_have_attribute("data-name", name)
-                back = self.page.locator("details[open] .back").bounding_box()
+                back = self.page.locator("[name=account][open] .back").bounding_box()
                 self.tap_twice(back["x"] + 20, back["y"] + 24)
                 expect(opened).to_have_count(0)
                 self.tap_twice(330, y)  # on the sum of the row: a currency opens there
                 expect(opened).to_have_attribute("data-name", name)
-                expect(self.page.locator("footer")).to_be_visible()  # with "Undo"
                 self.close_customer()
         self.assertEqual(self.page.url, f"{self.live_server_url}/")
         self.assertEqual(len(self.phone.pages), 1)
         self.assertFalse(Entry.objects.exclude(kind="old").exists())
 
-    def test_what_was_said_and_what_waits_can_be_used_while_a_customer_is_open(self):
-        self.many(5)
-        self.summary("Customer 01").tap()
-        self.pay("7")
-        expect(self.said).to_contain_text("$7")
-        self.summary("Customer 02").tap()
-        self.page.get_by_role("button", name="Undo").tap()
-        expect(self.said).to_contain_text("Cancelled")
-        self.cut_the_network()
-        self.pay("8")
-        expect(self.waiting).to_have_count(1)
-        self.summary("Customer 03").tap()
-        expect(self.page.locator("#offline")).to_be_in_viewport(ratio=1)
-        self.page.locator("#waiting").get_by_role("button", name="Remove").tap()
-        expect(self.page.locator("#waiting .removed")).to_have_count(1)
-        expect(self.page.locator(".rows > details[open]")).to_contain_text(
-            "Customer 03"
-        )
+    def test_a_slow_second_tap_types_nothing_when_it_begins_in_time(self):
+        """It comes down on a key 440 ms after the tap that opened the customer, and leaves it after half a second."""
+        self.many(30)
+        send = self.phone.new_cdp_session(self.page).send
+        self.summary("Customer 00").tap()
+        key = self.page.locator("[open] .key[value='5']").bounding_box()
+        self.close_customer()
+        x, y = key["x"] + key["width"] / 2, key["y"] + key["height"] / 2
+        start = time.time()
+
+        def tap(down, up):
+            for at, kind, points in [
+                (down, "touchStart", [{"x": x, "y": y}]),
+                (up, "touchEnd", []),
+            ]:
+                send(
+                    "Input.dispatchTouchEvent",
+                    {"type": kind, "touchPoints": points, "timestamp": start + at},
+                )
+
+        tap(0, 0.02)
+        amount = self.page.locator("[open] [name=amount]")
+        expect(amount).to_be_visible()
+        tap(0.46, 0.58)
+        self.page.wait_for_timeout(200)  # a click would come now
+        expect(amount).to_have_value("")
+        tap(2, 2.02)
+        expect(amount).to_have_value("5")

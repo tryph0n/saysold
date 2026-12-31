@@ -1,8 +1,10 @@
 # Design rules of the public page
 
-The page looks like the new design of the app. When in doubt, open `static/screens/app.css` and do what it does.
+The page looks like the new design of the app. When in doubt, open `app/book/static/book/style.css` and do what it does.
 
-The screens are drawn by hand from that design. They are to be replaced by screens written from the templates of the app, because a hand copy goes stale when the app changes.
+The screens are pages of the app itself. `screens.py` runs its views on an invented notebook, at a fixed moment, and writes what they answer. So a change of a template, a view or the style of the app changes the screens: run the build, look at them, commit `docs/` with the change. The CI fails until then. The message to the customer on the page is the one that the app writes for the same payment.
+
+What the scripts of the app write in the phone (a sum typed, no network, an entry that waits) is done again in the `fill_...` functions of `screens.py`, with the pieces of the page of the app. A change of `queue.js` or `sale.js` may need the same change there. Only `keypad.js` runs in a screen: without scripts, the sale and the payment show no keypad.
 
 ## Files
 
@@ -11,8 +13,10 @@ The screens are drawn by hand from that design. They are to be replaced by scree
 | `page.html` | The content, the two font declarations, every visible text in `_()` |
 | `style.css` | 1. the app's tokens, 2. the app's parts, 3. the page. Additions are marked `ADD` |
 | `theme.js` | The button for day or night. The page reads without it |
-| `static/` | Copied as it is to `docs/` by `build.py`: app screens, font, icon |
+| `screens.py` | The invented notebook, and each screen from the app, with its style and font. `build.py` calls it |
+| `static/` | Copied as it is to `docs/` by `build.py`: the icon |
 | `preview.png` | The share image, drawn by `preview.py`. Other sites show its address: the file keeps its name |
+| `readme.png` | The picture of the README, drawn by `readme_image.py` from the built page |
 
 ## Colours
 
@@ -65,7 +69,7 @@ Sums are written `$420` and `LBP 8,400,000`. Never cut or shorten a sum.
 
 Breakpoints are in `em`, so large text gets the small layout. Content is 1320px wide at most.
 
-A screen is an `iframe` of 390 x 844px, scaled by `--k` (0.6564, 0.62 from 75em, 0.68 from 85em).
+A phone is 390 x 844px, scaled by `--k` (0.6564, 0.62 from 75em, 0.68 from 85em): the clock of the phone, drawn by the page, then a screen in an `iframe` of 390 x 800px.
 The 8px edge of the phone is part of its width. Keep `inert`, `loading="lazy"` and a `title`.
 
 ## Languages

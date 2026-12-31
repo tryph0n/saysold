@@ -65,6 +65,38 @@ class LedgerTest(SimpleTestCase):
             account.advance, {"USD": advance_usd, "LBP": advance_lbp}, "his advance"
         )
 
+    def assertMoneyAddsUp(self, account):
+        used = dict.fromkeys((line.root for line in account.lines), 0)
+        for line in account.lines:
+            for share in line.paid_by:
+                used[share.source.root] += share.amount
+        advance = dict.fromkeys(CURRENCIES, 0)
+        for line in account.lines:
+            entry = line.record
+            advance[entry.currency] += line.unused
+            if entry.kind in DEBTS:
+                paid = sum(share.amount for share in line.paid_by)
+                self.assertEqual(paid + line.left, entry.amount, "paid and left")
+            brought = entry.paid if entry.kind in DEBTS else entry.amount
+            if entry.kind == "discount":
+                self.assertLessEqual(used[line.root], brought, "a discount")
+                self.assertEqual(line.unused, 0, "a discount never waits")
+            else:
+                self.assertEqual(used[line.root] + line.unused, brought, "money")
+        self.assertEqual(advance, account.advance, "what waits is the advance")
+
+    def sums_of(self, account):
+        """All that settling writes on the lines."""
+        return {
+            line.root: (
+                line.left,
+                line.beyond,
+                line.unused,
+                [(share.source.root, share.amount) for share in line.paid_by],
+            )
+            for line in account.lines
+        }
+
     def test_a_sale_on_credit_is_owed(self):
         self.write("sale", 18000)
         self.assertAccount(usd=18000)
@@ -256,6 +288,143 @@ class LedgerTest(SimpleTestCase):
         self.correct(sale, amount=16110000, currency="LBP", day=1)
         self.assertAccount(lbp=16110000, advance_usd=3000)
 
+    def test_each_debt_names_the_lines_that_paid_it_and_each_line_keeps_what_it_did_not_use(
+        self,
+    ):
+        for name, lines, paid_by, unused in [
+            (
+                "a payment that covers two sales",
+                {
+                    "first": ("sale", 3000),
+                    "second": ("sale", 4000),
+                    "payment": ("payment", 5000),
+                },
+                {"first": [("payment", 3000)], "second": [("payment", 2000)]},
+                {},
+            ),
+            (
+                "a part paid at once that is more than its sale",
+                {"old": ("old", 10000), "sale": ("sale", 5000, 8000)},
+                {"old": [("sale", 3000)], "sale": [("sale", 5000)]},
+                {},
+            ),
+            (
+                "an advance that pays a later sale, the oldest money first",
+                {
+                    "payment": ("payment", 2000),
+                    "return": ("return", 3000),
+                    "sale": ("sale", 4000),
+                },
+                {"sale": [("payment", 2000), ("return", 2000)]},
+                {"return": 1000},
+            ),
+            (
+                "an advance that is given back",
+                {
+                    "sale": ("sale", 1000, 6000),
+                    "refund": ("refund", 5000),
+                },
+                {"sale": [("sale", 1000)], "refund": [("sale", 5000)]},
+                {},
+            ),
+            (
+                "a discount that is more than the debt",
+                {"sale": ("sale", 2000), "discount": ("discount", 5000)},
+                {"sale": [("discount", 2000)]},
+                {},
+            ),
+        ]:
+            with self.subTest(name):
+                self.book.entries.clear()
+                names = {}
+                for day, (label, (kind, amount, *paid)) in enumerate(lines.items()):
+                    entry = self.write(kind, amount, day=day, paid=sum(paid))
+                    names[entry.id] = label
+                account = self.account()
+                self.assertEqual(
+                    {
+                        names[line.root]: [
+                            (names[share.source.root], share.amount)
+                            for share in line.paid_by
+                        ]
+                        for line in account.lines
+                        if line.paid_by
+                    },
+                    paid_by,
+                )
+                self.assertEqual(
+                    {names[x.root]: x.unused for x in account.lines if x.unused},
+                    unused,
+                )
+
+    def test_what_is_left_to_pay_comes_first_the_oldest_at_the_top_then_what_is_paid(
+        self,
+    ):
+        for name, day, *line in [
+            ("paid long ago", 1, "sale", 1000, "USD"),
+            ("paid later", 2, "old", 2000000, "LBP"),
+            ("half paid", 3, "sale", 3000, "USD"),
+            ("not paid, in pounds", 4, "sale", 4000000, "LBP"),
+            ("not paid", 5, "sale", 5000, "USD"),
+            (None, 6, "payment", 2500, "USD"),
+            (None, 6, "payment", 2000000, "LBP"),
+        ]:
+            self.write(*line, day=day, model=name or "")
+        self.assertEqual(
+            [line.record.model for line in self.account().debts],
+            [
+                "half paid",
+                "not paid, in pounds",
+                "not paid",
+                "paid later",
+                "paid long ago",
+            ],
+        )
+
+    def test_what_paid_no_debt_waits_or_did_nothing_each_currency_apart(self):
+        self.write("discount", 900, day=1)  # nothing was owed
+        self.write("sale", 1000, paid=1600, day=2)
+        self.write("discount", 700000, "LBP", day=3)
+        self.write("payment", 5000, day=4)
+        self.write("sale", 2000, day=5)
+        self.write("return", 300, day=6)
+        self.write("payment", 8000000, "LBP", day=7)
+        self.write("old", 500000, "LBP", day=8)
+        self.write("discount", 100, day=9)
+        account = self.account()
+        waiting, idle = (
+            {
+                currency: [
+                    (share.source.record.kind, share.amount, share.is_part)
+                    for share in shares
+                ]
+                for currency, shares in by_currency.items()
+            }
+            for by_currency in (account.waiting, account.idle)
+        )
+        self.assertEqual(
+            waiting,
+            {
+                "USD": [("payment", 3600, True), ("return", 300, False)],
+                "LBP": [("payment", 7500000, True)],
+            },
+        )
+        self.assertEqual(
+            idle,
+            {
+                "USD": [("discount", 900, False), ("discount", 100, False)],
+                "LBP": [("discount", 700000, False)],
+            },
+        )
+
+    def test_a_discount_that_was_more_than_the_debt_is_no_part_of_another_sum(self):
+        self.write("sale", 2000, day=1)
+        self.write("discount", 5000, day=2)
+        [sale] = self.account().debts
+        self.assertEqual(
+            [(share.amount, share.is_part) for share in sale.paid_by], [(2000, False)]
+        )
+
     def random_book(self, draw, kinds):
         """The entries of one customer, in any order, then what cancels some of them."""
         book, sales = Notebook(), []
@@ -267,7 +436,8 @@ class LedgerTest(SimpleTestCase):
                 amount,
                 currency,
                 day=draw.randint(1, 9),
-                paid=draw.randint(0, amount) if kind == "sale" else 0,
+                # up to twice the sale: what is more goes to the other debts
+                paid=draw.randint(0, 2 * amount) if kind == "sale" else 0,
                 sale=draw.choice([None, *sales]) if kind == "return" else None,
                 id=UUID(int=draw.getrandbits(128)),
             )
@@ -300,6 +470,7 @@ class LedgerTest(SimpleTestCase):
                     {c: account.owes[c] - account.advance[c] for c in CURRENCIES},
                     expected,
                 )
+                self.assertMoneyAddsUp(account)
 
     def test_the_order_of_arrival_changes_nothing_in_random_books(self):
         kinds = ["sale", "old", "payment", "payment", "return", "refund", "discount"]
@@ -310,14 +481,11 @@ class LedgerTest(SimpleTestCase):
             draw.shuffle(entries)
             accounts.append(self.book_of(entries, cancelled))
             first, again = (
-                (
-                    account.advance,
-                    {line.root: (line.left, line.beyond) for line in account.lines},
-                )
-                for account in accounts
+                (account.advance, self.sums_of(account)) for account in accounts
             )
             with self.subTest(seed=seed):
                 self.assertEqual(first, again)
+                self.assertMoneyAddsUp(accounts[0])
 
     def test_returns_are_limited_by_the_sale_they_name_less_the_other_returns(self):
         # paid: goods may still come back
@@ -355,6 +523,19 @@ class LedgerTest(SimpleTestCase):
         self.assertEqual(without.advance, {"USD": 10000, "LBP": 0})
         self.assertEqual(account.advance, {"USD": 0, "LBP": 0})  # as it was
 
+    def test_what_a_correction_asks_leaves_the_account_of_the_book_as_it_was(self):
+        self.write("old", 10000, day=1)
+        sale = self.write("sale", 5000, paid=8000, day=2)
+        self.write("return", 1000, sale=sale.id, day=3)
+        payment = self.write("payment", 9000, day=4)
+        self.write("refund", 1000, day=5)
+        account = self.account()
+        before = self.sums_of(account)
+        without_line(account, sale.id)
+        without_line(account, payment.id)
+        pays_beside_a_debt(account, Notebook().write("payment", 2000, day=1))
+        self.assertEqual(self.sums_of(account), before)
+
     def test_without_a_sale_its_returns_do_not_count(self):
         sale = self.write("sale", 18000)
         self.write("return", 6000, sale=sale.id)
@@ -391,7 +572,5 @@ class LedgerTest(SimpleTestCase):
                 for place, line in enumerate(lines, start=1):
                     self.write(*line, day=place)
                 account = self.account()
-                before = [line.left for line in account.lines]
                 payment = Notebook().write("payment", amount, "LBP", day=day)
                 self.assertIs(pays_beside_a_debt(account, payment), expected)
-                self.assertEqual([line.left for line in account.lines], before)

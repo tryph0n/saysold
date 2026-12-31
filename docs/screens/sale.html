@@ -1,53 +1,93 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr" class="script">
 <head>
-<meta charset="utf-8">
-<meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>New sale: how much</title>
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="screens.css">
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New sale</title>
+<meta name="robots" content="noindex"><link rel="stylesheet" href="style.css"><script type="module" src="keypad.js"></script></head>
 <body>
-<div class="clock" aria-hidden="true"><span>9:41</span><span class="status"><svg class="signal" viewBox="0 0 18 13" fill="currentColor"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5" y="6.5" width="3" height="6.5" rx="1"/><rect x="10" y="3.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/></svg><svg viewBox="0 0 26 13"><rect x=".75" y=".75" width="21.5" height="11.5" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="15" height="7" rx="1.6" fill="currentColor"/><rect x="23.4" y="4" width="2.2" height="5" rx="1.1" fill="currentColor"/></svg></span></div>
-<svg width="0" height="0" style="position: absolute" aria-hidden="true">
-  <symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></symbol>
-  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-  <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
-  <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
-  <symbol id="cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></symbol>
-  <symbol id="pack" viewBox="0 0 24 24"><path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8 12 12.5 20.5 8M12 12.5V21"/></symbol>
-  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/></symbol>
-  <symbol id="erase" viewBox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM11 9.5l5 5M16 9.5l-5 5"/></symbol>
+<svg class="unseen" aria-hidden="true">
+<symbol id="find" viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4.5 4.5"></path></symbol>
+<symbol id="erase" viewbox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM11 9.5l5 5M16 9.5l-5 5"></path></symbol>
 </svg>
-<form class="app entry" data-currency="USD" lang="en" dir="ltr">
-  <div class="upper">
-    <div class="bar"><a class="back"><svg class="icon turns" aria-hidden="true"><use href="#back"/></svg>Back</a><h1>New sale</h1></div>
-    <div class="for"><h2><bdi>Hadi Mansour</bdi></h2></div>
-    <div class="extras">
-      <label>Packs<input name="packs" value="10" inputmode="numeric" placeholder="If you want" autocomplete="off" data-keypad></label>
-      <label>Paid now, in <span class="usd">$</span><span class="lbp">LBP</span><input name="paid" value="200" inputmode="decimal" placeholder="If a part is" autocomplete="off" data-keypad></label>
-    </div>
-  </div>
-  <div class="card money">
-    <div class="head">
-      <label for="total">Total</label>
-      <fieldset class="switch">
-        <legend class="unseen">Currency</legend>
-        <label><input type="radio" name="currency" value="USD" checked><span>$</span></label>
-        <label><input type="radio" name="currency" value="LBP"><span>LBP</span></label>
-      </fieldset>
-    </div>
-    <div class="line" dir="ltr"><span class="usd">$</span><span class="lbp">LBP</span><input id="total" name="amount" value="750" inputmode="decimal" autocomplete="off" placeholder="0" data-keypad></div>
-  </div>
-  <div class="keypad" dir="ltr">
-<button type="button" class="key" value="1">1</button><button type="button" class="key" value="2">2</button><button type="button" class="key" value="3">3</button><button type="button" class="key" value="4">4</button><button type="button" class="key" value="5">5</button><button type="button" class="key" value="6">6</button><button type="button" class="key" value="7">7</button><button type="button" class="key" value="8">8</button><button type="button" class="key" value="9">9</button>
-    <button type="button" class="key" data-extra value=".">.</button><button type="button" class="key" value="0">0</button><button type="button" class="key" value="back" aria-label="Erase"><svg class="icon" aria-hidden="true"><use href="#erase"/></svg></button>
-  </div>
-  <div class="dock"><button class="button second" name="pay" value="all">Paid</button><button class="button" name="pay" value="credit">On credit</button></div>
+<main>
+<form class="sell" data-chosen="">
+<header class="bar"><a class="back">Back</a>
+<h1>New sale</h1></header>
+<fieldset class="customers"><legend class="heading">Who is buying?</legend>
+<label class="field find"><svg class="icon" aria-hidden="true"><use href="#find"></use></svg><span class="unseen">Find or add a name</span>
+<input type="search" name="name" value="" maxlength="80" data-search="" placeholder="Find or add a name" autocomplete="off"></label>
+<div class="card rows">
+<a class="row" role="button" data-key="d0916696-3849-5bc3-b9ce-e9b5706c2c28" data-name="Hadi Mansour" aria-current="true"><span class="name"><bdi>Hadi Mansour</bdi></span><span hidden=""></span></a>
+<a class="row" role="button" data-key="339bf8dd-8c8c-5d13-8c26-144e168af06d" data-name="Samir"><span class="name"><bdi>Samir</bdi></span><span hidden=""></span></a>
+<a class="row" role="button" data-key="5b39b1e0-438f-5e7c-9429-6561535fbd9b" data-name="Ziad Tripoli"><span class="name"><bdi>Ziad Tripoli</bdi></span><span hidden=""></span></a>
+<a class="row" role="button" data-key="fe9f0c3f-8667-56aa-905a-5557f292ffa8" data-name="Nadine Saida"><span class="name"><bdi>Nadine Saida</bdi></span><span hidden=""></span></a>
+<a class="row" role="button" data-key="108f9572-e628-5e2c-9994-4b219d6ed3d4" data-name="كريم حدّاد"><span class="name"><bdi>كريم حدّاد</bdi></span><span hidden=""></span></a>
+<a class="row" role="button" data-key="a8546ce2-1f9c-56bd-b092-aff3e06d29ee" data-name="Maya Boutique"><span class="name"><bdi>Maya Boutique</bdi></span><span hidden=""></span></a>
+<a class="row" role="button" data-key="1e3b65ce-3e85-55e2-91ae-4497fb0ea832" data-name="Rana, old market"><span class="name"><bdi>Rana, old market</bdi></span><span hidden=""></span></a>
+<a class="row" role="button" data-key="3ea4de44-35bd-5501-a26f-2e853a479f3b" data-name="Abou Ali Kids"><span class="name"><bdi>Abou Ali Kids</bdi></span><span hidden=""></span></a>
+<button type="button" class="row new"><span class="name">New customer: <bdi></bdi></span></button>
+<p class="known">This name is in the list. Tap it, or write a longer name.</p>
+</div>
+<a class="another" role="button">Other customer</a>
+</fieldset>
+<div class="rest">
+<div class="fields">
+<label class="field"><span>Packs</span><input id="packs" name="packs" value="10" inputmode="numeric" autocomplete="off"></label>
+<label class="field"><span>Paid now, in <span class="unit"><span class="usd">$</span><span class="lbp">LBP</span></span></span>
+<input id="paid" name="paid" value="200" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+<details><summary>Model and price of a pack</summary>
+<div class="fields">
+<label class="field"><span>Model</span><input id="model" name="model" value="" maxlength="80" autocomplete="off"></label>
+<label class="field"><span>Price of a pack</span><input id="pack_price" name="pack_price" value="" inputmode="decimal" autocomplete="off"></label>
+<p class="note">No total? We count packs x price.</p></div></details>
+</div>
+<div class="till">
+<a class="above gone" tabindex="-1">Packs, paid now, model</a>
+<div class="money">
+<div class="sum">
+<label id="amount-label" for="amount">Total</label>
+<label class="figure" for="amount" dir="ltr">
+<span class="unit" id="amount-unit"><span class="usd">$</span><span class="lbp">LBP</span></span>
+<input id="amount" aria-labelledby="amount-label amount-unit" name="amount" value="750" inputmode="decimal" autocomplete="off" placeholder="0">
+</label>
+<fieldset><legend class="unseen">Currency</legend>
+<label><input type="radio" name="currency" value="USD" checked=""><span>$</span></label>
+<label><input type="radio" name="currency" value="LBP"><span>LBP</span></label>
+</fieldset>
+</div>
+</div>
+<div class="keypad" dir="ltr" hidden="">
+<button type="button" class="key" tabindex="-1" value="1">1</button>
+<button type="button" class="key" tabindex="-1" value="2">2</button>
+<button type="button" class="key" tabindex="-1" value="3">3</button>
+<button type="button" class="key" tabindex="-1" value="4">4</button>
+<button type="button" class="key" tabindex="-1" value="5">5</button>
+<button type="button" class="key" tabindex="-1" value="6">6</button>
+<button type="button" class="key" tabindex="-1" value="7">7</button>
+<button type="button" class="key" tabindex="-1" value="8">8</button>
+<button type="button" class="key" tabindex="-1" value="9">9</button>
+<button type="button" class="key usd" tabindex="-1" value="." aria-label="Decimal point">.</button>
+<button type="button" class="key lbp" tabindex="-1" value="000">000</button>
+<button type="button" class="key" tabindex="-1" value="0">0</button>
+<button type="button" class="key" tabindex="-1" aria-label="Erase"><svg class="icon" aria-hidden="true"><use href="#erase"></use></svg></button>
+<p class="unseen" role="status"></p>
+<span class="told" aria-hidden="true" hidden="">Cents have two digits.</span>
+</div>
+<div class="answers">
+<button class="main button" name="pay" value="credit">On credit</button>
+<button class="button second" name="pay" value="all">Paid</button>
+</div>
+</div>
+</div>
 </form>
+</main>
+<footer class="dock" data-unsent="Not sent yet: {entry}">
+<div class="news">
+<p id="offline" class="notice" hidden="">
+No network. <span class="kept">What you write is kept here.</span><time hidden=""></time>
+</p>
+<div id="said" role="status"></div>
+</div>
+</footer>
 </body>
 </html>

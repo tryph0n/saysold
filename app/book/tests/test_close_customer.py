@@ -15,7 +15,7 @@ class CloseCustomerTest(Phone):
         self.open_a_new_copy()
         self.page.goto("about:blank")  # what one "Back" too many shows
         self.page.goto(self.live_server_url)
-        self.opened = self.page.locator(".rows > details[open]")
+        self.opened = self.page.locator("[name=account][open]")
         self.sum = self.opened.get_by_label("Payment")
 
     def back(self):
@@ -39,9 +39,9 @@ class CloseCustomerTest(Phone):
         self.assertEqual(self.page.url, "about:blank")
 
     def focused(self):
-        """The row that has the focus, by the name of its customer."""
+        """The row or the "Payment" that has the focus, by the name of its customer."""
         return self.page.evaluate(
-            "document.activeElement.closest('.rows > details > summary')?.parentElement.dataset.name"
+            "document.activeElement.closest('[name=account] > summary')?.parentElement.dataset.name"
         )
 
     def test_each_way_to_close_brings_the_list_back_and_leaves_nothing_in_the_history(
@@ -64,7 +64,8 @@ class CloseCustomerTest(Phone):
         self.page.reload()
         self.expect_open("Samir")
         self.pay("5")
-        expect(self.said).to_contain_text("Samir")
+        self.expect_saved("Samir")
+        self.done()
         self.find("Zed")
         self.page.get_by_text("Payment from a new customer: Zed").tap()
         self.page.reload()
@@ -82,11 +83,31 @@ class CloseCustomerTest(Phone):
         self.back()
         self.expect_one_back_to_leave()
 
+    def test_the_payment_on_the_page_of_a_customer_closes_like_a_row(self):
+        """And the page stays: to load it again takes seconds on a slow network, and shows an old copy without one."""
+        self.page.goto(
+            self.live_server_url + Customer.objects.get(name="Samir").get_absolute_url()
+        )
+        self.page.evaluate("window.same = true")
+        title = self.page.get_by_role("heading", name="Samir")
+        for close in [self.escape, self.close_customer, self.back]:
+            self.summary("Samir").tap()
+            self.expect_open("Samir")
+            expect(title).to_be_hidden()
+            close()
+            expect(self.opened).to_have_count(0)
+            expect(title).to_be_visible()
+            self.assertEqual(self.focused(), "Samir")
+        self.assertTrue(self.page.evaluate("window.same"))
+        self.back()  # nothing stays behind in the history
+        self.expect_the_list()
+
     def test_after_payments_one_back_leaves(self):
         for amount in ["5", "6"]:
             self.summary("Samir").tap()
             self.pay(amount)
-            expect(self.said).to_contain_text(f"${amount}")
+            self.expect_saved(f"${amount}")
+            self.done()
         self.expect_one_back_to_leave()
 
     def test_a_session_that_ends_while_a_customer_is_open_leaves_nothing_behind(self):
@@ -97,12 +118,15 @@ class CloseCustomerTest(Phone):
         self.back()
         self.assertEqual(self.page.url, "about:blank")
 
-    def test_back_from_a_refused_entry_corrected_over_a_customer_shows_the_list(self):
-        self.sell("1.5000")
+    def test_forward_from_a_refused_entry_being_corrected_shows_the_customer(self):
+        self.from_the_list(lambda: self.sell("1.5000"))
         expect(self.waiting).to_contain_text("not clear")
         self.summary("Samir").tap()
+        self.back()
         self.page.get_by_role("button", name="Correct it").tap()
         expect(self.page.get_by_label("Total")).to_have_value("1.5000")
+        self.page.go_forward()  # Samir is not in this page any more
+        self.expect_open("Samir")
         self.back()
         self.expect_the_list()
         expect(self.waiting).to_have_count(1)
@@ -139,17 +163,23 @@ class CloseCustomerTest(Phone):
 
     def test_a_sum_that_was_typed_is_still_there_for_the_same_customer_only(self):
         self.summary("Samir").tap()
-        self.sum.fill("77")
         self.opened.locator("[name=currency][value=LBP]").tap()
-        self.escape()
-        self.expect_the_list()
-        self.summary("Samir").tap()
-        expect(self.sum).to_have_value("77")
-        expect(self.opened.locator("[name=currency]:checked")).to_have_value("LBP")
+        size = "(field) => getComputedStyle(field).fontSize"
+        full = self.sum.evaluate(size)
+        self.sum.fill("98765432100")
+        fitted = self.sum.evaluate(size)
+        for open_again in [self.summary("Samir").tap, self.page.go_forward]:
+            self.escape()
+            self.expect_the_list()
+            open_again()
+            expect(self.sum).to_have_value("98765432100")
+            expect(self.sum).to_have_css("font-size", fitted)
+            expect(self.opened.locator("[name=currency]:checked")).to_have_value("LBP")
         self.escape()
         self.expect_the_list()
         self.summary("Layla").tap()
         expect(self.sum).to_have_value("")
+        expect(self.sum).to_have_css("font-size", full)
         expect(self.opened.locator("[name=currency]:checked")).to_have_value("USD")
         self.assertFalse(Entry.objects.exclude(kind="old").exists())
 
@@ -175,15 +205,16 @@ class CloseCustomerTest(Phone):
             expect(self.sum).to_be_focused()
             expect(self.sum).to_have_value("77")
             expect(self.opened.locator("[name=currency]:checked")).to_have_value("LBP")
-            expect(self.opened.locator("summary")).to_have_count(1)
+            expect(self.opened.locator(".back")).to_have_count(1)
 
         self.debt("Samir", 7000)  # on another phone
         self.look_again()
         expect(row).to_contain_text("$120")
+        expect(self.opened.locator(".owing")).to_contain_text("$120")
         expect_everything()
         self.cut_the_network()
         self.look_again()
-        expect(self.opened.locator(".age")).to_contain_text("Sums from")
+        expect(self.page.locator("#offline")).not_to_have_attribute("hidden", "")
         expect_everything()
         Customer.objects.filter(pk=samir.pk).update(name="Samir Haddad")
         self.bring_the_network_back()
@@ -204,32 +235,47 @@ class CloseCustomerTest(Phone):
         return self.page.evaluate("""(() => {
             const it = document.activeElement;
             if (it === document.body) return ["out", ""];
-            const where = it.closest(".rows > [open]") ? "customer" : it.closest("footer") ? "bottom" : "behind";
+            const where = it.closest(".rows [name=account][open]") ? "customer" : it.closest("footer") ? "bottom" : "behind";
             return [where, it.name || it.innerText.trim().split("\\n")[0]];
+        })()""")
+
+    def focus_in_sight(self):
+        """What has the focus has an edge that says so, and nothing covers it."""
+        return self.page.evaluate("""(() => {
+            const it = document.activeElement, { left, width, top, height } = it.getBoundingClientRect();
+            const edged = [it, it.nextElementSibling, it.closest(".money")].some((one) => one
+                && getComputedStyle(one).outlineStyle === "solid" && parseFloat(getComputedStyle(one).outlineWidth) >= 3);
+            const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+            return edged && (it.contains(hit) || it.parentElement.contains(hit));
         })()""")
 
     def test_with_the_keyboard_only_a_customer_is_opened_paid_and_left(self):
         self.summary("Walid").tap()
         self.pay("7")
-        expect(self.said).to_contain_text("$7")  # a line at the bottom, with "Undo"
+        self.expect_saved("$7")
+        self.done()
         self.page.locator("[data-search]").focus()
         while self.focused() != "Samir":
             self.assertEqual(self.tab()[0], "behind")
         self.page.keyboard.press("Enter")
         self.expect_open("Samir")
         self.assertEqual(self.focused(), "Samir")
+        while self.tab()[1] != "Send on WhatsApp":
+            pass
+        self.page.keyboard.press("Enter")
         expect(self.opened.get_by_role("link", name="English")).to_be_visible()
-        there = [self.tab() for _ in range(20)]
-        back = [self.tab("Shift+Tab") for _ in range(20)]
-        for stops in [there, back]:
-            self.assertEqual(
-                {where for where, _ in stops} - {"out"}, {"customer", "bottom"}
-            )
+        for key in ["Tab", "Shift+Tab"]:
+            stops = []
+            for _ in range(20):
+                stops.append(self.tab(key))
+                self.assertTrue(stops[-1][0] == "out" or self.focus_in_sight(), stops)
+            self.assertEqual({where for where, _ in stops} - {"out"}, {"customer"})
             for stop in [
                 ("customer", "amount"),
+                ("customer", "currency"),
+                ("customer", "English"),
                 ("customer", "Save payment"),
                 ("customer", "Sales and payments"),
-                ("bottom", "Undo"),
             ]:
                 self.assertIn(list(stop), stops)
         self.escape()
@@ -237,11 +283,16 @@ class CloseCustomerTest(Phone):
         self.assertEqual(self.focused(), "Samir")
         self.page.keyboard.press("Space")
         self.expect_open("Samir")
-        self.tab()
+        while self.tab()[1] != "amount":
+            pass
         self.page.keyboard.type("8")
         self.page.keyboard.press("Enter")
-        expect(self.said).to_contain_text("$8")
-        self.assertEqual(self.focused(), "Samir")
+        self.expect_saved("Samir $8")
+        expect(self.title).to_be_focused()  # the page says what was written
+        while self.tab()[1] != "Done":
+            self.assertTrue(self.focus_in_sight())
+        self.page.keyboard.press("Enter")
+        expect(self.summary("Samir")).to_be_focused()
         self.assertEqual(
             [one.customer.name for one in Entry.objects.filter(amount=800)], ["Samir"]
         )
@@ -256,12 +307,14 @@ class CloseCustomerTest(Phone):
         self.expect_one_back_to_leave()
 
     def test_the_row_keeps_the_focus_when_the_keyboard_of_the_phone_goes_with_him(self):
+        # No room for the keypad: the phone opens its keyboard.
+        self.page.set_viewport_size({"width": 667, "height": 375})
         self.summary("Samir").tap()
         self.sum.tap()
-        self.page.set_viewport_size({"width": 375, "height": 380})
-        self.until("least === 380")  # the page has seen the keyboard
+        self.page.set_viewport_size({"width": 667, "height": 200})
+        self.until("least === 200")  # the page has seen the keyboard
         self.back()
         self.expect_the_list()
-        self.page.set_viewport_size({"width": 375, "height": 667})
-        self.until("least === 667")
+        self.page.set_viewport_size({"width": 667, "height": 375})
+        self.until("least === 375")
         self.assertEqual(self.focused(), "Samir")

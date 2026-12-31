@@ -1,0 +1,3 @@
+{% load i18n money %}{# What a customer owes at this moment, and what waits as an advance. Give: account, and said when the page has already told the advance. #}
+<div class="steps"><p class="left">{% if account.unpaid %}<span>{% translate "Still owed" %}</span>{% for currency, left in account.owes.items %}{% if left %} {{ left|sum:currency }}{% endif %}{% endfor %}{% else %}<span>{% translate "Owes nothing now" %}</span>{% endif %}</p>
+{% if account.waiting and not said %}<p class="left"><span>{% translate "Paid in advance" %}</span>{% for currency, sum in account.advance.items %}{% if sum %} {{ sum|sum:currency }}{% endif %}{% endfor %}</p>{% endif %}</div>

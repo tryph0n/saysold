@@ -65,7 +65,7 @@ jobs:
     timeout-minutes: 20
     env:
       SAYSOLD_DEBUG: "1"
-      # One font on each machine, because the width of a sum decides where it is cut.
+      # One font on each machine for the letters that the font of the app lacks: widths decide where a line is cut.
       FONTCONFIG_FILE: ${{ github.workspace }}/.github/fonts.conf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,7 +79,7 @@ jobs:
       # The tests start the headless shell of Chromium; --with-deps installs the system
       # packages that it needs, as the Playwright docs give for CI.
       - run: uv run playwright install --with-deps --only-shell chromium
-      - name: The font is the one that the tests expect
+      - name: The second font is the one that the tests expect
         run: |
           sudo apt-get install --yes --no-install-recommends fonts-liberation
           test "$(fc-match --format='%{family}' system-ui)" = "Liberation Sans"

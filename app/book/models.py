@@ -87,14 +87,17 @@ class Entry(models.Model):
     def __str__(self):
         return f"{self.get_kind_display()}, {self.customer}, {self.day}"
 
+    @property
+    def content(self):
+        """What it says about its line, whoever wrote it, and whenever. By the names of the columns."""
+        return {
+            f.attname: getattr(self, f.attname)
+            for f in self._meta.concrete_fields
+            if f.name not in ("number", "id", "written_at", "author", "replaces")
+        }
+
     def next_version(self, author, replaces, **changes):
         """A copy to be written after `replaces`. The version it comes from stays as it is."""
-        fields = [
-            f.attname
-            for f in self._meta.concrete_fields
-            if f.name not in ("number", "id", "written_at")
-        ]
-        values = {name: getattr(self, name) for name in fields}
         return Entry(
-            **values | {"author_id": author.pk, "replaces": replaces} | changes
+            **self.content | {"author_id": author.pk, "replaces": replaces} | changes
         )

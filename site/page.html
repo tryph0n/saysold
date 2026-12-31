@@ -1,6 +1,6 @@
 {# One template for every language. English is the source; the other languages are in locale/<code>/LC_MESSAGES/page.po. #}
 {# Edit here, then run build.py. Never edit the files in docs/. The design rules are in DESIGN.md. #}
-{# build.py writes this page with its CSS and script inside. The files of static/ are copied to docs/ (see DESIGN.md). #}
+{# build.py writes this page with its CSS and script inside. screens.py writes the screens of the app (see DESIGN.md). #}
 {# In an attribute, a translation goes through |forceescape: a quote in a .po file must not break the tag. #}
 {%- set ICONS = {
   "plus": '<path d="M12 5v14M5 12h14"/>',
@@ -16,10 +16,14 @@
   "go": '<path d="m9 5 7 7-7 7"/>',
 } -%}
 {%- macro icon(name, turns=false) -%}<svg class="icon{% if turns %} turns{% endif %}" viewBox="0 0 24 24" aria-hidden="true">{{ ICONS[name]|safe }}</svg>{%- endmacro -%}
-{%- macro shot(screen, caption, title, id="") -%}
+{# The phone has the clock and the network: they are not in the app. #}
+{%- macro clock(network) -%}
+<div class="clock" aria-hidden="true"><span>9:41</span><span class="status"><svg viewBox="0 0 18 13" fill="currentColor"><path{% if not network %} opacity=".3"{% endif %} d="M0 9h3v4H0zM5 6.5h3V13H5zM10 3.5h3V13h-3zM15 0h3v13h-3z"/>{% if not network %}<path d="M1.5 1 7 6.5M7 1 1.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>{% endif %}</svg><svg viewBox="0 0 26 13"><rect x=".75" y=".75" width="21.5" height="11.5" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 4.6A1.6 1.6 0 0 1 4.6 3h11.8A1.6 1.6 0 0 1 18 4.6v3.8a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 8.4zM23.4 4h1a1.2 1.2 0 0 1 1.2 1.2v2.6A1.2 1.2 0 0 1 24.4 9h-1z" fill="currentColor"/></svg></span></div>
+{%- endmacro -%}
+{%- macro shot(screen, caption, title, id="", network=true) -%}
 <figure{% if id %} id="{{ id }}"{% endif %}>
   <figcaption>{{ caption }}</figcaption>
-  <div class="phone"><iframe src="{{ up }}screens/{{ screen }}.html" title="{{ title }}" width="390" height="844" loading="lazy" inert></iframe></div>
+  <div class="phone"><div class="screen">{{ clock(network) }}<iframe src="{{ up }}screens/{{ screen }}.html" title="{{ title }}" width="390" height="800" loading="lazy" inert></iframe></div></div>
 </figure>
 {%- endmacro -%}
 <!doctype html>
@@ -111,7 +115,7 @@
       {{ shot("sale-customer", _("Pick a name, or add one."), _("Phone: who is buying")|forceescape) }}
       {{ shot("sale", _("Type the total, the packs and what is paid now."), _("Phone: a new sale")|forceescape) }}
       {{ shot("question", _("It asks when a sum looks wrong."), _("Phone: dollars or Lebanese pounds")|forceescape) }}
-      {{ shot("saved-sale", _("Written. Send the account, or undo."), _("Phone: sale written")|forceescape, "written") }}
+      {{ shot("saved-sale", _("Written. A mistake? Undo it."), _("Phone: sale written")|forceescape, "written") }}
     </div>
   </section>
 
@@ -124,10 +128,9 @@
       <figure class="message" id="message">
         <figcaption>{{ _("What your customer receives. You send it yourself.") }}</figcaption>
         <div class="bubble" lang="en" dir="ltr">
-          <p>Hello <bdi>Nadine Saida</bdi>,<br>Your account with Nour Textiles, 3/12</p>
-          <p>Received today: $340</p>
-          <p>Still to pay:<br>2/10: $140 (of $900)<br>14/11: $860<br>Total: $1,000</p>
-          <p>Thank you.</p>
+          {% for part in message.split("\n\n") %}
+          <p>{{ part }}</p>
+          {% endfor %}
         </div>
       </figure>
     </div>
@@ -144,7 +147,7 @@
   <section class="group g1" id="net" aria-labelledby="h-net">
     <h2 id="h-net">{{ _("No network") }}</h2>
     <div class="shots" tabindex="0" role="group" aria-labelledby="h-net">
-      {{ shot("offline", _("No network? This message shows. Keep writing: it is sent as soon as the app is open with a network."), _("Phone: no network")|forceescape) }}
+      {{ shot("offline", _("No network? This message shows. Keep writing: it is sent as soon as the app is open with a network."), _("Phone: no network")|forceescape, network=false) }}
     </div>
   </section>
 

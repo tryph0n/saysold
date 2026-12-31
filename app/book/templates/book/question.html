@@ -1,2 +1,2 @@
-{# The questions about one field, right after it. Give: field. queue.js finds them, and what is wrong, at ".problem p": so does the script of an older copy. #}
-{% for name, words in form.asked %}{% if name == field %}<div class="problem question" role="alert"><p>{{ words }}</p></div>{% endif %}{% endfor %}
+{% load money %}{# The questions about one field, right after it. Give: field. queue.js finds them, and what is wrong, at ".problem p": so does the script of an older copy. #}
+{% for name, words in form.asked %}{% if name == field %}<div class="problem question" role="alert"><p>{{ words|with_sums }}</p></div>{% endif %}{% endfor %}
