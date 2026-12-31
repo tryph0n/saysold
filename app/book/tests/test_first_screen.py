@@ -353,7 +353,7 @@ class FirstScreenTest(Phone):
         ]:
             with self.subTest(typed):
                 self.page.get_by_role("button", name="Karim").press("Enter")
-                self.page.get_by_label(currency, exact=True).check(force=True)
+                self.page.get_by_label(currency, exact=True).check()
                 self.page.get_by_label("Still owed").fill(typed)
                 self.page.get_by_label("Since").fill("2026-01-05")
                 self.cut_the_network()
@@ -372,7 +372,7 @@ class FirstScreenTest(Phone):
         self.look("200%")
 
         def pay_a_part():
-            self.page.get_by_label("LBP", exact=True).check(force=True)
+            self.page.get_by_label("LBP", exact=True).check()
             self.page.get_by_label("Paid now").fill("200,000,000")
 
         self.cut_the_network()
@@ -383,7 +383,7 @@ class FirstScreenTest(Phone):
         self.expect_saved("Still owed")
         self.done()
         self.open("Karim")
-        self.page.locator("[open]").get_by_label("LBP", exact=True).check(force=True)
+        self.page.locator("[open]").get_by_label("LBP", exact=True).check()
         self.pay("1,500,000,000")
         expect(self.title).to_have_text("This is not in the book yet.")
         asked = self.sums_in_sight()
