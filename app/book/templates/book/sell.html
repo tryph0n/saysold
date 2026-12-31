@@ -1,6 +1,7 @@
 {% extends "book/base.html" %}{% load i18n %}
 {% block title %}{% if kind == "old" %}{% translate "Old debt" %}{% else %}{% translate "New sale" %}{% endif %}{% endblock %}
-{% block copy %}{% if not form.errors %}data-copy{% endif %}{% endblock %}{# Not a page that comes back: it holds what was typed. #}
+{% block copy %}{% if not form.errors %}data-copy{% endif %}{% if kind == "old" %} data-also="{% url 'owed' %}"{% endif %}{% endblock %}
+{# No copy of a page that comes back: it holds what was typed. An old debt stays on this page, so the copy of the first screen is renewed from here. #}
 {% block look %}class="dock"{% endblock %}
 {# No time of the sums here: who owes what is not for the customer who stands in front. #}
 {% block offline %}{% include "book/kept.html" %}{% endblock %}

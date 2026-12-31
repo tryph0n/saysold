@@ -873,6 +873,21 @@ class OfflineTest(Phone):
             )  # on this same page, ready for the next debt
         self.assertEqual(self.owes(), 30000)
 
+    def test_the_first_screen_has_the_old_debts_when_it_opens_without_network(self):
+        """Else it says that the notebook starts today, as if they were lost."""
+        self.page.goto(f"{self.live_server_url}/old/")
+        self.page.get_by_role("button", name="Karim").tap()
+        self.page.get_by_label("Still owed").fill("300")
+        self.page.get_by_label("Since").fill("2026-01-05")
+        self.page.get_by_role("button", name="Save old debt").tap()
+        expect(self.said).to_contain_text("$300")
+        self.until(
+            "async () => (await (await caches.match('/')).text()).includes('$300')"
+        )
+        self.cut_the_network()
+        self.page.goto(self.live_server_url)
+        expect(self.summary("Karim")).to_contain_text("$300")
+
     def test_undo_in_the_bar_keeps_an_old_debt_that_is_half_typed(self):
         """The bar is out of the way while a customer is chosen, and comes back with the list."""
         self.lose_the_answers("**/sell/")
